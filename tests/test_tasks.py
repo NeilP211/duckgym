@@ -500,8 +500,9 @@ def test_real_current_task_set_properties():
                 seen.add(t.param_key)
                 g = gold[0][0]
                 golds[(t.db, t.family)][gold_value_key(gold, t.answer)] += 1
-                if t.family == "F1" or (t.family == "F5" and t.params["agg"] == "count"):
-                    golds[(t.db, f"{t.family}-01")][str(g in (0, 1))] += 1
+                # the 0-or-1 cap is over all parameter sets of the (db, family), count answers or not
+                is_count = t.family == "F1" or (t.family == "F5" and t.params["agg"] == "count")
+                golds[(t.db, f"{t.family}-01")][str(is_count and g in (0, 1))] += 1
         for (db, fam), c in golds.items():  # guessability caps per (db, family), over parameter sets
             n = sum(c.values())
             if fam.endswith("-01"):
