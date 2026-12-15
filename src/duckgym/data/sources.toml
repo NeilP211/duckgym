@@ -1,0 +1,49 @@
+# Every file fetched by `duckgym fetch`, grouped by database.
+# bytes, sha256 and retrieved are written at first fetch and enforced afterwards.
+# Rewritten by `duckgym fetch --accept-new-version` when a publisher updates a file in place.
+
+[fec]
+license = "US federal government work (FEC bulk data), public domain in the US"
+publisher = "Federal Election Commission bulk downloads, 2023-2024 cycle"
+
+[[fec.files]]
+name = "cm24.zip"
+url = "https://www.fec.gov/files/bulk-downloads/2024/cm24.zip"
+bytes = 883375
+sha256 = "e3b56ef76c5f862742f43f8898bdb18fb176f251e38e0968ef4ed56b38320c5c"
+retrieved = "2026-12-15"
+
+[[fec.files]]
+name = "cn24.zip"
+url = "https://www.fec.gov/files/bulk-downloads/2024/cn24.zip"
+bytes = 356337
+sha256 = "ca9c2c773413399f6be49c5060d4dbedc0bb17b73c91a4921e3e1240f512b3e4"
+retrieved = "2026-12-15"
+
+[[fec.files]]
+name = "ccl24.zip"
+url = "https://www.fec.gov/files/bulk-downloads/2024/ccl24.zip"
+bytes = 94262
+sha256 = "f01fc2899712dd354e5692215e01e3b30ff7ae62a770eb85353f64b034644d2f"
+retrieved = "2026-12-15"
+
+[[fec.files]]
+name = "cm_header_file.csv"
+url = "https://www.fec.gov/files/bulk-downloads/data_dictionaries/cm_header_file.csv"
+bytes = 158
+sha256 = "9b5bfd7764a5e07871d4b0bf31d05f9589eda262d02956718b5d2c272e76ab83"
+retrieved = "2026-12-15"
+
+[[fec.files]]
+name = "cn_header_file.csv"
+url = "https://www.fec.gov/files/bulk-downloads/data_dictionaries/cn_header_file.csv"
+bytes = 180
+sha256 = "86fe00a87b53fb442608ff695a82f321f49e70718bc815a08a070a120412da0c"
+retrieved = "2026-12-15"
+
+[[fec.files]]
+name = "ccl_header_file.csv"
+url = "https://www.fec.gov/files/bulk-downloads/data_dictionaries/ccl_header_file.csv"
+bytes = 79
+sha256 = "9de902716f8c5086fc91cc7b26b675c49916e43c742693df939278cb7d91c633"
+retrieved = "2026-12-15"
