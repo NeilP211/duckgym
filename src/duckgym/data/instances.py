@@ -5,7 +5,7 @@ Kinds (all built from the base file in ``db/<db>/<db>.duckdb``):
 - ``subsample``: fact tables keep the rows with ``hash(rowid, seed) % 1_000_000 < frac * 1_000_000``,
   in base order; dim tables and the harness table are copied whole.
 - ``sibling``: fact tables come from the sibling build (same schema, another real period: FEC 2022
-  cycle, TLC 2024-02); dim tables and the harness table are copied whole from the base. Only for
+  cycle, TLC 2024-02, GHCN 2022); dim tables and the harness table are copied whole from the base. Only for
   databases with a sibling build.
 
 Each instance is ``inst/<db>/<name>/<db>.duckdb``, so a catalog-qualified name such as
@@ -23,7 +23,7 @@ from duckgym import paths
 from duckgym.data.common import building, table_counts
 from duckgym.data.roles import role
 
-SIBLING_PERIOD = {"fec": "2021-2022 cycle", "tlc": "2024-02"}
+SIBLING_PERIOD = {"fec": "2021-2022 cycle", "tlc": "2024-02", "ghcn": "2022"}
 FRAC_SCALE = 1_000_000
 
 
@@ -73,6 +73,10 @@ def sibling_raw_present(db: str) -> bool:
         from duckgym.data.build_tlc import trips_file
 
         return (raw / trips_file("2024-02")).exists()
+    if db == "ghcn":
+        from duckgym.data.build_ghcn import SIBLING_YEAR, year_present
+
+        return year_present(raw, SIBLING_YEAR)
     return False
 
 

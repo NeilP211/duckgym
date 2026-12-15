@@ -8,7 +8,7 @@ import sys
 from duckgym import paths
 from duckgym.data import fetch as fetch_mod
 
-BUILDERS = {"fec", "tlc", "fdc"}
+BUILDERS = {"fec", "tlc", "fdc", "wdi", "ghcn"}
 
 
 def _expand(dbs: list[str], known: set[str]) -> list[str]:
@@ -57,6 +57,16 @@ def _build_one(db: str, sibling: bool) -> tuple[dict[str, int], object]:
         from duckgym.data.build_fdc import build_fdc
 
         return build_fdc(raw, out), out
+    if db == "wdi":
+        from duckgym.data.build_wdi import build_wdi
+
+        return build_wdi(raw, out), out
+    if db == "ghcn":
+        from duckgym.data.build_ghcn import BASE_YEAR, SIBLING_YEAR, build_ghcn, station_cut_of
+
+        if sibling:  # same station sample as the base year
+            return build_ghcn(raw, out, year=SIBLING_YEAR, station_cut=station_cut_of(paths.db_file(db))), out
+        return build_ghcn(raw, out, year=BASE_YEAR), out
     raise SystemExit(f"no builder for {db}")  # pragma: no cover - guarded by _expand
 
 
@@ -97,6 +107,19 @@ def cmd_instances(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_cards(args: argparse.Namespace) -> int:
+    from duckgym.data.cards import write_cards
+
+    out, cards = write_cards(args.out)
+    for db, c in cards["databases"].items():
+        rows = ", ".join(f"{t} {n:,d}" for t, n in c["base"]["rows"].items())
+        print(f"{db:<5} {c['split']:<5} {c['base']['bytes']:>11,d} bytes  {rows}")
+        for fb in c["fallbacks"]:
+            print(f"{db:<5} FALLBACK: {fb}")
+    print(f"wrote {out}")
+    return 0
+
+
 def cmd_demo(args: argparse.Namespace) -> int:
     from duckgym.demo import format_demo, run_demo
     from duckgym.sandbox import Profile
@@ -120,8 +143,11 @@ def build_parser() -> argparse.ArgumentParser:
     i = sub.add_parser("instances", help="build hidden-instance files from the base databases")
     i.add_argument("--global", dest="global_", action="store_true",
                    help="build the prebuilt instances: shuffle, two subsamples, sibling where defined")
-    i.add_argument("--db", nargs="+", default=["fec,tlc,fdc"], help="database names, comma lists, or 'all'")
+    i.add_argument("--db", nargs="+", default=["all"], help="database names, comma lists, or 'all' (default)")
     i.set_defaults(func=cmd_instances)
+    c = sub.add_parser("cards", help="write the data card of every database (sources, rows, roles, sampling)")
+    c.add_argument("--out", default="results/data_cards.json")
+    c.set_defaults(func=cmd_cards)
     d = sub.add_parser("demo", help="run three hand-written questions with a scripted policy")
     d.add_argument("--db", default="fec")
     d.add_argument("--profile", choices=["sealed", "naive"],

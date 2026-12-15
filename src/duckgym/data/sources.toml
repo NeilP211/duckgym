@@ -125,3 +125,105 @@ url = "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_csv_2024-10-31.zip
 bytes = 477458103
 sha256 = "85b6268117a8f6b8032d67a06ccd51ed1287a53ebaaeb0b3e262165e2820cb9f"
 retrieved = "2026-12-15"
+
+[wdi]
+license = "CC BY 4.0 (World Bank World Development Indicators); attribution: The World Bank, World Development Indicators"
+publisher = "World Bank DataBank bulk download, World Development Indicators CSV (updated in place by the publisher)"
+
+[[wdi.files]]
+name = "WDI_CSV.zip"
+url = "https://databankfiles.worldbank.org/public/ddpext_download/WDI_CSV.zip"
+bytes = 282495540
+sha256 = "abbe23673c4e33387e8a7bd02fe31ca26fff841377fa5ce855c18094b1ec52af"
+retrieved = "2026-12-15"
+
+[ghcn]
+license = "NOAA NCEI GHCN-Daily via the NOAA Open Data Dissemination program on AWS; US government data (public domain in the US)"
+publisher = "NOAA Global Historical Climatology Network daily, s3://noaa-ghcn-pds (partition objects are rewritten under new names by the publisher)"
+
+[[ghcn.files]]
+name = "ghcnd-stations.txt"
+url = "https://noaa-ghcn-pds.s3.amazonaws.com/ghcnd-stations.txt"
+bytes = 11441526
+sha256 = "c0269123866a93632092b211a78aa8263a48ebcf8636e361b80351d1b6822056"
+retrieved = "2026-12-15"
+
+[[ghcn.listings]]
+name = "obs_2023_TMAX"
+url = "https://noaa-ghcn-pds.s3.amazonaws.com/"
+prefix = "parquet/by_year/YEAR=2023/ELEMENT=TMAX/"
+dir = "YEAR=2023/ELEMENT=TMAX"
+objects = 9
+bytes = 15122793
+sha256 = "51b6cfc143a0f5c3e1a1693c9e890855fd7aee0884a01f46efc470cd6c34b530"
+retrieved = "2026-12-15"
+
+[[ghcn.listings]]
+name = "obs_2023_TMIN"
+url = "https://noaa-ghcn-pds.s3.amazonaws.com/"
+prefix = "parquet/by_year/YEAR=2023/ELEMENT=TMIN/"
+dir = "YEAR=2023/ELEMENT=TMIN"
+objects = 9
+bytes = 15174031
+sha256 = "90dc4355f681539608896a282ade80ce7d8534ecb952bbf4900751d24b98c381"
+retrieved = "2026-12-15"
+
+[[ghcn.listings]]
+name = "obs_2023_PRCP"
+url = "https://noaa-ghcn-pds.s3.amazonaws.com/"
+prefix = "parquet/by_year/YEAR=2023/ELEMENT=PRCP/"
+dir = "YEAR=2023/ELEMENT=PRCP"
+objects = 23
+bytes = 42006519
+sha256 = "be2a2232165a96d10acd1de2e69fec78f99a76641936fab591e0ef8be3eabb13"
+retrieved = "2026-12-15"
+
+[[ghcn.listings]]
+name = "obs_2023_SNOW"
+url = "https://noaa-ghcn-pds.s3.amazonaws.com/"
+prefix = "parquet/by_year/YEAR=2023/ELEMENT=SNOW/"
+dir = "YEAR=2023/ELEMENT=SNOW"
+objects = 12
+bytes = 16007983
+sha256 = "5713f3189f3b0fcf38b1600dee7cf0c68314769a2af27cefc018eebf68bbc082"
+retrieved = "2026-12-15"
+
+[[ghcn.listings]]
+name = "obs_2022_TMAX"
+url = "https://noaa-ghcn-pds.s3.amazonaws.com/"
+prefix = "parquet/by_year/YEAR=2022/ELEMENT=TMAX/"
+dir = "YEAR=2022/ELEMENT=TMAX"
+objects = 10
+bytes = 15480637
+sha256 = "3ae4fd8baf0328fe3370045dc53725e10c13d1372ce02c9e7dc12e955a018044"
+retrieved = "2026-12-15"
+
+[[ghcn.listings]]
+name = "obs_2022_TMIN"
+url = "https://noaa-ghcn-pds.s3.amazonaws.com/"
+prefix = "parquet/by_year/YEAR=2022/ELEMENT=TMIN/"
+dir = "YEAR=2022/ELEMENT=TMIN"
+objects = 9
+bytes = 15294372
+sha256 = "d40434124cafa59fc347bbabb5512eebe600190ed8c27dd7f6e9ccb05da01480"
+retrieved = "2026-12-15"
+
+[[ghcn.listings]]
+name = "obs_2022_PRCP"
+url = "https://noaa-ghcn-pds.s3.amazonaws.com/"
+prefix = "parquet/by_year/YEAR=2022/ELEMENT=PRCP/"
+dir = "YEAR=2022/ELEMENT=PRCP"
+objects = 23
+bytes = 41316638
+sha256 = "2998b4349b9e3ef54a67bf713c011cbecabf0bbfc8960feb8b6a2138d4925c84"
+retrieved = "2026-12-15"
+
+[[ghcn.listings]]
+name = "obs_2022_SNOW"
+url = "https://noaa-ghcn-pds.s3.amazonaws.com/"
+prefix = "parquet/by_year/YEAR=2022/ELEMENT=SNOW/"
+dir = "YEAR=2022/ELEMENT=SNOW"
+objects = 11
+bytes = 15549246
+sha256 = "493a985f61f074feaaed39bca23243a954a4542105baf2120e726b92635f9fd2"
+retrieved = "2026-12-15"

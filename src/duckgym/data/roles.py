@@ -17,7 +17,12 @@ ROLES: dict[str, dict[str, str]] = {
     "tlc": {"trips": "fact", "zones": "dim"},
     "fdc": {"food": "dim", "food_category": "dim", "nutrient": "dim", "measure_unit": "dim",
             "food_nutrient": "fact", "food_portion": "fact"},
+    "wdi": {"country": "dim", "series": "dim", "wdi_data": "fact"},
+    "ghcn": {"stations": "dim", "obs": "fact"},
 }
+
+# Training databases and held-out test databases (spec section 5).
+DB_SPLIT: dict[str, str] = {"fec": "train", "tlc": "train", "fdc": "train", "wdi": "test", "ghcn": "test"}
 
 
 def role(db: str, table: str) -> str:
