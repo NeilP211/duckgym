@@ -35,3 +35,6 @@ markers = [
     "data: needs the real downloaded data in ~/.cache/duckgym (run locally)",
     "mlx: needs Apple silicon and MLX (run locally)",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/conftest.py" = ["E501"]  # raw fixture rows are kept on one line each, as in the bulk files

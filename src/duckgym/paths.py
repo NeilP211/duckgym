@@ -38,3 +38,13 @@ def db_file(db: str) -> Path:
 
 def work_dir() -> Path:
     return cache_dir("work")
+
+
+def sibling_file(db: str) -> Path:
+    """Base-format file of the same database for another real period: ``db/<db>/sibling/<db>.duckdb``."""
+    return cache_dir("db") / db / "sibling" / f"{db}.duckdb"
+
+
+def inst_file(db: str, name: str) -> Path:
+    """Instance file ``inst/<db>/<name>/<db>.duckdb`` (same stem as the base, so catalog names match)."""
+    return cache_dir("inst") / db / name / f"{db}.duckdb"

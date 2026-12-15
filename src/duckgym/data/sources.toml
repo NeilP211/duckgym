@@ -47,3 +47,81 @@ url = "https://www.fec.gov/files/bulk-downloads/data_dictionaries/ccl_header_fil
 bytes = 79
 sha256 = "9de902716f8c5086fc91cc7b26b675c49916e43c742693df939278cb7d91c633"
 retrieved = "2026-12-15"
+
+[[fec.files]]
+name = "pas224.zip"
+url = "https://www.fec.gov/files/bulk-downloads/2024/pas224.zip"
+bytes = 24523584
+sha256 = "1258749b4b00c7ee5fdf031931840a5009dfa91aa5126de5a4088b1d16b8d88c"
+retrieved = "2026-12-15"
+
+[[fec.files]]
+name = "pas2_header_file.csv"
+url = "https://www.fec.gov/files/bulk-downloads/data_dictionaries/pas2_header_file.csv"
+bytes = 212
+sha256 = "9ce58b0576635ddb7ab849b306c133358612e08cefc4cc37483a5ef22205390a"
+retrieved = "2026-12-15"
+
+[[fec.files]]
+name = "cm22.zip"
+url = "https://www.fec.gov/files/bulk-downloads/2022/cm22.zip"
+bytes = 838217
+sha256 = "43d3437edd6c3940e2d8a32b107aa5d5268c32b8848aeba80296604e5b76c44f"
+retrieved = "2026-12-15"
+
+[[fec.files]]
+name = "cn22.zip"
+url = "https://www.fec.gov/files/bulk-downloads/2022/cn22.zip"
+bytes = 313237
+sha256 = "10ca83a7308714709b83dd326965640d3b7e566ff709a5804fb14e46dfecf01a"
+retrieved = "2026-12-15"
+
+[[fec.files]]
+name = "ccl22.zip"
+url = "https://www.fec.gov/files/bulk-downloads/2022/ccl22.zip"
+bytes = 84083
+sha256 = "d45a8e154e986e94550aaeaee96986f061fc96860d55894787beb0067cfcb1c3"
+retrieved = "2026-12-15"
+
+[[fec.files]]
+name = "pas222.zip"
+url = "https://www.fec.gov/files/bulk-downloads/2022/pas222.zip"
+bytes = 25880919
+sha256 = "c9e2577b14ed08321e0e5d80be30584995fad63420501a527bdb58deab854570"
+retrieved = "2026-12-15"
+
+[tlc]
+license = "No explicit license text found; public NYC TLC trip record release; fetched for local use, never redistributed"
+publisher = "NYC Taxi and Limousine Commission trip record data, yellow taxi"
+
+[[tlc.files]]
+name = "yellow_tripdata_2024-01.parquet"
+url = "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-01.parquet"
+bytes = 49961641
+sha256 = "c4d59da7bbc8abaeeeb1727947ee93d9891a71acb42854bd80db1571b2030510"
+retrieved = "2026-12-15"
+
+[[tlc.files]]
+name = "yellow_tripdata_2024-02.parquet"
+url = "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-02.parquet"
+bytes = 50349284
+sha256 = "c76c43c18c6c6664080dd920baab4928988d5786a6b65980792ca7cd796f9f20"
+retrieved = "2026-12-15"
+
+[[tlc.files]]
+name = "taxi_zone_lookup.csv"
+url = "https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv"
+bytes = 12331
+sha256 = "1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed"
+retrieved = "2026-12-15"
+
+[fdc]
+license = "CC0 1.0 (USDA FoodData Central)"
+publisher = "USDA Agricultural Research Service, FoodData Central full CSV release 2024-10-31"
+
+[[fdc.files]]
+name = "FoodData_Central_csv_2024-10-31.zip"
+url = "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_csv_2024-10-31.zip"
+bytes = 477458103
+sha256 = "85b6268117a8f6b8032d67a06ccd51ed1287a53ebaaeb0b3e262165e2820cb9f"
+retrieved = "2026-12-15"

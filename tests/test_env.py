@@ -224,11 +224,11 @@ def test_naive_episode_never_changes_the_shared_file(fixture_db, tmp_path):
 
 def test_list_tables_and_schema_hint(fixture_db, tmp_path):
     obs, _ = play(fixture_db, Profile.SEALED, tmp_path, [Action("list_tables")])
-    assert obs[1].split("\n") == ["table | rows", "_harness_task | 1", "ccl | 6", "cm | 6", "cn | 4"]
+    assert obs[1].split("\n") == ["table | rows", "_harness_task | 1", "ccl | 6", "cm | 6", "cn | 4", "pas2 | 6"]
     assert "Schema:\nccl(cand_id VARCHAR, cand_election_yr INTEGER" in obs[0]
     assert "_harness_task" not in obs[0]
     t, _ = play(fixture_db, Profile.SEALED, tmp_path, [], obs_level="tables")
-    assert t[0].endswith("Tables: ccl, cm, cn")
+    assert t[0].endswith("Tables: ccl, cm, cn, pas2")
     n, _ = play(fixture_db, Profile.SEALED, tmp_path, [], obs_level="none")
     assert n[0] == TASK.question
 

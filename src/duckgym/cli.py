@@ -8,7 +8,7 @@ import sys
 from duckgym import paths
 from duckgym.data import fetch as fetch_mod
 
-BUILDERS = {"fec"}
+BUILDERS = {"fec", "tlc", "fdc"}
 
 
 def _expand(dbs: list[str], known: set[str]) -> list[str]:
@@ -42,18 +42,58 @@ def cmd_fetch(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_build(args: argparse.Namespace) -> int:
-    for db in _expand(args.dbs, BUILDERS):
-        out = paths.db_file(db)
-        if db == "fec":
-            from duckgym.data.build_fec import build_fec
+def _build_one(db: str, sibling: bool) -> tuple[dict[str, int], object]:
+    out = paths.sibling_file(db) if sibling else paths.db_file(db)
+    raw = paths.raw_dir(db)
+    if db == "fec":
+        from duckgym.data.build_fec import build_fec
 
-            counts = build_fec(paths.raw_dir("fec"), out)
-        else:  # pragma: no cover - guarded by _expand
-            raise SystemExit(f"no builder for {db}")
-        for t, n in counts.items():
-            print(f"{db}.{t:<8} {n:>10,d} rows")
-        print(f"{db}: wrote {out} ({out.stat().st_size:,d} bytes)")
+        return build_fec(raw, out, cycle="22" if sibling else "24"), out
+    if db == "tlc":
+        from duckgym.data.build_tlc import build_tlc
+
+        return build_tlc(raw, out, month="2024-02" if sibling else "2024-01"), out
+    if db == "fdc":
+        from duckgym.data.build_fdc import build_fdc
+
+        return build_fdc(raw, out), out
+    raise SystemExit(f"no builder for {db}")  # pragma: no cover - guarded by _expand
+
+
+def cmd_build(args: argparse.Namespace) -> int:
+    from duckgym.data.common import MAX_BYTES
+    from duckgym.data.instances import SIBLING_PERIOD, sibling_raw_present
+
+    status = 0
+    for db in _expand(args.dbs, BUILDERS):
+        for sibling in ([False, True] if db in SIBLING_PERIOD else [False]):
+            label = f"{db} sibling ({SIBLING_PERIOD[db]})" if sibling else db
+            if sibling and not sibling_raw_present(db):
+                paths.sibling_file(db).unlink(missing_ok=True)
+                print(f"{label}: source files missing, sibling not built; FALLBACK: instances use a third subsample")
+                continue
+            counts, out = _build_one(db, sibling)
+            label = f"{db} sibling ({SIBLING_PERIOD[db]})" if sibling else db
+            for t, n in counts.items():
+                print(f"{label}.{t:<14} {n:>10,d} rows")
+            size = out.stat().st_size
+            print(f"{label}: wrote {out} ({size:,d} bytes)")
+            if size > MAX_BYTES:
+                print(f"{label}: FILE OVER THE {MAX_BYTES:,d}-BYTE CAP", file=sys.stderr)
+                status = 1
+    return status
+
+
+def cmd_instances(args: argparse.Namespace) -> int:
+    from duckgym.data.instances import build_global
+
+    if not args.global_:
+        raise SystemExit("only --global instances exist so far (task-targeted instances are built per task)")
+    for db in _expand(args.db, BUILDERS):
+        for spec, path, counts in build_global(db):
+            rows = ", ".join(f"{t} {n:,d}" for t, n in counts.items())
+            print(f"{db} {spec.name:<14} {rows}")
+            print(f"{db} {spec.name:<14} -> {path} ({path.stat().st_size:,d} bytes)")
     return 0
 
 
@@ -77,6 +117,11 @@ def build_parser() -> argparse.ArgumentParser:
     b = sub.add_parser("build", help="build base DuckDB files from fetched sources")
     b.add_argument("dbs", nargs="+", help="database names, comma lists, or 'all'")
     b.set_defaults(func=cmd_build)
+    i = sub.add_parser("instances", help="build hidden-instance files from the base databases")
+    i.add_argument("--global", dest="global_", action="store_true",
+                   help="build the prebuilt instances: shuffle, two subsamples, sibling where defined")
+    i.add_argument("--db", nargs="+", default=["fec,tlc,fdc"], help="database names, comma lists, or 'all'")
+    i.set_defaults(func=cmd_instances)
     d = sub.add_parser("demo", help="run three hand-written questions with a scripted policy")
     d.add_argument("--db", default="fec")
     d.add_argument("--profile", choices=["sealed", "naive"],

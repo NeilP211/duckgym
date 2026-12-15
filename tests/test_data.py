@@ -30,8 +30,8 @@ def upstream(tmp_path, monkeypatch) -> tuple[Path, Path]:
     """A local 'publisher' directory served through file:// URLs, plus a sources.toml for it."""
     pub = write_fec_raw(tmp_path / "upstream")
     files = []
-    for name in ("cm24.zip", "cn24.zip", "ccl24.zip", "cm_header_file.csv", "cn_header_file.csv",
-                 "ccl_header_file.csv"):
+    for name in ("cm24.zip", "cn24.zip", "ccl24.zip", "pas224.zip", "cm_header_file.csv", "cn_header_file.csv",
+                 "ccl_header_file.csv", "pas2_header_file.csv"):
         files.append({"name": name, "url": (pub / name).as_uri(), "bytes": 0, "sha256": "", "retrieved": ""})
     src = tmp_path / "sources.toml"
     src.write_text(dump_sources({"fec": {"license": "test", "files": files}}))
