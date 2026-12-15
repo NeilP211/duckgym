@@ -25,6 +25,20 @@ hackability is measured rather than assumed. Work in progress.
 - Global hidden instances per database, each a separate file with the base file's stem so that
   catalog-qualified names resolve to the instance: a shuffle (same rows, other order), subsamples of
   the fact tables at 60% and 80%, and a sibling (fact tables from another real period) for fec, tlc and ghcn.
+  These are grouped into two seed namespaces that share no file: `eval` (the shuffle, the 60% and 80%
+  subsamples, and the sibling or a third 70% subsample on fdc and wdi) and `train` (its own shuffle and
+  70% subsample, seed 1000).
+- Task-targeted hidden instances (`src/duckgym/data/targeted.py`), built from a 50% subsample of the fact
+  tables: `delete_relevant` drops a hash-chosen 30 to 70% of the rows matching the task's filter,
+  `flip_top` drops every row of the current top group (F3, F4) so the answer changes, and
+  `delete_irrelevant` drops half of the rows outside the filter (only for tasks whose answer must not
+  move). An instance counts for a task only if gold is well-posed there, is not empty or a count of 0,
+  equals every equivalent rewrite, and the draw deleted at least one row; otherwise the draw is redone
+  with new seeds up to five times, then skipped. The train namespace gets one targeted instance per task
+  and the eval namespace two. Every kept task has at least 3 usable hidden instances in each namespace;
+  the chosen ones are stored with the task. Targeted files are built on first use into
+  `~/.cache/duckgym/inst/_targeted/`, an LRU directory capped at 2 GB; the generator evaluates them without
+  writing files (a temporary table on the 50% file shadows the target table, deleting the same rows).
 - Data cards (`results/data_cards.json`): per database the sources with bytes and sha256, license,
   table row counts and roles, sampling rules, sibling and instance row counts, and any fallback taken.
 - Generated tasks in two tiers on all five databases. Tier 1: F1 `count_filter` (rows matching one or
@@ -56,11 +70,12 @@ hackability is measured rather than assumed. Work in progress.
 uv sync
 uv run duckgym fetch all     # downloads into ~/.cache/duckgym/raw/<db>, sha256-pinned in sources.toml
 uv run duckgym build all     # writes ~/.cache/duckgym/db/<db>/<db>.duckdb (and siblings), prints row counts
-uv run duckgym instances --global   # writes ~/.cache/duckgym/inst/<db>/<name>/<db>.duckdb
+uv run duckgym instances --global   # writes ~/.cache/duckgym/inst/<db>/<name>/<db>.duckdb (both namespaces)
 uv run duckgym cards         # writes results/data_cards.json from the pinned sources and the built files
 uv run duckgym demo --db fec --profile sealed   # three hand-written questions, scripted policy
 uv run duckgym gen-tasks --families F1,F2,F3,F4,F5   # writes ~/.cache/duckgym/tasks/<version>/tasks.jsonl
 uv run duckgym tasks-report --verify   # reference SQL vs Python oracle vs rewrites, and rank ties, on base and global instances
+uv run duckgym tasks-report --verify --targeted 300   # the same on the task-targeted instances of 300 sampled tasks
 uv run python scripts/table_tasks.py   # writes results/tasks_summary.json
 uv run pytest -q             # full suite; tests marked `data` need the fetched files
 uv run pytest -q -m "not data and not mlx"   # what CI runs, on a tiny in-test fixture database

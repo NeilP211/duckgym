@@ -13,8 +13,8 @@ from disjoint ranges and use disjoint global files, so no file is shared between
 An instance is usable for a task only if gold (the reference SQL) is well-posed there (shape, no NULL cell,
 no rank-boundary tie for the ranking families), is not degenerate (an empty result or a count of 0), and
 every equivalent rewrite equals it; a targeted draw must also delete at least one row (with few matching rows
-a hash cut can select none, which would leave the half file unchanged). A targeted slot whose instance is not usable is redrawn up to five times
-(another half seed and perturbation seed), then skipped.
+a hash cut can select none, which would leave the half file unchanged). A targeted slot whose instance is
+not usable is redrawn up to five times (another half seed and perturbation seed), then skipped.
 
 Two ways to evaluate a targeted instance give the same rows:
 - ``ShadowEvaluator`` (used by the generator, no file written): a sealed connection to the half file and a

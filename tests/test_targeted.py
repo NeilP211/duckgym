@@ -327,3 +327,22 @@ def test_verify_targeted_on_fixture(shop, half_root, planned, tmp_path):  # noqa
     if "flip_top" in rep.changed:
         ch, n = rep.changed["flip_top"]
         assert ch == n
+
+
+@pytest.mark.data
+def test_real_current_task_set_has_hidden_plans():
+    from duckgym import paths
+    from duckgym.tasks.report import load_taskset
+
+    if not (paths.cache_dir("tasks") / "CURRENT").exists():
+        pytest.skip("no generated task set in the cache")
+    tasks = list(load_taskset())
+    if not all("hidden" in t.extra for t in tasks[:5]):
+        pytest.skip("current task set predates hidden-instance plans")
+    for t in tasks:
+        plan = t.extra["hidden"]
+        for ns in NAMESPACES:
+            assert len(plan["globals"][ns]) + len(plan["targeted"][ns]) >= MIN_HIDDEN, t.task_id
+        assert not set(plan["globals"]["train"]) & set(plan["globals"]["eval"])
+        names = {ns: {TargetedSpec.from_dict(d).name for d in plan["targeted"][ns]} for ns in NAMESPACES}
+        assert not names["train"] & names["eval"]

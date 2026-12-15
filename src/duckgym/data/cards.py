@@ -3,7 +3,7 @@
 ``duckgym cards`` writes ``results/data_cards.json``. Every field comes from a file: the pinned
 entries of ``sources.toml`` (url, bytes, sha256, retrieval date, license note), the base and sibling
 files (table row counts, read back from the DuckDB files), the build sidecars (sampling rules and
-cuts), ``roles.py`` (table roles) and the instance plan (``global_specs``). Paths are written relative
+cuts), ``roles.py`` (table roles) and the instance plan (``namespace_specs``). Paths are written relative
 to the cache root, so the card holds no machine-specific path.
 """
 
@@ -18,7 +18,7 @@ from duckgym import paths
 from duckgym.data import fetch as fetch_mod
 from duckgym.data.common import table_counts
 from duckgym.data.harness import HARNESS_TABLE
-from duckgym.data.instances import SIBLING_PERIOD, global_specs
+from duckgym.data.instances import SIBLING_PERIOD, namespace_specs
 from duckgym.data.roles import DB_SPLIT, ROLES
 from duckgym.sandbox import SEALED_CONFIG
 
@@ -81,10 +81,11 @@ def card(db: str, sources: dict) -> dict:
             fallbacks.append(f"sibling period {SIBLING_PERIOD[db]} not built: a third subsample "
                              "(subsample70-1) replaces the sibling instance")
     instances = []
-    for spec in global_specs(db):
-        f = paths.inst_file(db, spec.name)
-        instances.append({"name": spec.name, "kind": spec.kind, "seed": spec.seed, "frac": spec.frac,
-                          "built": f.exists(), "rows": _rows(f) if f.exists() else None})
+    for ns in ("eval", "train"):
+        for spec in namespace_specs(db, ns):
+            f = paths.inst_file(db, spec.name)
+            instances.append({"name": spec.name, "namespace": ns, "kind": spec.kind, "seed": spec.seed,
+                              "frac": spec.frac, "built": f.exists(), "rows": _rows(f) if f.exists() else None})
     rows = _rows(base)
     return {
         "db": db,
