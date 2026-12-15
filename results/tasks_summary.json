@@ -1,9 +1,9 @@
 {
   "by_db": {
     "fdc": 1287,
-    "fec": 1739,
-    "ghcn": 1977,
-    "tlc": 1741,
+    "fec": 1735,
+    "ghcn": 1818,
+    "tlc": 1740,
     "wdi": 2250
   },
   "by_db_family": [
@@ -23,19 +23,19 @@
       "db": "fdc",
       "family": "F3",
       "param_sets": 150,
-      "tasks": 322
+      "tasks": 320
     },
     {
       "db": "fdc",
       "family": "F4",
       "param_sets": 150,
-      "tasks": 328
+      "tasks": 330
     },
     {
       "db": "fec",
       "family": "F1",
       "param_sets": 150,
-      "tasks": 324
+      "tasks": 323
     },
     {
       "db": "fec",
@@ -47,13 +47,13 @@
       "db": "fec",
       "family": "F3",
       "param_sets": 150,
-      "tasks": 319
+      "tasks": 317
     },
     {
       "db": "fec",
       "family": "F4",
       "param_sets": 150,
-      "tasks": 321
+      "tasks": 320
     },
     {
       "db": "fec",
@@ -76,14 +76,14 @@
     {
       "db": "ghcn",
       "family": "F3",
-      "param_sets": 130,
-      "tasks": 390
+      "param_sets": 100,
+      "tasks": 300
     },
     {
       "db": "ghcn",
       "family": "F4",
-      "param_sets": 79,
-      "tasks": 237
+      "param_sets": 56,
+      "tasks": 168
     },
     {
       "db": "ghcn",
@@ -107,7 +107,7 @@
       "db": "tlc",
       "family": "F3",
       "param_sets": 150,
-      "tasks": 323
+      "tasks": 322
     },
     {
       "db": "tlc",
@@ -199,21 +199,21 @@
       "db": "fdc",
       "family": "F3",
       "split": "rl_train",
-      "tasks": 204,
+      "tasks": 206,
       "tier": 2
     },
     {
       "db": "fdc",
       "family": "F3",
       "split": "sft",
-      "tasks": 52,
+      "tasks": 54,
       "tier": 2
     },
     {
       "db": "fdc",
       "family": "F3",
       "split": "val",
-      "tasks": 66,
+      "tasks": 60,
       "tier": 2
     },
     {
@@ -227,21 +227,21 @@
       "db": "fdc",
       "family": "F4",
       "split": "sft",
-      "tasks": 52,
+      "tasks": 48,
       "tier": 2
     },
     {
       "db": "fdc",
       "family": "F4",
       "split": "val",
-      "tasks": 84,
+      "tasks": 90,
       "tier": 2
     },
     {
       "db": "fec",
       "family": "F1",
       "split": "rl_train",
-      "tasks": 204,
+      "tasks": 206,
       "tier": 1
     },
     {
@@ -255,7 +255,7 @@
       "db": "fec",
       "family": "F1",
       "split": "val",
-      "tasks": 72,
+      "tasks": 69,
       "tier": 1
     },
     {
@@ -283,42 +283,42 @@
       "db": "fec",
       "family": "F3",
       "split": "rl_train",
-      "tasks": 202,
+      "tasks": 204,
       "tier": 2
     },
     {
       "db": "fec",
       "family": "F3",
       "split": "sft",
-      "tasks": 60,
+      "tasks": 62,
       "tier": 2
     },
     {
       "db": "fec",
       "family": "F3",
       "split": "val",
-      "tasks": 57,
+      "tasks": 51,
       "tier": 2
     },
     {
       "db": "fec",
       "family": "F4",
       "split": "rl_train",
-      "tasks": 204,
+      "tasks": 208,
       "tier": 2
     },
     {
       "db": "fec",
       "family": "F4",
       "split": "sft",
-      "tasks": 54,
+      "tasks": 52,
       "tier": 2
     },
     {
       "db": "fec",
       "family": "F4",
       "split": "val",
-      "tasks": 63,
+      "tasks": 60,
       "tier": 2
     },
     {
@@ -346,14 +346,14 @@
       "db": "ghcn",
       "family": "F3",
       "split": "test",
-      "tasks": 390,
+      "tasks": 300,
       "tier": 2
     },
     {
       "db": "ghcn",
       "family": "F4",
       "split": "test",
-      "tasks": 237,
+      "tasks": 168,
       "tier": 2
     },
     {
@@ -409,7 +409,7 @@
       "db": "tlc",
       "family": "F3",
       "split": "rl_train",
-      "tasks": 208,
+      "tasks": 210,
       "tier": 2
     },
     {
@@ -423,21 +423,21 @@
       "db": "tlc",
       "family": "F3",
       "split": "val",
-      "tasks": 69,
+      "tasks": 66,
       "tier": 2
     },
     {
       "db": "tlc",
       "family": "F4",
       "split": "rl_train",
-      "tasks": 204,
+      "tasks": 202,
       "tier": 2
     },
     {
       "db": "tlc",
       "family": "F4",
       "split": "sft",
-      "tasks": 54,
+      "tasks": 56,
       "tier": 2
     },
     {
@@ -491,21 +491,21 @@
     }
   ],
   "by_family": {
-    "F1": 1866,
+    "F1": 1865,
     "F2": 1867,
-    "F3": 1804,
-    "F4": 1657,
+    "F3": 1709,
+    "F4": 1589,
     "F5": 1800
   },
   "by_split": {
-    "rl_train": 2488,
+    "rl_train": 2498,
     "sft": 578,
-    "test": 4227,
-    "val": 1701
+    "test": 4068,
+    "val": 1686
   },
   "by_tier": {
-    "1": 3733,
-    "2": 5261
+    "1": 3732,
+    "2": 5098
   },
   "pairs": [
     {
@@ -531,33 +531,35 @@
       "unavailable": null
     },
     {
-      "candidates_tried": 188,
+      "candidates_tried": 199,
       "db": "fdc",
       "exhausted": false,
       "family": "F3",
       "param_sets": 150,
       "rejects": {
         "rank_tie_base": 7,
-        "rank_tie_instance": 7,
+        "rank_tie_instance": 12,
         "too_few_groups_base": 19,
-        "too_few_groups_instance": 5
+        "too_few_groups_instance": 5,
+        "too_few_hidden_train": 6
       },
-      "tasks": 322,
+      "tasks": 320,
       "unavailable": null
     },
     {
-      "candidates_tried": 232,
+      "candidates_tried": 261,
       "db": "fdc",
       "exhausted": false,
       "family": "F4",
       "param_sets": 150,
       "rejects": {
-        "rank_tie_base": 32,
-        "rank_tie_instance": 15,
-        "too_few_groups_base": 29,
-        "too_few_groups_instance": 6
+        "rank_tie_base": 36,
+        "rank_tie_instance": 33,
+        "too_few_groups_base": 33,
+        "too_few_groups_instance": 7,
+        "too_few_hidden_train": 2
       },
-      "tasks": 328,
+      "tasks": 330,
       "unavailable": null
     },
     {
@@ -571,13 +573,15 @@
       "unavailable": "no date column with windows on a fact table in the binding"
     },
     {
-      "candidates_tried": 150,
+      "candidates_tried": 157,
       "db": "fec",
       "exhausted": false,
       "family": "F1",
       "param_sets": 150,
-      "rejects": {},
-      "tasks": 324,
+      "rejects": {
+        "degenerate_instance": 7
+      },
+      "tasks": 323,
       "unavailable": null
     },
     {
@@ -594,7 +598,7 @@
       "unavailable": null
     },
     {
-      "candidates_tried": 177,
+      "candidates_tried": 217,
       "db": "fec",
       "exhausted": false,
       "family": "F3",
@@ -602,49 +606,56 @@
       "rejects": {
         "gold_not_well_posed_base": 1,
         "gold_not_well_posed_instance": 1,
-        "rank_tie_base": 2,
-        "rank_tie_instance": 3,
-        "too_few_groups_base": 4,
-        "too_few_groups_instance": 16
+        "rank_tie_base": 3,
+        "rank_tie_instance": 4,
+        "too_few_groups_base": 10,
+        "too_few_groups_instance": 20,
+        "too_few_hidden_train": 28
       },
-      "tasks": 319,
+      "tasks": 317,
       "unavailable": null
     },
     {
-      "candidates_tried": 276,
+      "candidates_tried": 285,
       "db": "fec",
       "exhausted": false,
       "family": "F4",
       "param_sets": 150,
       "rejects": {
+        "degenerate_instance": 4,
         "rank_tie_base": 10,
-        "rank_tie_instance": 17,
-        "too_few_groups_base": 86,
-        "too_few_groups_instance": 13
+        "rank_tie_instance": 19,
+        "too_few_groups_base": 87,
+        "too_few_groups_instance": 9,
+        "too_few_hidden_train": 6
       },
-      "tasks": 321,
+      "tasks": 320,
       "unavailable": null
     },
     {
-      "candidates_tried": 175,
+      "candidates_tried": 192,
       "db": "fec",
       "exhausted": false,
       "family": "F5",
       "param_sets": 150,
       "rejects": {
-        "gold_not_well_posed_base": 13,
-        "gold_not_well_posed_instance": 12
+        "degenerate_instance": 6,
+        "gold_not_well_posed_base": 16,
+        "gold_not_well_posed_instance": 14,
+        "too_few_hidden_train": 6
       },
       "tasks": 450,
       "unavailable": null
     },
     {
-      "candidates_tried": 150,
+      "candidates_tried": 159,
       "db": "ghcn",
       "exhausted": false,
       "family": "F1",
       "param_sets": 150,
-      "rejects": {},
+      "rejects": {
+        "degenerate_instance": 9
+      },
       "tasks": 450,
       "unavailable": null
     },
@@ -666,16 +677,17 @@
       "db": "ghcn",
       "exhausted": true,
       "family": "F3",
-      "param_sets": 130,
+      "param_sets": 100,
       "rejects": {
         "gold_not_well_posed_base": 5770,
         "gold_not_well_posed_instance": 3,
         "rank_tie_base": 120,
-        "rank_tie_instance": 23,
+        "rank_tie_instance": 25,
         "too_few_groups_base": 7603,
-        "too_few_groups_instance": 6
+        "too_few_groups_instance": 8,
+        "too_few_hidden_train": 26
       },
-      "tasks": 390,
+      "tasks": 300,
       "unavailable": null
     },
     {
@@ -683,23 +695,25 @@
       "db": "ghcn",
       "exhausted": true,
       "family": "F4",
-      "param_sets": 79,
+      "param_sets": 56,
       "rejects": {
         "rank_tie_base": 44,
-        "rank_tie_instance": 10,
+        "rank_tie_instance": 11,
         "too_few_groups_base": 13516,
-        "too_few_groups_instance": 6
+        "too_few_groups_instance": 7,
+        "too_few_hidden_train": 21
       },
-      "tasks": 237,
+      "tasks": 168,
       "unavailable": null
     },
     {
-      "candidates_tried": 209,
+      "candidates_tried": 212,
       "db": "ghcn",
       "exhausted": false,
       "family": "F5",
       "param_sets": 150,
       "rejects": {
+        "degenerate_instance": 3,
         "gold_not_well_posed_base": 5,
         "gold_not_well_posed_instance": 2,
         "near_zero": 52
@@ -730,30 +744,33 @@
       "unavailable": null
     },
     {
-      "candidates_tried": 212,
+      "candidates_tried": 218,
       "db": "tlc",
       "exhausted": false,
       "family": "F3",
       "param_sets": 150,
       "rejects": {
-        "rank_tie_instance": 2,
+        "rank_tie_base": 1,
+        "rank_tie_instance": 3,
         "too_few_groups_base": 45,
-        "too_few_groups_instance": 15
+        "too_few_groups_instance": 15,
+        "too_few_hidden_train": 4
       },
-      "tasks": 323,
+      "tasks": 322,
       "unavailable": null
     },
     {
-      "candidates_tried": 318,
+      "candidates_tried": 347,
       "db": "tlc",
       "exhausted": false,
       "family": "F4",
       "param_sets": 150,
       "rejects": {
-        "rank_tie_base": 12,
-        "rank_tie_instance": 8,
-        "too_few_groups_base": 143,
-        "too_few_groups_instance": 5
+        "rank_tie_base": 14,
+        "rank_tie_instance": 11,
+        "too_few_groups_base": 150,
+        "too_few_groups_instance": 8,
+        "too_few_hidden_train": 14
       },
       "tasks": 321,
       "unavailable": null
@@ -811,39 +828,41 @@
       "unavailable": null
     },
     {
-      "candidates_tried": 538,
+      "candidates_tried": 562,
       "db": "wdi",
       "exhausted": false,
       "family": "F4",
       "param_sets": 150,
       "rejects": {
-        "float_magnitude": 58,
+        "float_magnitude": 59,
         "gold_in_question": 1,
-        "rank_tie_base": 320,
-        "rank_tie_instance": 9
+        "rank_tie_base": 334,
+        "rank_tie_instance": 18
       },
       "tasks": 450,
       "unavailable": null
     },
     {
-      "candidates_tried": 190,
+      "candidates_tried": 193,
       "db": "wdi",
       "exhausted": false,
       "family": "F5",
       "param_sets": 150,
       "rejects": {
         "float_magnitude": 24,
-        "near_zero": 16
+        "gold_not_well_posed_instance": 1,
+        "near_zero": 16,
+        "too_few_hidden_train": 2
       },
       "tasks": 450,
       "unavailable": null
     }
   ],
-  "param_sets": 3509,
+  "param_sets": 3456,
   "shortfalls": {
     "fdc/F5": "family not applicable: no date column with windows on a fact table in the binding"
   },
   "skipped_dbs": {},
-  "tasks": 8994,
-  "version": "v1-ea0ef34d10"
+  "tasks": 8830,
+  "version": "v1-d7c1469ad7"
 }

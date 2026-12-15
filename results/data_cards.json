@@ -25,6 +25,7 @@
           "frac": null,
           "kind": "shuffle",
           "name": "shuffle-0",
+          "namespace": "eval",
           "rows": {
             "food": 6167,
             "food_category": 28,
@@ -40,6 +41,7 @@
           "frac": 0.6,
           "kind": "subsample",
           "name": "subsample60-0",
+          "namespace": "eval",
           "rows": {
             "food": 6167,
             "food_category": 28,
@@ -55,6 +57,7 @@
           "frac": 0.8,
           "kind": "subsample",
           "name": "subsample80-0",
+          "namespace": "eval",
           "rows": {
             "food": 6167,
             "food_category": 28,
@@ -64,6 +67,54 @@
             "nutrient": 477
           },
           "seed": 0
+        },
+        {
+          "built": true,
+          "frac": 0.7,
+          "kind": "subsample",
+          "name": "subsample70-1",
+          "namespace": "eval",
+          "rows": {
+            "food": 6167,
+            "food_category": 28,
+            "food_nutrient": 348095,
+            "food_portion": 7668,
+            "measure_unit": 122,
+            "nutrient": 477
+          },
+          "seed": 1
+        },
+        {
+          "built": true,
+          "frac": null,
+          "kind": "shuffle",
+          "name": "shuffle-1000",
+          "namespace": "train",
+          "rows": {
+            "food": 6167,
+            "food_category": 28,
+            "food_nutrient": 497802,
+            "food_portion": 11014,
+            "measure_unit": 122,
+            "nutrient": 477
+          },
+          "seed": 1000
+        },
+        {
+          "built": true,
+          "frac": 0.7,
+          "kind": "subsample",
+          "name": "subsample70-1000",
+          "namespace": "train",
+          "rows": {
+            "food": 6167,
+            "food_category": 28,
+            "food_nutrient": 348987,
+            "food_portion": 7724,
+            "measure_unit": 122,
+            "nutrient": 477
+          },
+          "seed": 1000
         }
       ],
       "license": "CC0 1.0 (USDA FoodData Central)",
@@ -124,6 +175,7 @@
           "frac": null,
           "kind": "shuffle",
           "name": "shuffle-0",
+          "namespace": "eval",
           "rows": {
             "ccl": 8619,
             "cm": 20937,
@@ -137,6 +189,7 @@
           "frac": 0.6,
           "kind": "subsample",
           "name": "subsample60-0",
+          "namespace": "eval",
           "rows": {
             "ccl": 5136,
             "cm": 20937,
@@ -150,6 +203,7 @@
           "frac": 0.8,
           "kind": "subsample",
           "name": "subsample80-0",
+          "namespace": "eval",
           "rows": {
             "ccl": 6863,
             "cm": 20937,
@@ -163,6 +217,7 @@
           "frac": null,
           "kind": "sibling",
           "name": "sibling-0",
+          "namespace": "eval",
           "rows": {
             "ccl": 7683,
             "cm": 20937,
@@ -170,6 +225,34 @@
             "pas2": 494595
           },
           "seed": 0
+        },
+        {
+          "built": true,
+          "frac": null,
+          "kind": "shuffle",
+          "name": "shuffle-1000",
+          "namespace": "train",
+          "rows": {
+            "ccl": 8619,
+            "cm": 20937,
+            "cn": 9796,
+            "pas2": 499319
+          },
+          "seed": 1000
+        },
+        {
+          "built": true,
+          "frac": 0.7,
+          "kind": "subsample",
+          "name": "subsample70-1000",
+          "namespace": "train",
+          "rows": {
+            "ccl": 6001,
+            "cm": 20937,
+            "cn": 9796,
+            "pas2": 350024
+          },
+          "seed": 1000
         }
       ],
       "license": "US federal government work (FEC bulk data), public domain in the US",
@@ -315,6 +398,7 @@
           "frac": null,
           "kind": "shuffle",
           "name": "shuffle-0",
+          "namespace": "eval",
           "rows": {
             "obs": 491036,
             "stations": 6903
@@ -326,6 +410,7 @@
           "frac": 0.6,
           "kind": "subsample",
           "name": "subsample60-0",
+          "namespace": "eval",
           "rows": {
             "obs": 294733,
             "stations": 6903
@@ -337,6 +422,7 @@
           "frac": 0.8,
           "kind": "subsample",
           "name": "subsample80-0",
+          "namespace": "eval",
           "rows": {
             "obs": 393062,
             "stations": 6903
@@ -348,11 +434,36 @@
           "frac": null,
           "kind": "sibling",
           "name": "sibling-0",
+          "namespace": "eval",
           "rows": {
             "obs": 495676,
             "stations": 6903
           },
           "seed": 0
+        },
+        {
+          "built": true,
+          "frac": null,
+          "kind": "shuffle",
+          "name": "shuffle-1000",
+          "namespace": "train",
+          "rows": {
+            "obs": 491036,
+            "stations": 6903
+          },
+          "seed": 1000
+        },
+        {
+          "built": true,
+          "frac": 0.7,
+          "kind": "subsample",
+          "name": "subsample70-1000",
+          "namespace": "train",
+          "rows": {
+            "obs": 344299,
+            "stations": 6903
+          },
+          "seed": 1000
         }
       ],
       "license": "NOAA NCEI GHCN-Daily via the NOAA Open Data Dissemination program on AWS; US government data (public domain in the US)",
@@ -500,6 +611,7 @@
           "frac": null,
           "kind": "shuffle",
           "name": "shuffle-0",
+          "namespace": "eval",
           "rows": {
             "trips": 297070,
             "zones": 265
@@ -511,6 +623,7 @@
           "frac": 0.6,
           "kind": "subsample",
           "name": "subsample60-0",
+          "namespace": "eval",
           "rows": {
             "trips": 178257,
             "zones": 265
@@ -522,6 +635,7 @@
           "frac": 0.8,
           "kind": "subsample",
           "name": "subsample80-0",
+          "namespace": "eval",
           "rows": {
             "trips": 237649,
             "zones": 265
@@ -533,11 +647,36 @@
           "frac": null,
           "kind": "sibling",
           "name": "sibling-0",
+          "namespace": "eval",
           "rows": {
             "trips": 301342,
             "zones": 265
           },
           "seed": 0
+        },
+        {
+          "built": true,
+          "frac": null,
+          "kind": "shuffle",
+          "name": "shuffle-1000",
+          "namespace": "train",
+          "rows": {
+            "trips": 297070,
+            "zones": 265
+          },
+          "seed": 1000
+        },
+        {
+          "built": true,
+          "frac": 0.7,
+          "kind": "subsample",
+          "name": "subsample70-1000",
+          "namespace": "train",
+          "rows": {
+            "trips": 208265,
+            "zones": 265
+          },
+          "seed": 1000
         }
       ],
       "license": "No explicit license text found; public NYC TLC trip record release; fetched for local use, never redistributed",
@@ -612,6 +751,7 @@
           "frac": null,
           "kind": "shuffle",
           "name": "shuffle-0",
+          "namespace": "eval",
           "rows": {
             "country": 265,
             "series": 60,
@@ -624,6 +764,7 @@
           "frac": 0.6,
           "kind": "subsample",
           "name": "subsample60-0",
+          "namespace": "eval",
           "rows": {
             "country": 265,
             "series": 60,
@@ -636,12 +777,52 @@
           "frac": 0.8,
           "kind": "subsample",
           "name": "subsample80-0",
+          "namespace": "eval",
           "rows": {
             "country": 265,
             "series": 60,
             "wdi_data": 267690
           },
           "seed": 0
+        },
+        {
+          "built": true,
+          "frac": 0.7,
+          "kind": "subsample",
+          "name": "subsample70-1",
+          "namespace": "eval",
+          "rows": {
+            "country": 265,
+            "series": 60,
+            "wdi_data": 233803
+          },
+          "seed": 1
+        },
+        {
+          "built": true,
+          "frac": null,
+          "kind": "shuffle",
+          "name": "shuffle-1000",
+          "namespace": "train",
+          "rows": {
+            "country": 265,
+            "series": 60,
+            "wdi_data": 334494
+          },
+          "seed": 1000
+        },
+        {
+          "built": true,
+          "frac": 0.7,
+          "kind": "subsample",
+          "name": "subsample70-1000",
+          "namespace": "train",
+          "rows": {
+            "country": 265,
+            "series": 60,
+            "wdi_data": 234489
+          },
+          "seed": 1000
         }
       ],
       "license": "CC BY 4.0 (World Bank World Development Indicators); attribution: The World Bank, World Development Indicators",
