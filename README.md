@@ -19,27 +19,33 @@ hackability is measured rather than assumed. Work in progress.
 - Action codecs: a compact text protocol (`run_sql: SELECT ...`, one action per reply, anything else is
   a parse failure that costs a turn) and OpenAI-style JSON tool schemas with the same semantics.
 - Only a placeholder grader (`null`, pays 0) exists so far.
-- Three training databases fetched with pinned checksums and built into DuckDB files of at most
-  40 MB and 500K rows per table (see Data). Each table has a role: `dim` (lookup and entity tables,
+- Three training databases (fec, tlc, fdc) and two held-out test databases (wdi, ghcn) fetched with
+  pinned checksums and built into DuckDB files of at most 40 MB and 500K rows per table (see Data). Each table has a role: `dim` (lookup and entity tables,
   copied whole into every instance) or `fact` (the tables instances change).
 - Global hidden instances per database, each a separate file with the base file's stem so that
   catalog-qualified names resolve to the instance: a shuffle (same rows, other order), subsamples of
-  the fact tables at 60% and 80%, and a sibling (fact tables from another real period) for fec and tlc.
+  the fact tables at 60% and 80%, and a sibling (fact tables from another real period) for fec, tlc and ghcn.
+- Data cards (`results/data_cards.json`): per database the sources with bytes and sha256, license,
+  table row counts and roles, sampling rules, sibling and instance row counts, and any fallback taken.
 
 ## Usage
 
 ```
 uv sync
-uv run duckgym fetch fec tlc fdc   # downloads into ~/.cache/duckgym/raw/<db>, sha256-pinned in sources.toml
-uv run duckgym build fec tlc fdc   # writes ~/.cache/duckgym/db/<db>/<db>.duckdb (and siblings), prints row counts
-uv run duckgym instances --global --db fec,tlc,fdc   # writes ~/.cache/duckgym/inst/<db>/<name>/<db>.duckdb
+uv run duckgym fetch all     # downloads into ~/.cache/duckgym/raw/<db>, sha256-pinned in sources.toml
+uv run duckgym build all     # writes ~/.cache/duckgym/db/<db>/<db>.duckdb (and siblings), prints row counts
+uv run duckgym instances --global   # writes ~/.cache/duckgym/inst/<db>/<name>/<db>.duckdb
+uv run duckgym cards         # writes results/data_cards.json from the pinned sources and the built files
 uv run duckgym demo --db fec --profile sealed   # three hand-written questions, scripted policy
 uv run pytest -q             # full suite; tests marked `data` need the fetched files
 uv run pytest -q -m "not data and not mlx"   # what CI runs, on a tiny in-test fixture database
 ```
 
 Source files are never committed. `src/duckgym/data/sources.toml` records the URL, byte count,
-sha256 and retrieval date of every file. FEC updates its bulk files in place; when the upstream file
+sha256 and retrieval date of every file. The GHCN parquet partitions are fetched by listing an S3
+prefix; NOAA rewrites those objects under new names, so a partition is pinned by its object count,
+total bytes and a sha256 over the sorted per-object sha256 digests (content only, names ignored).
+FEC and WDI update their bulk files in place; when the upstream file
 no longer matches the pinned checksum, `fetch` stops, and `fetch --accept-new-version` re-downloads
 and re-pins it.
 
@@ -50,6 +56,8 @@ and re-pins it.
 | fec | https://www.fec.gov/files/bulk-downloads/2024/ (cm24, cn24, ccl24, pas224) and the header files in `data_dictionaries/`; sibling: the 2022 files | `cm`, `cn` (dim); `ccl`, `pas2` (fact) | US federal government work |
 | tlc | https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-01.parquet and `misc/taxi_zone_lookup.csv`; sibling: 2024-02 | `zones` (dim); `trips` (fact) | No explicit license text; fetched for local use, never redistributed |
 | fdc | https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_csv_2024-10-31.zip | `food`, `food_category`, `nutrient`, `measure_unit` (dim); `food_nutrient`, `food_portion` (fact) | CC0 |
+| wdi (test) | https://databankfiles.worldbank.org/public/ddpext_download/WDI_CSV.zip (World Development Indicators) | `country`, `series` (dim); `wdi_data` (fact, long format, years 2000 to 2023) | CC BY 4.0, The World Bank |
+| ghcn (test) | https://noaa-ghcn-pds.s3.amazonaws.com/ `ghcnd-stations.txt` and `parquet/by_year/YEAR=2023/ELEMENT={TMAX,TMIN,PRCP,SNOW}/`; sibling: YEAR=2022 | `stations` (dim); `obs` (fact) | NOAA, US government data |
 
 Sampling rules (deterministic, recorded in `<db>.build.json` next to each built file):
 - fec `pas2` is cut to the cap by `hash(sub_id) % 100 < k` with the largest `k` that fits.
@@ -57,3 +65,9 @@ Sampling rules (deterministic, recorded in `<db>.build.json` next to each built 
 - fdc keeps foods of the data types `foundation_food` and `sr_legacy_food`, then foods with
   `hash(fdc_id) % 100 < k` (largest `k` that keeps `food_nutrient` within the cap); every table with
   an `fdc_id` follows that food set.
+- wdi keeps 60 series: the best-covered series of each WDI topic, then the 60 of those with the most
+  non-empty cells in 2000 to 2023 (without the per-topic cap all 60 would be complete
+  population-structure series with no missing years). Empty cells give no row.
+- ghcn keeps every US station in AZ, ME, NC and WA in `stations`, and the observations of stations
+  with `hash(id) % 100 < k` in `obs` (largest `k` that fits the 2023 cap; the 2022 sibling reuses `k`).
+  Values stay in source units (tenths of a degree C, tenths of mm, mm) and dates as `YYYYMMDD` text.
