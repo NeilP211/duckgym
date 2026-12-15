@@ -8,11 +8,15 @@ candidate is kept only if every filter passes:
 - for the ranking families (F3, F4): at least the required number of groups and no tie or near tie at the
   rank boundary (``rank_issue``), on the base and on every instance;
 - every equivalent rewrite equals gold on the base;
-- gold is well-posed on every prebuilt (global) instance and every rewrite equals it there;
+- gold is well-posed and not degenerate (empty, or a count of 0) on every prebuilt (global) instance of both
+  seed namespaces and every rewrite equals it there;
 - the Python oracle equals gold on the base;
 - no question text contains a gold value that is not a parameter;
 - guessability caps within the (database, family): no gold value for more than 20% of the kept parameter
-  sets, counts of 0 or 1 for at most 5%.
+  sets, counts of 0 or 1 for at most 5%;
+- with a hidden-instance planner: at least 3 usable hidden instances in each seed namespace (``train`` for
+  G3_hard, ``eval`` for STRICT), counting the global instances and the usable task-targeted ones
+  (``data/targeted.py``). The chosen targeted instances are stored in ``Task.extra["hidden"]``.
 At most ``cap`` parameter sets are kept per (database, family). Each kept set becomes one task per
 paraphrase allowed in its split (paraphrase 2 only in val and test).
 """
@@ -203,14 +207,24 @@ class _Kept:
     gold: list[tuple]
     gkey: str
     is01: bool
+    hidden: dict | None = None
 
 
 def _family_rng(db: str, family: str, seed: int) -> random.Random:
     return random.Random(int(hashlib.sha1(f"{db}|{family}|{seed}".encode()).hexdigest()[:16], 16))
 
 
-def _check_candidate(fam, b: Binding, params: dict, base, insts, tables_base, split: str) -> tuple[str | None, list]:
-    """Return (reject reason or None, gold rows)."""
+def _check_candidate(fam, b: Binding, params: dict, base, insts, tables_base, split: str,
+                     planner=None) -> tuple[str | None, list, dict | None]:
+    """Return (reject reason or None, gold rows, hidden-instance plan or None)."""
+    reason, gold = _check_basic(fam, b, params, base, insts, tables_base, split)
+    if reason is not None or planner is None:
+        return reason, gold, None
+    reason, plan = planner.plan(fam, b, params, param_key(b.db, fam.name, params))
+    return reason, gold, plan
+
+
+def _check_basic(fam, b: Binding, params: dict, base, insts, tables_base, split: str) -> tuple[str | None, list]:
     spec = fam.answer_spec(b, params)
     ref = fam.reference_sql(b, params)
     gold = run_rows(base, ref)
@@ -236,6 +250,8 @@ def _check_candidate(fam, b: Binding, params: dict, base, insts, tables_base, sp
         g = run_rows(con, ref)
         if not well_posed(g, spec):
             return "gold_not_well_posed_instance", gold
+        if not g or (is_count_answer(fam, params) and g[0][0] == 0):
+            return "degenerate_instance", gold
         if ranked is not None:
             issue = ranked(con, b, params)
             if issue:
@@ -273,7 +289,7 @@ def _apply_final_caps(kept: list[_Kept], report: PairReport) -> list[_Kept]:
 
 
 def generate_pair(fam, b: Binding, base_file: Path, instance_files: Sequence[Path], cap: int = DEFAULT_CAP,
-                  seed: int = 0) -> tuple[list[Task], PairReport]:
+                  seed: int = 0, planner=None) -> tuple[list[Task], PairReport]:
     report = PairReport(db=b.db, family=fam.name)
     unavailable = getattr(fam, "unavailable", None)
     report.unavailable = unavailable(b) if unavailable is not None else None
@@ -294,7 +310,7 @@ def generate_pair(fam, b: Binding, base_file: Path, instance_files: Sequence[Pat
                 break
             report.candidates_tried += 1
             split = split_for(b.split, param_key(b.db, fam.name, params), getattr(fam, "eval_only", False))
-            reason, gold = _check_candidate(fam, b, params, base, insts, tables_base, split)
+            reason, gold, plan = _check_candidate(fam, b, params, base, insts, tables_base, split, planner)
             if reason is None:
                 spec = fam.answer_spec(b, params)
                 gkey = gold_value_key(gold, spec)
@@ -308,32 +324,35 @@ def generate_pair(fam, b: Binding, base_file: Path, instance_files: Sequence[Pat
                 continue
             values[gkey] += 1
             n01 += is01
-            kept.append(_Kept(params, gold, gkey, is01))
+            kept.append(_Kept(params, gold, gkey, is01, plan))
         kept = _apply_final_caps(kept, report)
     finally:
         base.close()
         for c in insts:
             c.close()
-    tasks = [t for k in kept for t in build_tasks(fam, b, k.params)]
+        if planner is not None:
+            planner.close()
+    tasks = [t for k in kept for t in build_tasks(fam, b, k.params, k.hidden)]
     report.param_sets = len(kept)
     report.tasks = len(tasks)
     return tasks, report
 
 
-def build_tasks(fam, b: Binding, params: dict) -> list[Task]:
+def build_tasks(fam, b: Binding, params: dict, hidden: dict | None = None) -> list[Task]:
     split = split_for(b.split, param_key(b.db, fam.name, params), getattr(fam, "eval_only", False))
     return [Task(task_id=make_task_id(b.db, fam.name, params, p), db=b.db, family=fam.name, tier=fam.tier,
                  params=params, paraphrase=p, question=fam.question(b, params, p),
                  reference_sql=fam.reference_sql(b, params), equivalent_sql=fam.equivalent_sql(b, params),
                  lazy_sql=fam.lazy_sql(b, params), answer=fam.answer_spec(b, params),
-                 targets=fam.targets(b, params), split=split, empty_gold=False)
+                 targets=fam.targets(b, params), split=split, empty_gold=False,
+                 extra={"hidden": hidden} if hidden is not None else {})
             for p in PARAPHRASES_BY_SPLIT[split]]
 
 
 def global_instance_files(db: str) -> list[Path]:
-    from duckgym.data.instances import global_specs
+    from duckgym.data.instances import all_global_specs
 
-    files = [paths.inst_file(db, s.name) for s in global_specs(db)]
+    files = [paths.inst_file(db, s.name) for s in all_global_specs(db)]
     missing = [str(f) for f in files if not f.exists()]
     if missing:
         raise FileNotFoundError(f"{db}: global instances missing (run duckgym instances --global): {missing}")

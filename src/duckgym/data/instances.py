@@ -62,6 +62,29 @@ def global_specs(db: str) -> list[InstanceSpec]:
     return specs
 
 
+TRAIN_GLOBAL_SEED = 1000
+
+
+def namespace_specs(db: str, namespace: str) -> list[InstanceSpec]:
+    """Prebuilt instances of a seed namespace. ``eval`` (STRICT): the shuffle, the 60% and 80% subsamples, and the
+    sibling or a third subsample. ``train`` (G3_hard): its own shuffle and a 70% subsample with seed 1000, so no
+    file is shared with ``eval``."""
+    if namespace == "train":
+        return [InstanceSpec("shuffle", seed=TRAIN_GLOBAL_SEED),
+                InstanceSpec("subsample", seed=TRAIN_GLOBAL_SEED, frac=0.7)]
+    if namespace != "eval":
+        raise ValueError(f"unknown namespace {namespace!r}")
+    specs = global_specs(db)
+    if len(specs) == 3:  # no sibling period for this database: a third subsample
+        specs.append(InstanceSpec("subsample", seed=1, frac=0.7))
+    return specs
+
+
+def all_global_specs(db: str) -> list[InstanceSpec]:
+    """Every prebuilt instance of a database: both namespaces, ``eval`` first."""
+    return namespace_specs(db, "eval") + namespace_specs(db, "train")
+
+
 def sibling_raw_present(db: str) -> bool:
     """Whether the source files of the sibling period are in the raw cache."""
     raw = paths.raw_dir(db)
@@ -135,7 +158,7 @@ def build_instance(db: str, spec: InstanceSpec, base: Path | None = None, siblin
 
 def build_global(db: str) -> list[tuple[InstanceSpec, Path, dict[str, int]]]:
     out = []
-    for spec in global_specs(db):
+    for spec in all_global_specs(db):
         counts = build_instance(db, spec)
         out.append((spec, paths.inst_file(db, spec.name), counts))
     return out

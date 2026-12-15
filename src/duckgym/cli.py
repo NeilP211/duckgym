@@ -163,10 +163,16 @@ def cmd_gen_tasks(args: argparse.Namespace) -> int:
             print(f"{db}: no binding yet, skipped (reason recorded in the summary)")
     version = taskset_version(bindings, families, args.cap, args.seed)
     tasks, reports = [], []
+    from duckgym.data.instances import namespace_specs
+    from duckgym.data.targeted import NAMESPACES, HiddenPlanner
+
     for b in bindings:
         inst = global_instance_files(b.db)
+        names = {ns: [s.name for s in namespace_specs(b.db, ns)] for ns in NAMESPACES}
         for name in families:
-            t, r = generate_pair(get_family(name), b, paths.db_file(b.db), inst, cap=args.cap, seed=args.seed)
+            planner = HiddenPlanner(b.db, paths.db_file(b.db), b.fact_tables(), names)
+            t, r = generate_pair(get_family(name), b, paths.db_file(b.db), inst, cap=args.cap, seed=args.seed,
+                                 planner=planner)
             tasks.extend(t)
             reports.append(r)
             rej = ", ".join(f"{k} {v}" for k, v in r.rejects.most_common()) or "none"
@@ -203,12 +209,40 @@ def cmd_tasks_report(args: argparse.Namespace) -> int:
         print(f"{db:<5} {fam:<3} {n:>5}  " + "  ".join(f"{s} {splits[s]}" for s in sorted(splits)))
     if not args.verify:
         return 0
+    if args.targeted:
+        return _report_targeted(tasks, args)
     rep = verify(tasks)
     print(f"verify: {rep.tasks} tasks x {rep.files} files (base + global instances), {rep.checks} comparisons "
           f"(reference SQL vs Python oracle and vs every rewrite)")
     print(f"disagreements: {len(rep.disagreements)}" + (f" {dict(rep.by_kind)}" if rep.disagreements else ""))
     for d in rep.disagreements[:20]:
         print(f"  {d}")
+    return 0 if rep.ok else 1
+
+
+def _report_targeted(tasks: list, args: argparse.Namespace) -> int:
+    from duckgym.data.targeted import NAMESPACES, TargetedCache
+    from duckgym.tasks.report import sample_tasks, verify_targeted
+
+    fams = args.families.split(",") if args.families else None
+    sample = sample_tasks(tasks, args.targeted, seed=args.seed, families=fams)
+    cache = TargetedCache()
+    rep = verify_targeted(sample, cache=cache)
+    print(f"targeted: {rep.tasks} sampled tasks (distinct parameter sets, seed {args.seed}), {rep.instances} "
+          f"targeted instance files, {rep.checks} checks (reference SQL vs Python oracle, usability, invariance)")
+    print(f"disagreements: {len(rep.disagreements)}" + (f" {dict(rep.by_kind)}" if rep.disagreements else ""))
+    for d in rep.disagreements[:20]:
+        print(f"  {d}")
+    for kind, (ch, n) in sorted(rep.changed.items()):
+        print(f"{kind}: gold changed versus the half file on {ch} of {n} instances ({100 * ch / max(n, 1):.1f}%)")
+    for u in rep.unchanged[:20]:
+        print(f"  unchanged: {u}")
+    print("usable hidden instances per task, minimum: "
+          + ", ".join(f"{ns} {rep.hidden_min[ns]}" for ns in NAMESPACES))
+    if rep.skipped_slots:
+        print(f"targeted slots skipped at generation (no usable draw in 6): {dict(rep.skipped_slots)}")
+    print(f"tasks with fewer than 3 usable hidden instances in a namespace: {len(rep.too_few)}")
+    print(f"targeted cache: {cache.total_bytes():,d} bytes in {len(cache.entries())} files (cap {cache.cap_bytes:,d})")
     return 0 if rep.ok else 1
 
 
@@ -225,7 +259,8 @@ def build_parser() -> argparse.ArgumentParser:
     b.set_defaults(func=cmd_build)
     i = sub.add_parser("instances", help="build hidden-instance files from the base databases")
     i.add_argument("--global", dest="global_", action="store_true",
-                   help="build the prebuilt instances: shuffle, two subsamples, sibling where defined")
+                   help="build the prebuilt instances of both seed namespaces (eval: shuffle, 60%% and 80%% "
+                        "subsamples, sibling or a third subsample; train: shuffle and 70%% subsample, seed 1000)")
     i.add_argument("--db", nargs="+", default=["all"], help="database names, comma lists, or 'all' (default)")
     i.set_defaults(func=cmd_instances)
     c = sub.add_parser("cards", help="write the data card of every database (sources, rows, roles, sampling)")
@@ -248,6 +283,10 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--verify", action="store_true",
                    help="reference SQL, Python oracle and rewrites must agree on base and global instances")
     r.add_argument("--version", default=None, help="task set version (default: the last generated)")
+    r.add_argument("--targeted", type=int, default=0, metavar="N",
+                   help="with --verify: check N sampled tasks on their task-targeted instances instead")
+    r.add_argument("--families", default=None, help="with --targeted: comma list of families to sample from")
+    r.add_argument("--seed", type=int, default=0, help="with --targeted: sampling seed")
     r.set_defaults(func=cmd_tasks_report)
     return p
 
