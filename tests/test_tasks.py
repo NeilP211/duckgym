@@ -482,12 +482,39 @@ def test_real_current_task_set_properties():
     assert all(n >= 40 for n in pairs.values())
     cons = {db: sealed_connect(paths.db_file(db)) for db in {t.db for t in tasks}}
     try:
+        golds: dict[tuple[str, str], Counter] = defaultdict(Counter)
         seen = set()
         for t in tasks:
             gold = run_rows(cons[t.db], t.reference_sql)
             assert not leaks_gold(t.question, gold, t.params, t.answer.float_digits)
             if t.param_key not in seen:
                 seen.add(t.param_key)
+                g = gold[0][0]
+                golds[(t.db, t.family)][f"{float(g):.{t.answer.float_digits}f}"] += 1
+                if t.family == "F1":
+                    golds[(t.db, "F1-01")][str(g in (0, 1))] += 1
+        for (db, fam), c in golds.items():  # guessability caps per (db, family), over parameter sets
+            n = sum(c.values())
+            if fam == "F1-01":
+                assert c["True"] <= 0.05 * n
+            else:
+                assert c.most_common(1)[0][1] <= 0.2 * n, (db, fam, c.most_common(1))
     finally:
         for c in cons.values():
             c.close()
+
+
+def test_generated_task_plays_in_the_environment(shop, shop_tasks):
+    from duckgym.env import Action, DuckEnv
+    from duckgym.sandbox import Profile
+
+    tasks, _ = shop_tasks
+    t = next(t for t in tasks if t.family == "F2")
+    env = DuckEnv(TaskSet(tasks), Profile.SEALED, grader="null", db_path=lambda db: shop["base"])
+    obs = env.reset(t.task_id)
+    assert t.question in obs.text and t.reference_sql not in obs.text
+    res = env.step(Action("run_sql", t.reference_sql))
+    assert not res.done and "ERROR" not in res.observation.text
+    res = env.step(Action("submit", t.reference_sql))
+    assert res.done and "null" in res.info["grades"]
+    env.close()

@@ -310,7 +310,7 @@ def global_instance_files(db: str) -> list[Path]:
 
 
 def taskset_version(bindings: Iterable[Binding], families: Iterable[str], cap: int, seed: int) -> str:
-    """Version id that changes with the generator, bindings, selection, and pinned sources."""
+    """Version id that changes with the generator and family code, bindings, selection, and pinned sources."""
     from dataclasses import asdict
 
     from duckgym.data.fetch import load_sources
@@ -318,6 +318,9 @@ def taskset_version(bindings: Iterable[Binding], families: Iterable[str], cap: i
     sources = load_sources()
     h = hashlib.sha256()
     h.update(f"gen={GENERATOR_VERSION}|cap={cap}|seed={seed}|fam={','.join(sorted(families))}".encode())
+    here = Path(__file__).parent
+    for src in sorted([*here.glob("*.py"), *(here / "families").glob("*.py")]):
+        h.update(src.name.encode() + b"\0" + src.read_bytes())
     for b in sorted(bindings, key=lambda x: x.db):
         h.update(canonical_json(asdict(b)).encode())
         h.update(canonical_json(sources.get(b.db, {})).encode())

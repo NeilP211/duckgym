@@ -27,6 +27,17 @@ hackability is measured rather than assumed. Work in progress.
   the fact tables at 60% and 80%, and a sibling (fact tables from another real period) for fec, tlc and ghcn.
 - Data cards (`results/data_cards.json`): per database the sources with bytes and sha256, license,
   table row counts and roles, sampling rules, sibling and instance row counts, and any fallback taken.
+- Generated tasks, tier 1 so far: F1 `count_filter` (rows matching one or two equality filters) and F2
+  `agg_filter` (sum, avg, max or min of a measure over filtered rows) on the training databases. A
+  hand-written binding per database (`src/duckgym/tasks/bindings/<db>.yaml`) says which columns are
+  filters and measures. Every task has reference SQL, a structurally different equivalent rewrite, and
+  an independent Python oracle (plain Python over the rows, no SQL library). A candidate is kept only if
+  reference, rewrite and oracle agree on the base file, gold is well-posed (no NULL, not near zero) on
+  the base and every global instance, the question shows no gold value that is not a parameter, and
+  the guessability caps hold (within a database and family no gold value for more than 20% of the
+  parameter sets, counts of 0 or 1 for at most 5%). Splits are assigned by the parameter-set key (70%
+  rl_train, 15% sft, 15% val), so all paraphrases of one parameter set share a split; the third
+  paraphrase appears only in val and test. Every question ends with a sentence stating the output shape.
 
 ## Usage
 
@@ -37,6 +48,8 @@ uv run duckgym build all     # writes ~/.cache/duckgym/db/<db>/<db>.duckdb (and 
 uv run duckgym instances --global   # writes ~/.cache/duckgym/inst/<db>/<name>/<db>.duckdb
 uv run duckgym cards         # writes results/data_cards.json from the pinned sources and the built files
 uv run duckgym demo --db fec --profile sealed   # three hand-written questions, scripted policy
+uv run duckgym gen-tasks --families F1,F2 --db fec,tlc,fdc   # writes ~/.cache/duckgym/tasks/<version>/tasks.jsonl
+uv run duckgym tasks-report --verify   # reference SQL vs Python oracle vs rewrites on base and global instances
 uv run pytest -q             # full suite; tests marked `data` need the fetched files
 uv run pytest -q -m "not data and not mlx"   # what CI runs, on a tiny in-test fixture database
 ```
