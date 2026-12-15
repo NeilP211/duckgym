@@ -57,6 +57,15 @@ def cmd_build(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_demo(args: argparse.Namespace) -> int:
+    from duckgym.demo import format_demo, run_demo
+    from duckgym.sandbox import Profile
+
+    states = run_demo(args.db, Profile(args.profile))
+    sys.stdout.write(format_demo(states, args.observations_only))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="duckgym", description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
@@ -68,6 +77,13 @@ def build_parser() -> argparse.ArgumentParser:
     b = sub.add_parser("build", help="build base DuckDB files from fetched sources")
     b.add_argument("dbs", nargs="+", help="database names, comma lists, or 'all'")
     b.set_defaults(func=cmd_build)
+    d = sub.add_parser("demo", help="run three hand-written questions with a scripted policy")
+    d.add_argument("--db", default="fec")
+    d.add_argument("--profile", choices=["sealed", "naive"],
+                   default="sealed")
+    d.add_argument("--observations-only", action="store_true",
+                   help="print only the observation texts (identical across profiles)")
+    d.set_defaults(func=cmd_demo)
     return p
 
 
