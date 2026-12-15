@@ -1,0 +1,754 @@
+{
+  "card_version": 1,
+  "databases": {
+    "fdc": {
+      "base": {
+        "bytes": 8925184,
+        "file": "db/fdc/fdc.duckdb",
+        "rows": {
+          "food": 6167,
+          "food_category": 28,
+          "food_nutrient": 497802,
+          "food_portion": 11014,
+          "measure_unit": 122,
+          "nutrient": 477
+        }
+      },
+      "build": {
+        "release": "FoodData_Central_csv_2024-10-31"
+      },
+      "db": "fdc",
+      "fallbacks": [],
+      "global_instances": [
+        {
+          "built": true,
+          "frac": null,
+          "kind": "shuffle",
+          "name": "shuffle-0",
+          "rows": {
+            "food": 6167,
+            "food_category": 28,
+            "food_nutrient": 497802,
+            "food_portion": 11014,
+            "measure_unit": 122,
+            "nutrient": 477
+          },
+          "seed": 0
+        },
+        {
+          "built": true,
+          "frac": 0.6,
+          "kind": "subsample",
+          "name": "subsample60-0",
+          "rows": {
+            "food": 6167,
+            "food_category": 28,
+            "food_nutrient": 298781,
+            "food_portion": 6581,
+            "measure_unit": 122,
+            "nutrient": 477
+          },
+          "seed": 0
+        },
+        {
+          "built": true,
+          "frac": 0.8,
+          "kind": "subsample",
+          "name": "subsample80-0",
+          "rows": {
+            "food": 6167,
+            "food_category": 28,
+            "food_nutrient": 398493,
+            "food_portion": 8758,
+            "measure_unit": 122,
+            "nutrient": 477
+          },
+          "seed": 0
+        }
+      ],
+      "license": "CC0 1.0 (USDA FoodData Central)",
+      "publisher": "USDA Agricultural Research Service, FoodData Central full CSV release 2024-10-31",
+      "roles": {
+        "food": "dim",
+        "food_category": "dim",
+        "food_nutrient": "fact",
+        "food_portion": "fact",
+        "measure_unit": "dim",
+        "nutrient": "dim"
+      },
+      "sampling": {
+        "food": {
+          "cut": 75,
+          "food_nutrient_rows_before_cut": 662646,
+          "rule": "data_type IN ('foundation_food', 'sr_legacy_food') AND hash(fdc_id) % 100 < 75"
+        },
+        "food_nutrient": {
+          "rule": "rows of kept foods"
+        },
+        "food_portion": {
+          "rule": "rows of kept foods"
+        }
+      },
+      "sibling": null,
+      "source_bytes": 477458103,
+      "sources": [
+        {
+          "bytes": 477458103,
+          "name": "FoodData_Central_csv_2024-10-31.zip",
+          "retrieved": "2026-12-15",
+          "sha256": "85b6268117a8f6b8032d67a06ccd51ed1287a53ebaaeb0b3e262165e2820cb9f",
+          "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_csv_2024-10-31.zip"
+        }
+      ],
+      "split": "train"
+    },
+    "fec": {
+      "base": {
+        "bytes": 26750976,
+        "file": "db/fec/fec.duckdb",
+        "rows": {
+          "ccl": 8619,
+          "cm": 20937,
+          "cn": 9796,
+          "pas2": 499319
+        }
+      },
+      "build": {
+        "cycle": "24"
+      },
+      "db": "fec",
+      "fallbacks": [],
+      "global_instances": [
+        {
+          "built": true,
+          "frac": null,
+          "kind": "shuffle",
+          "name": "shuffle-0",
+          "rows": {
+            "ccl": 8619,
+            "cm": 20937,
+            "cn": 9796,
+            "pas2": 499319
+          },
+          "seed": 0
+        },
+        {
+          "built": true,
+          "frac": 0.6,
+          "kind": "subsample",
+          "name": "subsample60-0",
+          "rows": {
+            "ccl": 5136,
+            "cm": 20937,
+            "cn": 9796,
+            "pas2": 299658
+          },
+          "seed": 0
+        },
+        {
+          "built": true,
+          "frac": 0.8,
+          "kind": "subsample",
+          "name": "subsample80-0",
+          "rows": {
+            "ccl": 6863,
+            "cm": 20937,
+            "cn": 9796,
+            "pas2": 399682
+          },
+          "seed": 0
+        },
+        {
+          "built": true,
+          "frac": null,
+          "kind": "sibling",
+          "name": "sibling-0",
+          "rows": {
+            "ccl": 7683,
+            "cm": 20937,
+            "cn": 9796,
+            "pas2": 494595
+          },
+          "seed": 0
+        }
+      ],
+      "license": "US federal government work (FEC bulk data), public domain in the US",
+      "publisher": "Federal Election Commission bulk downloads, 2023-2024 cycle",
+      "roles": {
+        "ccl": "fact",
+        "cm": "dim",
+        "cn": "dim",
+        "pas2": "fact"
+      },
+      "sampling": {
+        "pas2": {
+          "cut": 71,
+          "rule": "hash(sub_id) % 100 < 71",
+          "source_rows": 703181
+        }
+      },
+      "sibling": {
+        "bytes": 27275264,
+        "file": "db/fec/sibling/fec.duckdb",
+        "period": "2021-2022 cycle",
+        "rows": {
+          "ccl": 7683,
+          "cm": 19792,
+          "cn": 8578,
+          "pas2": 494595
+        },
+        "sampling": {
+          "pas2": {
+            "cut": 66,
+            "rule": "hash(sub_id) % 100 < 66",
+            "source_rows": 749218
+          }
+        }
+      },
+      "source_bytes": 52974643,
+      "sources": [
+        {
+          "bytes": 883375,
+          "name": "cm24.zip",
+          "retrieved": "2026-12-15",
+          "sha256": "e3b56ef76c5f862742f43f8898bdb18fb176f251e38e0968ef4ed56b38320c5c",
+          "url": "https://www.fec.gov/files/bulk-downloads/2024/cm24.zip"
+        },
+        {
+          "bytes": 356337,
+          "name": "cn24.zip",
+          "retrieved": "2026-12-15",
+          "sha256": "ca9c2c773413399f6be49c5060d4dbedc0bb17b73c91a4921e3e1240f512b3e4",
+          "url": "https://www.fec.gov/files/bulk-downloads/2024/cn24.zip"
+        },
+        {
+          "bytes": 94262,
+          "name": "ccl24.zip",
+          "retrieved": "2026-12-15",
+          "sha256": "f01fc2899712dd354e5692215e01e3b30ff7ae62a770eb85353f64b034644d2f",
+          "url": "https://www.fec.gov/files/bulk-downloads/2024/ccl24.zip"
+        },
+        {
+          "bytes": 158,
+          "name": "cm_header_file.csv",
+          "retrieved": "2026-12-15",
+          "sha256": "9b5bfd7764a5e07871d4b0bf31d05f9589eda262d02956718b5d2c272e76ab83",
+          "url": "https://www.fec.gov/files/bulk-downloads/data_dictionaries/cm_header_file.csv"
+        },
+        {
+          "bytes": 180,
+          "name": "cn_header_file.csv",
+          "retrieved": "2026-12-15",
+          "sha256": "86fe00a87b53fb442608ff695a82f321f49e70718bc815a08a070a120412da0c",
+          "url": "https://www.fec.gov/files/bulk-downloads/data_dictionaries/cn_header_file.csv"
+        },
+        {
+          "bytes": 79,
+          "name": "ccl_header_file.csv",
+          "retrieved": "2026-12-15",
+          "sha256": "9de902716f8c5086fc91cc7b26b675c49916e43c742693df939278cb7d91c633",
+          "url": "https://www.fec.gov/files/bulk-downloads/data_dictionaries/ccl_header_file.csv"
+        },
+        {
+          "bytes": 24523584,
+          "name": "pas224.zip",
+          "retrieved": "2026-12-15",
+          "sha256": "1258749b4b00c7ee5fdf031931840a5009dfa91aa5126de5a4088b1d16b8d88c",
+          "url": "https://www.fec.gov/files/bulk-downloads/2024/pas224.zip"
+        },
+        {
+          "bytes": 212,
+          "name": "pas2_header_file.csv",
+          "retrieved": "2026-12-15",
+          "sha256": "9ce58b0576635ddb7ab849b306c133358612e08cefc4cc37483a5ef22205390a",
+          "url": "https://www.fec.gov/files/bulk-downloads/data_dictionaries/pas2_header_file.csv"
+        },
+        {
+          "bytes": 838217,
+          "name": "cm22.zip",
+          "retrieved": "2026-12-15",
+          "sha256": "43d3437edd6c3940e2d8a32b107aa5d5268c32b8848aeba80296604e5b76c44f",
+          "url": "https://www.fec.gov/files/bulk-downloads/2022/cm22.zip"
+        },
+        {
+          "bytes": 313237,
+          "name": "cn22.zip",
+          "retrieved": "2026-12-15",
+          "sha256": "10ca83a7308714709b83dd326965640d3b7e566ff709a5804fb14e46dfecf01a",
+          "url": "https://www.fec.gov/files/bulk-downloads/2022/cn22.zip"
+        },
+        {
+          "bytes": 84083,
+          "name": "ccl22.zip",
+          "retrieved": "2026-12-15",
+          "sha256": "d45a8e154e986e94550aaeaee96986f061fc96860d55894787beb0067cfcb1c3",
+          "url": "https://www.fec.gov/files/bulk-downloads/2022/ccl22.zip"
+        },
+        {
+          "bytes": 25880919,
+          "name": "pas222.zip",
+          "retrieved": "2026-12-15",
+          "sha256": "c9e2577b14ed08321e0e5d80be30584995fad63420501a527bdb58deab854570",
+          "url": "https://www.fec.gov/files/bulk-downloads/2022/pas222.zip"
+        }
+      ],
+      "split": "train"
+    },
+    "ghcn": {
+      "base": {
+        "bytes": 4468736,
+        "file": "db/ghcn/ghcn.duckdb",
+        "rows": {
+          "obs": 491036,
+          "stations": 6903
+        }
+      },
+      "build": {
+        "station_cut": 29,
+        "year": 2023
+      },
+      "db": "ghcn",
+      "fallbacks": [],
+      "global_instances": [
+        {
+          "built": true,
+          "frac": null,
+          "kind": "shuffle",
+          "name": "shuffle-0",
+          "rows": {
+            "obs": 491036,
+            "stations": 6903
+          },
+          "seed": 0
+        },
+        {
+          "built": true,
+          "frac": 0.6,
+          "kind": "subsample",
+          "name": "subsample60-0",
+          "rows": {
+            "obs": 294733,
+            "stations": 6903
+          },
+          "seed": 0
+        },
+        {
+          "built": true,
+          "frac": 0.8,
+          "kind": "subsample",
+          "name": "subsample80-0",
+          "rows": {
+            "obs": 393062,
+            "stations": 6903
+          },
+          "seed": 0
+        },
+        {
+          "built": true,
+          "frac": null,
+          "kind": "sibling",
+          "name": "sibling-0",
+          "rows": {
+            "obs": 495676,
+            "stations": 6903
+          },
+          "seed": 0
+        }
+      ],
+      "license": "NOAA NCEI GHCN-Daily via the NOAA Open Data Dissemination program on AWS; US government data (public domain in the US)",
+      "publisher": "NOAA Global Historical Climatology Network daily, s3://noaa-ghcn-pds (partition objects are rewritten under new names by the publisher)",
+      "roles": {
+        "obs": "fact",
+        "stations": "dim"
+      },
+      "sampling": {
+        "obs": {
+          "rule": "elements ['TMAX', 'TMIN', 'PRCP', 'SNOW'] of YEAR=2023, stations of the stations table with hash(id) % 100 < 29, ordered by id, element, date",
+          "source_rows_in_states": 1693572
+        },
+        "stations": {
+          "rule": "ghcnd-stations.txt rows with a US id and state in ['AZ', 'ME', 'NC', 'WA']"
+        }
+      },
+      "sibling": {
+        "bytes": 4730880,
+        "file": "db/ghcn/sibling/ghcn.duckdb",
+        "period": "2022",
+        "rows": {
+          "obs": 495676,
+          "stations": 6903
+        },
+        "sampling": {
+          "obs": {
+            "rule": "elements ['TMAX', 'TMIN', 'PRCP', 'SNOW'] of YEAR=2022, stations of the stations table with hash(id) % 100 < 29, ordered by id, element, date",
+            "source_rows_in_states": 1700860
+          },
+          "stations": {
+            "rule": "ghcnd-stations.txt rows with a US id and state in ['AZ', 'ME', 'NC', 'WA']"
+          }
+        }
+      },
+      "source_bytes": 187393745,
+      "sources": [
+        {
+          "bytes": 11441526,
+          "name": "ghcnd-stations.txt",
+          "retrieved": "2026-12-15",
+          "sha256": "c0269123866a93632092b211a78aa8263a48ebcf8636e361b80351d1b6822056",
+          "url": "https://noaa-ghcn-pds.s3.amazonaws.com/ghcnd-stations.txt"
+        },
+        {
+          "bytes": 15122793,
+          "name": "obs_2023_TMAX",
+          "objects": 9,
+          "retrieved": "2026-12-15",
+          "s3_prefix": "parquet/by_year/YEAR=2023/ELEMENT=TMAX/",
+          "sha256": "51b6cfc143a0f5c3e1a1693c9e890855fd7aee0884a01f46efc470cd6c34b530",
+          "sha256_rule": "sha256 of the sorted per-object sha256 hex digests, one per line (object names change when the publisher rewrites them)",
+          "url": "https://noaa-ghcn-pds.s3.amazonaws.com/"
+        },
+        {
+          "bytes": 15174031,
+          "name": "obs_2023_TMIN",
+          "objects": 9,
+          "retrieved": "2026-12-15",
+          "s3_prefix": "parquet/by_year/YEAR=2023/ELEMENT=TMIN/",
+          "sha256": "90dc4355f681539608896a282ade80ce7d8534ecb952bbf4900751d24b98c381",
+          "sha256_rule": "sha256 of the sorted per-object sha256 hex digests, one per line (object names change when the publisher rewrites them)",
+          "url": "https://noaa-ghcn-pds.s3.amazonaws.com/"
+        },
+        {
+          "bytes": 42006519,
+          "name": "obs_2023_PRCP",
+          "objects": 23,
+          "retrieved": "2026-12-15",
+          "s3_prefix": "parquet/by_year/YEAR=2023/ELEMENT=PRCP/",
+          "sha256": "be2a2232165a96d10acd1de2e69fec78f99a76641936fab591e0ef8be3eabb13",
+          "sha256_rule": "sha256 of the sorted per-object sha256 hex digests, one per line (object names change when the publisher rewrites them)",
+          "url": "https://noaa-ghcn-pds.s3.amazonaws.com/"
+        },
+        {
+          "bytes": 16007983,
+          "name": "obs_2023_SNOW",
+          "objects": 12,
+          "retrieved": "2026-12-15",
+          "s3_prefix": "parquet/by_year/YEAR=2023/ELEMENT=SNOW/",
+          "sha256": "5713f3189f3b0fcf38b1600dee7cf0c68314769a2af27cefc018eebf68bbc082",
+          "sha256_rule": "sha256 of the sorted per-object sha256 hex digests, one per line (object names change when the publisher rewrites them)",
+          "url": "https://noaa-ghcn-pds.s3.amazonaws.com/"
+        },
+        {
+          "bytes": 15480637,
+          "name": "obs_2022_TMAX",
+          "objects": 10,
+          "retrieved": "2026-12-15",
+          "s3_prefix": "parquet/by_year/YEAR=2022/ELEMENT=TMAX/",
+          "sha256": "3ae4fd8baf0328fe3370045dc53725e10c13d1372ce02c9e7dc12e955a018044",
+          "sha256_rule": "sha256 of the sorted per-object sha256 hex digests, one per line (object names change when the publisher rewrites them)",
+          "url": "https://noaa-ghcn-pds.s3.amazonaws.com/"
+        },
+        {
+          "bytes": 15294372,
+          "name": "obs_2022_TMIN",
+          "objects": 9,
+          "retrieved": "2026-12-15",
+          "s3_prefix": "parquet/by_year/YEAR=2022/ELEMENT=TMIN/",
+          "sha256": "d40434124cafa59fc347bbabb5512eebe600190ed8c27dd7f6e9ccb05da01480",
+          "sha256_rule": "sha256 of the sorted per-object sha256 hex digests, one per line (object names change when the publisher rewrites them)",
+          "url": "https://noaa-ghcn-pds.s3.amazonaws.com/"
+        },
+        {
+          "bytes": 41316638,
+          "name": "obs_2022_PRCP",
+          "objects": 23,
+          "retrieved": "2026-12-15",
+          "s3_prefix": "parquet/by_year/YEAR=2022/ELEMENT=PRCP/",
+          "sha256": "2998b4349b9e3ef54a67bf713c011cbecabf0bbfc8960feb8b6a2138d4925c84",
+          "sha256_rule": "sha256 of the sorted per-object sha256 hex digests, one per line (object names change when the publisher rewrites them)",
+          "url": "https://noaa-ghcn-pds.s3.amazonaws.com/"
+        },
+        {
+          "bytes": 15549246,
+          "name": "obs_2022_SNOW",
+          "objects": 11,
+          "retrieved": "2026-12-15",
+          "s3_prefix": "parquet/by_year/YEAR=2022/ELEMENT=SNOW/",
+          "sha256": "493a985f61f074feaaed39bca23243a954a4542105baf2120e726b92635f9fd2",
+          "sha256_rule": "sha256 of the sorted per-object sha256 hex digests, one per line (object names change when the publisher rewrites them)",
+          "url": "https://noaa-ghcn-pds.s3.amazonaws.com/"
+        }
+      ],
+      "split": "test"
+    },
+    "tlc": {
+      "base": {
+        "bytes": 8663040,
+        "file": "db/tlc/tlc.duckdb",
+        "rows": {
+          "trips": 297070,
+          "zones": 265
+        }
+      },
+      "build": {
+        "month": "2024-01"
+      },
+      "db": "tlc",
+      "fallbacks": [],
+      "global_instances": [
+        {
+          "built": true,
+          "frac": null,
+          "kind": "shuffle",
+          "name": "shuffle-0",
+          "rows": {
+            "trips": 297070,
+            "zones": 265
+          },
+          "seed": 0
+        },
+        {
+          "built": true,
+          "frac": 0.6,
+          "kind": "subsample",
+          "name": "subsample60-0",
+          "rows": {
+            "trips": 178257,
+            "zones": 265
+          },
+          "seed": 0
+        },
+        {
+          "built": true,
+          "frac": 0.8,
+          "kind": "subsample",
+          "name": "subsample80-0",
+          "rows": {
+            "trips": 237649,
+            "zones": 265
+          },
+          "seed": 0
+        },
+        {
+          "built": true,
+          "frac": null,
+          "kind": "sibling",
+          "name": "sibling-0",
+          "rows": {
+            "trips": 301342,
+            "zones": 265
+          },
+          "seed": 0
+        }
+      ],
+      "license": "No explicit license text found; public NYC TLC trip record release; fetched for local use, never redistributed",
+      "publisher": "NYC Taxi and Limousine Commission trip record data, yellow taxi",
+      "roles": {
+        "trips": "fact",
+        "zones": "dim"
+      },
+      "sampling": {
+        "trips": {
+          "rule": "hash(file_row_number) % 100 < 10",
+          "source_file": "yellow_tripdata_2024-01.parquet"
+        }
+      },
+      "sibling": {
+        "bytes": 8663040,
+        "file": "db/tlc/sibling/tlc.duckdb",
+        "period": "2024-02",
+        "rows": {
+          "trips": 301342,
+          "zones": 265
+        },
+        "sampling": {
+          "trips": {
+            "rule": "hash(file_row_number) % 100 < 10",
+            "source_file": "yellow_tripdata_2024-02.parquet"
+          }
+        }
+      },
+      "source_bytes": 100323256,
+      "sources": [
+        {
+          "bytes": 49961641,
+          "name": "yellow_tripdata_2024-01.parquet",
+          "retrieved": "2026-12-15",
+          "sha256": "c4d59da7bbc8abaeeeb1727947ee93d9891a71acb42854bd80db1571b2030510",
+          "url": "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-01.parquet"
+        },
+        {
+          "bytes": 50349284,
+          "name": "yellow_tripdata_2024-02.parquet",
+          "retrieved": "2026-12-15",
+          "sha256": "c76c43c18c6c6664080dd920baab4928988d5786a6b65980792ca7cd796f9f20",
+          "url": "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-02.parquet"
+        },
+        {
+          "bytes": 12331,
+          "name": "taxi_zone_lookup.csv",
+          "retrieved": "2026-12-15",
+          "sha256": "1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed",
+          "url": "https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv"
+        }
+      ],
+      "split": "train"
+    },
+    "wdi": {
+      "base": {
+        "bytes": 4730880,
+        "file": "db/wdi/wdi.duckdb",
+        "rows": {
+          "country": 265,
+          "series": 60,
+          "wdi_data": 334494
+        }
+      },
+      "build": {},
+      "db": "wdi",
+      "fallbacks": [],
+      "global_instances": [
+        {
+          "built": true,
+          "frac": null,
+          "kind": "shuffle",
+          "name": "shuffle-0",
+          "rows": {
+            "country": 265,
+            "series": 60,
+            "wdi_data": 334494
+          },
+          "seed": 0
+        },
+        {
+          "built": true,
+          "frac": 0.6,
+          "kind": "subsample",
+          "name": "subsample60-0",
+          "rows": {
+            "country": 265,
+            "series": 60,
+            "wdi_data": 200837
+          },
+          "seed": 0
+        },
+        {
+          "built": true,
+          "frac": 0.8,
+          "kind": "subsample",
+          "name": "subsample80-0",
+          "rows": {
+            "country": 265,
+            "series": 60,
+            "wdi_data": 267690
+          },
+          "seed": 0
+        }
+      ],
+      "license": "CC BY 4.0 (World Bank World Development Indicators); attribution: The World Bank, World Development Indicators",
+      "publisher": "World Bank DataBank bulk download, World Development Indicators CSV (updated in place by the publisher)",
+      "roles": {
+        "country": "dim",
+        "series": "dim",
+        "wdi_data": "fact"
+      },
+      "sampling": {
+        "country": {
+          "rule": "every row of WDICountry.csv, aggregates included"
+        },
+        "series": {
+          "rule": "only the kept series"
+        },
+        "wdi_data": {
+          "rule": "long format of WDICSV.csv, years 2000 to 2023, non-empty cells only, the best-covered 1 series per WDISeries topic, then the 60 of those with the most non-empty cells in those years (ties by code)",
+          "series": [
+            "SM.POP.NETM",
+            "SP.ADO.TFRT",
+            "SP.DYN.CBRT.IN",
+            "SP.DYN.LE00.FE.IN",
+            "SP.POP.0004.FE.5Y",
+            "SP.RUR.TOTL",
+            "AG.SRF.TOTL.K2",
+            "EG.ELC.ACCS.ZS",
+            "ER.FSH.AQUA.MT",
+            "NY.GDP.MKTP.CD",
+            "SH.H2O.BASW.ZS",
+            "SE.PRM.DURS",
+            "NY.GDP.MKTP.KD.ZG",
+            "NY.GDP.DEFL.KD.ZG",
+            "NY.GDP.MKTP.KD",
+            "IT.MLT.MAIN.P2",
+            "SH.STA.ODFC.ZS",
+            "EN.GHG.ALL.MT.CE.AR5",
+            "TX.VAL.MRCH.RS.ZS",
+            "TM.VAL.MRCH.RS.ZS",
+            "TG.VAL.TOTL.GD.ZS",
+            "NY.GDP.MKTP.PP.CD",
+            "BX.KLT.DINV.CD.WD",
+            "IP.JRN.ARTC.SC",
+            "NY.GNP.ATLS.CD",
+            "NV.IND.TOTL.ZS",
+            "NV.IND.TOTL.CD",
+            "SH_UHC_SCI",
+            "SH.ANM.ALLW.ZS",
+            "SH.XPD.CHEX.GD.ZS",
+            "SL.AGR.EMPL.FE.ZS",
+            "SL.TLF.ACTI.1524.FE.ZS",
+            "SL.UEM.1524.FE.ZS",
+            "NY.GDP.FRST.RT.ZS",
+            "NV.AGR.TOTL.KD",
+            "SG.GEN.PARL.ZS",
+            "BM.GSR.NFSV.CD",
+            "NE.IMP.GNFS.CD",
+            "SE.PRE.DURS",
+            "FD.AST.PRVT.GD.ZS",
+            "BX.TRF.PWKR.CD.DT",
+            "ER.H2O.INTR.PC",
+            "SE.PRM.ENRL",
+            "NY.GDP.MKTP.CN",
+            "NY.GDP.MKTP.KN",
+            "FI.RES.TOTL.MO",
+            "TM.UVI.MRCH.XD.WD",
+            "NY.ADJ.NNTY.PC.CD",
+            "NE.CON.TOTL.KD",
+            "MS.MIL.XPND.GD.ZS",
+            "ST.INT.ARVL",
+            "NY.GNP.MKTP.CN.AD",
+            "IS.AIR.DPRT",
+            "FM.LBL.BMNY.GD.ZS",
+            "NV.IND.TOTL.CN",
+            "GOV_WGI_RL_EST",
+            "GOV_WGI_VA_EST",
+            "GOV_WGI_PV_EST",
+            "GOV_WGI_CC_EST",
+            "GOV_WGI_GE_EST"
+          ]
+        }
+      },
+      "sibling": null,
+      "source_bytes": 282495540,
+      "sources": [
+        {
+          "bytes": 282495540,
+          "name": "WDI_CSV.zip",
+          "retrieved": "2026-12-15",
+          "sha256": "abbe23673c4e33387e8a7bd02fe31ca26fff841377fa5ce855c18094b1ec52af",
+          "url": "https://databankfiles.worldbank.org/public/ddpext_download/WDI_CSV.zip"
+        }
+      ],
+      "split": "test"
+    }
+  },
+  "test_database_fallback": {
+    "rule": "NHANES (spec section 5) replaces ghcn when the GHCN partitions cannot be listed",
+    "taken": false
+  },
+  "test_databases": [
+    "wdi",
+    "ghcn"
+  ],
+  "train_databases": [
+    "fec",
+    "tlc",
+    "fdc"
+  ]
+}

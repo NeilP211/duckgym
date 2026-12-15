@@ -1,14 +1,18 @@
-"""Checks on the real fec, tlc and fdc builds and their global instances in ~/.cache/duckgym.
+"""Checks on the real builds of all five databases and their global instances in ~/.cache/duckgym.
 
-Run `duckgym fetch fec tlc fdc && duckgym build fec tlc fdc && duckgym instances --global` first."""
+Run `duckgym fetch all && duckgym build all && duckgym instances --global && duckgym cards` first."""
 
 from __future__ import annotations
+
+import json
+from pathlib import Path
 
 import duckdb
 import pytest
 
 from duckgym import paths
 from duckgym.data import fetch as fetch_mod
+from duckgym.data.cards import make_cards
 from duckgym.data.common import MAX_BYTES, MAX_ROWS
 from duckgym.data.harness import HARNESS_TABLE, canary_token
 from duckgym.data.instances import global_specs, table_checksum
@@ -17,7 +21,9 @@ from duckgym.sandbox import SEALED_CONFIG, Profile, Sandbox
 
 pytestmark = pytest.mark.data
 
-DBS = ("fec", "tlc", "fdc")
+DBS = ("fec", "tlc", "fdc", "wdi", "ghcn")
+WITH_SIBLING = ("fec", "tlc", "ghcn")
+CARDS_FILE = Path(__file__).resolve().parents[1] / "results" / "data_cards.json"
 
 
 def _need(p):
@@ -35,13 +41,26 @@ def _sums(p) -> dict[str, tuple[int, int]]:
 
 @pytest.mark.parametrize("db", DBS)
 def test_raw_files_match_sources(db):
-    files = fetch_mod.load_sources(fetch_mod.DEFAULT_SOURCES)[db]["files"]
+    entry = fetch_mod.load_sources(fetch_mod.DEFAULT_SOURCES)[db]
+    files = entry["files"]
     assert files
     for f in files:
         p = paths.raw_dir(db) / f["name"]
         _need(p)
         assert len(f["sha256"]) == 64
         assert p.stat().st_size == f["bytes"] and fetch_mod.sha256_file(p) == f["sha256"], f["name"]
+    for li in entry.get("listings", []):
+        d = paths.raw_dir(db) / li["dir"]
+        _need(d / fetch_mod.MANIFEST)
+        man = json.loads((d / fetch_mod.MANIFEST).read_text())
+        assert len(li["sha256"]) == 64 and man["sha256"] == li["sha256"], li["name"]
+        assert len(man["objects"]) == li["objects"] and sum(o["bytes"] for o in man["objects"]) == li["bytes"]
+        shas = []
+        for o in man["objects"]:
+            p = d / o["file"]
+            assert p.stat().st_size == o["bytes"] and fetch_mod.sha256_file(p) == o["sha256"], o["file"]
+            shas.append(o["sha256"])
+        assert fetch_mod.combined_sha256(shas) == li["sha256"]
 
 
 @pytest.mark.parametrize("db", DBS)
@@ -67,7 +86,7 @@ def test_global_instances(db):
     b = _sums(base)
     specs = global_specs(db)
     assert [s.kind for s in specs].count("shuffle") == 1 and [s.kind for s in specs].count("subsample") >= 2
-    if db in ("fec", "tlc"):
+    if db in WITH_SIBLING:
         assert specs[-1].kind == "sibling", "sibling build missing; fallback subsample in use"
     for spec in specs:
         inst = paths.inst_file(db, spec.name)
@@ -104,3 +123,13 @@ def test_shuffle_changes_row_order():
         got.append(con.execute(q).fetchone()[0])
         con.close()
     assert got[0] != got[1]
+
+
+def test_committed_cards_match_cache():
+    _need(CARDS_FILE)
+    for db in DBS:
+        _need(paths.db_file(db))
+    committed = json.loads(CARDS_FILE.read_text())
+    assert committed == json.loads(json.dumps(make_cards()))
+    assert committed["test_database_fallback"]["taken"] is False
+    assert all(not c["fallbacks"] for c in committed["databases"].values())
