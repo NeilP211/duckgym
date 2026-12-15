@@ -1,0 +1,34 @@
+# FEC 2023-2024 bulk files. Column names are the published header names, lowercased.
+db: fec
+split: train
+tables:
+  cm: {role: dim, entity: committee, plural: committees, key: cmte_id, description: "committee master file"}
+  cn: {role: dim, entity: candidate, plural: candidates, key: cand_id, description: "candidate master file"}
+  ccl: {role: fact, entity: candidate-committee linkage, plural: candidate-committee linkages, key: linkage_id,
+        description: "candidate-committee linkage file"}
+  pas2: {role: fact, entity: committee contribution record, plural: committee contribution records, key: sub_id,
+         description: "contributions from committees to candidates and independent expenditures"}
+dims:
+  - {table: pas2, column: state, label: "state (column state)"}
+  - {table: pas2, column: transaction_tp, label: "transaction type code (column transaction_tp)"}
+  - {table: pas2, column: entity_tp, label: "entity type code (column entity_tp)"}
+  - {table: pas2, column: rpt_tp, label: "report type code (column rpt_tp)"}
+  - {table: pas2, column: transaction_pgi, label: "primary-general indicator (column transaction_pgi)"}
+  - {table: pas2, column: amndt_ind, label: "amendment indicator (column amndt_ind)"}
+  - {table: ccl, column: cmte_tp, label: "committee type code (column cmte_tp)"}
+  - {table: ccl, column: cmte_dsgn, label: "committee designation code (column cmte_dsgn)"}
+  - {table: ccl, column: cand_election_yr, label: "candidate election year (column cand_election_yr)"}
+measures:
+  - {table: pas2, column: transaction_amt, label: "transaction amount", unit: dollars, aggs: [sum, avg, max, min],
+     float_digits: 2}
+joins:
+  - {left: pas2.cmte_id, right: cm.cmte_id, fanout: many_to_one}
+  - {left: pas2.cand_id, right: cn.cand_id, fanout: many_to_one}
+  - {left: ccl.cmte_id, right: cm.cmte_id, fanout: many_to_one}
+  - {left: ccl.cand_id, right: cn.cand_id, fanout: many_to_one}
+dates:
+  - {table: pas2, column: transaction_dt, parse: "strptime(transaction_dt, '%m%d%Y')", label: transaction date}
+lookups:
+  - {table: cm, code_column: cmte_id, name_column: cmte_nm}
+  - {table: cn, code_column: cand_id, name_column: cand_name}
+traps: []

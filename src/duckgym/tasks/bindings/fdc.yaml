@@ -1,0 +1,36 @@
+# USDA FoodData Central 2024-10-31, foundation and SR legacy foods (hash sample of foods).
+db: fdc
+split: train
+tables:
+  food: {role: dim, entity: food, plural: foods, key: fdc_id, description: "foods"}
+  food_category: {role: dim, entity: food category, plural: food categories, key: id, description: "food categories"}
+  nutrient: {role: dim, entity: nutrient, plural: nutrients, key: id, description: "nutrients with their units"}
+  measure_unit: {role: dim, entity: measure unit, plural: measure units, key: id, description: "portion measure units"}
+  food_nutrient: {role: fact, entity: food nutrient value, plural: food nutrient values, key: id,
+                  description: "nutrient amounts per food"}
+  food_portion: {role: fact, entity: food portion, plural: food portions, key: id,
+                 description: "portion sizes of foods with gram weights"}
+dims:
+  - {table: food_nutrient, column: nutrient_id, label: "nutrient id (column nutrient_id)"}
+  - {table: food_nutrient, column: derivation_id, label: "derivation id (column derivation_id)"}
+  - {table: food_portion, column: measure_unit_id, label: "measure unit id (column measure_unit_id)"}
+  - {table: food_portion, column: seq_num, label: "sequence number (column seq_num)"}
+measures:
+  - {table: food_nutrient, column: amount, label: "amount", unit: "the nutrient's own unit", aggs: [avg, max, min],
+     float_digits: 3}
+  - {table: food_portion, column: gram_weight, label: "gram weight", unit: grams, aggs: [sum, avg, max, min],
+     float_digits: 2}
+joins:
+  - {left: food_nutrient.fdc_id, right: food.fdc_id, fanout: many_to_one}
+  - {left: food_nutrient.nutrient_id, right: nutrient.id, fanout: many_to_one}
+  - {left: food_portion.fdc_id, right: food.fdc_id, fanout: many_to_one}
+  - {left: food_portion.measure_unit_id, right: measure_unit.id, fanout: many_to_one}
+  - {left: food.food_category_id, right: food_category.id, fanout: many_to_one}
+dates:
+  - {table: food, column: publication_date, parse: "publication_date", label: publication date}
+lookups:
+  - {table: nutrient, code_column: id, name_column: name}
+  - {table: measure_unit, code_column: id, name_column: name}
+  - {table: food_category, code_column: id, name_column: description}
+  - {table: food, code_column: fdc_id, name_column: description}
+traps: []

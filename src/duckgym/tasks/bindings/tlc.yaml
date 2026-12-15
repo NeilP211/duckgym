@@ -1,0 +1,28 @@
+# NYC TLC yellow taxi trips, January 2024 (10% hash sample), and the taxi zone lookup.
+db: tlc
+split: train
+tables:
+  trips: {role: fact, entity: taxi trip, plural: taxi trips, key: null, description: "yellow taxi trip records"}
+  zones: {role: dim, entity: taxi zone, plural: taxi zones, key: locationid, description: "taxi zone lookup"}
+dims:
+  - {table: trips, column: vendorid, label: "vendor id (column vendorid)"}
+  - {table: trips, column: ratecodeid, label: "rate code id (column ratecodeid)"}
+  - {table: trips, column: payment_type, label: "payment type code (column payment_type)"}
+  - {table: trips, column: pulocationid, label: "pickup zone id (column pulocationid)"}
+  - {table: trips, column: dolocationid, label: "drop-off zone id (column dolocationid)"}
+  - {table: trips, column: store_and_fwd_flag, label: "store-and-forward flag (column store_and_fwd_flag)"}
+  - {table: trips, column: passenger_count, label: "passenger count (column passenger_count)"}
+measures:
+  - {table: trips, column: fare_amount, label: "fare amount", unit: dollars, aggs: [sum, avg, max, min], float_digits: 2}
+  - {table: trips, column: tip_amount, label: "tip amount", unit: dollars, aggs: [sum, avg, max], float_digits: 2}
+  - {table: trips, column: total_amount, label: "total amount", unit: dollars, aggs: [sum, avg, max, min],
+     float_digits: 2}
+  - {table: trips, column: trip_distance, label: "trip distance", unit: miles, aggs: [sum, avg, max], float_digits: 2}
+joins:
+  - {left: trips.pulocationid, right: zones.locationid, fanout: many_to_one}
+  - {left: trips.dolocationid, right: zones.locationid, fanout: many_to_one}
+dates:
+  - {table: trips, column: tpep_pickup_datetime, parse: "tpep_pickup_datetime", label: pickup time}
+lookups:
+  - {table: zones, code_column: locationid, name_column: zone}
+traps: []

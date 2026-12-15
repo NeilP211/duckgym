@@ -129,6 +129,89 @@ def cmd_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def _families_arg(value: str) -> list[str]:
+    from duckgym.tasks.families import FAMILIES
+
+    names = [f.strip() for f in value.split(",") if f.strip()] if value != "all" else list(FAMILIES)
+    for n in names:
+        if n not in FAMILIES:
+            raise SystemExit(f"unknown or not yet built family {n!r}; built: {', '.join(FAMILIES)}")
+    return names
+
+
+def cmd_gen_tasks(args: argparse.Namespace) -> int:
+    import json
+
+    from duckgym.tasks.bindings import available_bindings, load_binding
+    from duckgym.tasks.families import get_family
+    from duckgym.tasks.generate import (
+        generate_pair,
+        global_instance_files,
+        pair_shortfall_reason,
+        summarize,
+        taskset_version,
+    )
+    from duckgym.tasks.report import set_current, taskset_dir
+    from duckgym.tasks.spec import write_tasks
+
+    families = _families_arg(args.families)
+    dbs = _expand(args.db, BUILDERS)
+    have = set(available_bindings())
+    bindings = [load_binding(db) for db in dbs if db in have]
+    for db in dbs:
+        if db not in have:
+            print(f"{db}: no binding yet, skipped (reason recorded in the summary)")
+    version = taskset_version(bindings, families, args.cap, args.seed)
+    tasks, reports = [], []
+    for b in bindings:
+        inst = global_instance_files(b.db)
+        for name in families:
+            t, r = generate_pair(get_family(name), b, paths.db_file(b.db), inst, cap=args.cap, seed=args.seed)
+            tasks.extend(t)
+            reports.append(r)
+            rej = ", ".join(f"{k} {v}" for k, v in r.rejects.most_common()) or "none"
+            print(f"{b.db:<5} {name:<3} param_sets {r.param_sets:>4}  tasks {r.tasks:>4}  "
+                  f"tried {r.candidates_tried:>5}  rejects: {rej}")
+            short = pair_shortfall_reason(r)
+            if short:
+                print(f"{b.db:<5} {name:<3} UNDER 40 TASKS: {short}")
+    summary = summarize(tasks, reports)
+    summary["version"] = version
+    summary["skipped_dbs"] = {db: "no binding yet" for db in dbs if db not in have}
+    summary["shortfalls"] = {f"{r.db}/{r.family}": pair_shortfall_reason(r) for r in reports
+                             if pair_shortfall_reason(r)}
+    out = taskset_dir(version)
+    n = write_tasks(out / "tasks.jsonl", tasks)
+    (out / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    set_current(version)
+    print(f"splits: {summary['by_split']}")
+    print(f"total {n} tasks ({summary['param_sets']} parameter sets) -> {out / 'tasks.jsonl'}")
+    return 0
+
+
+def cmd_tasks_report(args: argparse.Namespace) -> int:
+    from collections import Counter
+
+    from duckgym.tasks.report import current_version, load_taskset, verify
+
+    version = args.version or current_version()
+    ts = load_taskset(version)
+    tasks = list(ts)
+    print(f"task set {version}: {len(tasks)} tasks")
+    for (db, fam), n in sorted(Counter((t.db, t.family) for t in tasks).items()):
+        splits = Counter(t.split for t in tasks if t.db == db and t.family == fam)
+        print(f"{db:<5} {fam:<3} {n:>5}  " + "  ".join(f"{s} {splits[s]}" for s in sorted(splits)))
+    if not args.verify:
+        return 0
+    rep = verify(tasks)
+    print(f"verify: {rep.tasks} tasks x {rep.files} files (base + global instances), {rep.checks} comparisons "
+          f"(reference SQL vs Python oracle and vs every rewrite)")
+    print(f"disagreements: {len(rep.disagreements)}" + (f" {dict(rep.by_kind)}" if rep.disagreements else ""))
+    for d in rep.disagreements[:20]:
+        print(f"  {d}")
+    return 0 if rep.ok else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="duckgym", description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
@@ -155,6 +238,17 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--observations-only", action="store_true",
                    help="print only the observation texts (identical across profiles)")
     d.set_defaults(func=cmd_demo)
+    g = sub.add_parser("gen-tasks", help="generate verified tasks from the bindings and families")
+    g.add_argument("--families", default="all", help="comma list such as F1,F2, or 'all' (every built family)")
+    g.add_argument("--db", nargs="+", default=["all"], help="database names, comma lists, or 'all' (default)")
+    g.add_argument("--cap", type=int, default=150, help="parameter sets kept per (database, family)")
+    g.add_argument("--seed", type=int, default=0)
+    g.set_defaults(func=cmd_gen_tasks)
+    r = sub.add_parser("tasks-report", help="count the current task set; --verify re-checks the dual oracle")
+    r.add_argument("--verify", action="store_true",
+                   help="reference SQL, Python oracle and rewrites must agree on base and global instances")
+    r.add_argument("--version", default=None, help="task set version (default: the last generated)")
+    r.set_defaults(func=cmd_tasks_report)
     return p
 
 
