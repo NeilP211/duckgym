@@ -89,6 +89,10 @@ def verify(tasks: Sequence[Task], files_for: Callable[[str], list[tuple[str, Pat
                             results.append((f"rewrite{i}", rows_agree(run_rows(con, rw), gold, t.answer), rw))
                         if gold is None:
                             results.append(("reference_error", False, t.reference_sql))
+                        ranked = getattr(fam, "rank_issue", None)
+                        if ranked is not None:  # no tie at the rank boundary on any file
+                            issue = ranked(con, b, t.params) if gold is not None else "reference_error"
+                            results.append(("rank_tie", issue is None, issue or ""))
                         cache[t.param_key] = results
                     for kind, agreed, _ in cache[t.param_key]:
                         rep.checks += 1

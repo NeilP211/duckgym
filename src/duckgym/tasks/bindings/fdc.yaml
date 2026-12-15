@@ -17,7 +17,7 @@ dims:
   - {table: food_portion, column: seq_num, label: "sequence number (column seq_num)"}
 measures:
   - {table: food_nutrient, column: amount, label: "amount", unit: "the nutrient's own unit", aggs: [avg, max, min],
-     float_digits: 3}
+     float_digits: 3, requires_filter: [nutrient_id]}
   - {table: food_portion, column: gram_weight, label: "gram weight", unit: grams, aggs: [sum, avg, max, min],
      float_digits: 2}
 joins:

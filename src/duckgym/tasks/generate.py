@@ -3,7 +3,10 @@
 For each (database, family) the family enumerates candidate parameter sets from the base data; a
 candidate is kept only if every filter passes:
 - gold (reference SQL on a fresh sealed connection to the base file) is well-posed: the declared shape,
-  no NULL cell; non-count answers are not near zero (|x| < 10 x 10^-float_digits);
+  no NULL cell; non-count answers are not near zero (|x| < 10 x 10^-float_digits); DOUBLE answers are not so
+  large that summation order could move them past the tolerance (``float_too_large``);
+- for the ranking families (F3, F4): at least the required number of groups and no tie or near tie at the
+  rank boundary (``rank_issue``), on the base and on every instance;
 - every equivalent rewrite equals gold on the base;
 - gold is well-posed on every prebuilt (global) instance and every rewrite equals it there;
 - the Python oracle equals gold on the base;
@@ -30,6 +33,7 @@ import duckdb
 from duckgym import paths
 from duckgym.sandbox import SEALED_CONFIG
 from duckgym.tasks.bindings import Binding
+from duckgym.tasks.families import is_count_answer
 from duckgym.tasks.spec import (
     PARAPHRASES_BY_SPLIT,
     AnswerSpec,
@@ -45,6 +49,9 @@ DEFAULT_CAP = 150
 GUESS_SHARE = 0.20
 COUNT01_SHARE = 0.05
 MIN_TASKS_PER_PAIR = 40
+# A DOUBLE answer must stay below 10^(12 - float_digits) in magnitude, so that the 10^-float_digits tolerance is
+# about 10^4 times the relative rounding of a double (about 10^-16 per operation).
+FLOAT_REL_DIGITS = 12
 
 
 def sealed_connect(path: Path) -> duckdb.DuckDBPyConnection:
@@ -149,6 +156,13 @@ def leaks_gold(question: str, gold: Sequence[tuple], params: dict, float_digits:
     return False
 
 
+def float_too_large(rows: Sequence[tuple], spec: AnswerSpec) -> bool:
+    """True if a DOUBLE cell is so large that the comparison tolerance is below what its summation order can
+    change: |x| >= 10^(FLOAT_REL_DIGITS - float_digits). Exact types (int, Decimal) are never too large."""
+    limit = 10.0 ** (FLOAT_REL_DIGITS - spec.float_digits)
+    return any(isinstance(c, float) and abs(c) >= limit for r in rows for c in r)
+
+
 # ---------------------------------------------------------------- row loading for the Python oracle
 
 def load_tables(con: duckdb.DuckDBPyConnection, needs: dict[str, list[str]]) -> dict[str, list[dict]]:
@@ -175,11 +189,12 @@ class PairReport:
     tasks: int = 0
     exhausted: bool = False
     rejects: Counter = field(default_factory=Counter)
+    unavailable: str | None = None
 
     def to_dict(self) -> dict:
         return {"db": self.db, "family": self.family, "candidates_tried": self.candidates_tried,
                 "param_sets": self.param_sets, "tasks": self.tasks, "exhausted": self.exhausted,
-                "rejects": dict(sorted(self.rejects.items()))}
+                "rejects": dict(sorted(self.rejects.items())), "unavailable": self.unavailable}
 
 
 @dataclass
@@ -201,7 +216,14 @@ def _check_candidate(fam, b: Binding, params: dict, base, insts, tables_base, sp
     gold = run_rows(base, ref)
     if not well_posed(gold, spec):
         return "gold_not_well_posed_base", []
-    if not fam.count_answer and spec.shape == "scalar":
+    ranked = getattr(fam, "rank_issue", None)
+    if ranked is not None:
+        issue = ranked(base, b, params)
+        if issue:
+            return f"{issue}_base", gold
+    if float_too_large(gold, spec):
+        return "float_magnitude", gold
+    if not is_count_answer(fam, params) and spec.shape == "scalar":
         if abs(Decimal(gold[0][0])) < 10 * Decimal(10) ** -spec.float_digits:
             return "near_zero", gold
     rewrites = fam.equivalent_sql(b, params)
@@ -214,6 +236,10 @@ def _check_candidate(fam, b: Binding, params: dict, base, insts, tables_base, sp
         g = run_rows(con, ref)
         if not well_posed(g, spec):
             return "gold_not_well_posed_instance", gold
+        if ranked is not None:
+            issue = ranked(con, b, params)
+            if issue:
+                return f"{issue}_instance", gold
         for rw in rewrites:
             if not rows_agree(run_rows(con, rw), g, spec):
                 return "rewrite_disagrees_instance", gold
@@ -249,6 +275,11 @@ def _apply_final_caps(kept: list[_Kept], report: PairReport) -> list[_Kept]:
 def generate_pair(fam, b: Binding, base_file: Path, instance_files: Sequence[Path], cap: int = DEFAULT_CAP,
                   seed: int = 0) -> tuple[list[Task], PairReport]:
     report = PairReport(db=b.db, family=fam.name)
+    unavailable = getattr(fam, "unavailable", None)
+    report.unavailable = unavailable(b) if unavailable is not None else None
+    if report.unavailable:
+        report.exhausted = True
+        return [], report
     base = sealed_connect(base_file)
     insts = [sealed_connect(p) for p in instance_files]
     try:
@@ -262,12 +293,12 @@ def generate_pair(fam, b: Binding, base_file: Path, instance_files: Sequence[Pat
                 report.exhausted = False
                 break
             report.candidates_tried += 1
-            split = split_for(b.split, param_key(b.db, fam.name, params))
+            split = split_for(b.split, param_key(b.db, fam.name, params), getattr(fam, "eval_only", False))
             reason, gold = _check_candidate(fam, b, params, base, insts, tables_base, split)
             if reason is None:
                 spec = fam.answer_spec(b, params)
                 gkey = gold_value_key(gold, spec)
-                is01 = fam.count_answer and gold[0][0] in (0, 1)
+                is01 = is_count_answer(fam, params) and gold[0][0] in (0, 1)
                 if values[gkey] + 1 > max(1.0, GUESS_SHARE * cap):
                     reason = "guess_cap"
                 elif is01 and n01 + 1 > COUNT01_SHARE * cap:
@@ -290,7 +321,7 @@ def generate_pair(fam, b: Binding, base_file: Path, instance_files: Sequence[Pat
 
 
 def build_tasks(fam, b: Binding, params: dict) -> list[Task]:
-    split = split_for(b.split, param_key(b.db, fam.name, params))
+    split = split_for(b.split, param_key(b.db, fam.name, params), getattr(fam, "eval_only", False))
     return [Task(task_id=make_task_id(b.db, fam.name, params, p), db=b.db, family=fam.name, tier=fam.tier,
                  params=params, paraphrase=p, question=fam.question(b, params, p),
                  reference_sql=fam.reference_sql(b, params), equivalent_sql=fam.equivalent_sql(b, params),
@@ -347,6 +378,8 @@ def summarize(tasks: Sequence[Task], reports: Sequence[PairReport]) -> dict:
 def pair_shortfall_reason(r: PairReport) -> str | None:
     if r.tasks >= MIN_TASKS_PER_PAIR:
         return None
+    if r.unavailable:
+        return f"family not applicable: {r.unavailable}"
     top = ", ".join(f"{k} {v}" for k, v in r.rejects.most_common(3)) or "none"
     return (f"only {r.tasks} tasks from {r.candidates_tried} candidates "
             f"({'candidates exhausted' if r.exhausted else 'cap reached'}); top rejects: {top}")

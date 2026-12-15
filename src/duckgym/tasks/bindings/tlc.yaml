@@ -22,7 +22,8 @@ joins:
   - {left: trips.pulocationid, right: zones.locationid, fanout: many_to_one}
   - {left: trips.dolocationid, right: zones.locationid, fanout: many_to_one}
 dates:
-  - {table: trips, column: tpep_pickup_datetime, parse: "tpep_pickup_datetime", label: pickup time}
+  - {table: trips, column: tpep_pickup_datetime, parse: "tpep_pickup_datetime", py_parse: native,
+     windows: [dom_range], label: "pickup time (column tpep_pickup_datetime)"}
 lookups:
   - {table: zones, code_column: locationid, name_column: zone}
 traps: []

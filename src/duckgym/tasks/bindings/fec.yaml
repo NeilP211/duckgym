@@ -27,7 +27,8 @@ joins:
   - {left: ccl.cmte_id, right: cm.cmte_id, fanout: many_to_one}
   - {left: ccl.cand_id, right: cn.cand_id, fanout: many_to_one}
 dates:
-  - {table: pas2, column: transaction_dt, parse: "strptime(transaction_dt, '%m%d%Y')", label: transaction date}
+  - {table: pas2, column: transaction_dt, parse: "strptime(transaction_dt, '%m%d%Y')", py_parse: "%m%d%Y",
+     windows: [month], label: "transaction date (column transaction_dt, text in MMDDYYYY form)"}
 lookups:
   - {table: cm, code_column: cmte_id, name_column: cmte_nm}
   - {table: cn, code_column: cand_id, name_column: cand_name}

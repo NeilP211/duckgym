@@ -28,10 +28,12 @@ class AggFilter:
                 continue
             for m in b.measures_of(table):
                 cands = filter_candidates(b, con, table, self.min_rows, measure=m.column)
+                req = set(m.requires_filter)
                 for agg in m.aggs:
                     for arity, filters in cands.items():
                         buckets[f"{table}/{m.column}/{agg}/{arity}"] = [
-                            {"table": table, "measure": m.column, "agg": agg, "filters": f} for f in filters]
+                            {"table": table, "measure": m.column, "agg": agg, "filters": f} for f in filters
+                            if req <= {c for c, _ in f}]
         yield from round_robin(buckets, rng)
 
     def _shape(self, b: Binding, params: dict) -> str:

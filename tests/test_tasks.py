@@ -24,6 +24,7 @@ from duckgym.tasks.generate import (
     _apply_final_caps,
     _Kept,
     generate_pair,
+    gold_value_key,
     leaks_gold,
     rows_agree,
     run_rows,
@@ -65,6 +66,10 @@ SHOP_BINDING = {
         {"table": "sales", "column": "weight", "label": "weight", "unit": "kilograms", "aggs": ["sum", "avg"],
          "float_digits": 2},
     ],
+    "dates": [
+        {"table": "sales", "column": "sold_on", "parse": "strptime(sold_on, '%m%d%Y')", "py_parse": "%m%d%Y",
+         "windows": ["month", "dom_range"], "label": "sale date (column sold_on, text in MMDDYYYY form)"},
+    ],
 }
 
 
@@ -75,8 +80,9 @@ def _shop_rows(n: int = 400) -> list[tuple]:
     for i in range(n):
         amount = Decimal((i * 7919) % 50000 - 3000) / 100
         weight = None if i % 11 == 0 else ((i * 31) % 997) / 7.0
+        sold_on = None if i % 17 == 0 else f"{1 + (i * 7) % 12:02d}{1 + (i * 11) % 28:02d}{2023 + i % 2}"
         rows.append((i, regions[(i * 3) % 5], channels[(i * 5) % 3], 100 + (i * 13) % 9, f"B{i % 20:02d}",
-                     amount, weight))
+                     amount, weight, sold_on))
     return rows
 
 
@@ -84,8 +90,8 @@ def _make_shop(path: Path, rows: list[tuple]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(path))
     con.execute("CREATE TABLE sales (id INTEGER, region VARCHAR, channel VARCHAR, store INTEGER, bucket VARCHAR, "
-                "amount DECIMAL(10,2), weight DOUBLE)")
-    con.executemany("INSERT INTO sales VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
+                "amount DECIMAL(10,2), weight DOUBLE, sold_on VARCHAR)")
+    con.executemany("INSERT INTO sales VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rows)
     con.execute("CREATE TABLE stores AS SELECT DISTINCT store FROM sales")
     con.close()
     return path
@@ -427,7 +433,8 @@ def test_question_paraphrases_differ_and_name_parameters(shop_tasks):
 
 
 def test_family_registry():
-    assert set(FAMILIES) == {"F1", "F2"}
+    assert set(FAMILIES) == {"F1", "F2", "F3", "F4", "F5"}
+    assert [FAMILIES[f].tier for f in sorted(FAMILIES)] == [1, 1, 2, 2, 2]
     with pytest.raises(KeyError):
         get_family("F9")
 
@@ -443,7 +450,9 @@ def _have_real() -> bool:
 def test_real_bindings_match_database_columns():
     if not _have_real():
         pytest.skip("real databases not built")
-    for db in ("fec", "tlc", "fdc"):
+    for db in ("fec", "tlc", "fdc", "wdi", "ghcn"):
+        if not paths.db_file(db).exists():
+            pytest.skip(f"{db} not built")
         con = sealed_connect(paths.db_file(db))
         try:
             assert check_columns(load_binding(db), con) == []
@@ -490,12 +499,12 @@ def test_real_current_task_set_properties():
             if t.param_key not in seen:
                 seen.add(t.param_key)
                 g = gold[0][0]
-                golds[(t.db, t.family)][f"{float(g):.{t.answer.float_digits}f}"] += 1
-                if t.family == "F1":
-                    golds[(t.db, "F1-01")][str(g in (0, 1))] += 1
+                golds[(t.db, t.family)][gold_value_key(gold, t.answer)] += 1
+                if t.family == "F1" or (t.family == "F5" and t.params["agg"] == "count"):
+                    golds[(t.db, f"{t.family}-01")][str(g in (0, 1))] += 1
         for (db, fam), c in golds.items():  # guessability caps per (db, family), over parameter sets
             n = sum(c.values())
-            if fam == "F1-01":
+            if fam.endswith("-01"):
                 assert c["True"] <= 0.05 * n
             else:
                 assert c.most_common(1)[0][1] <= 0.2 * n, (db, fam, c.most_common(1))

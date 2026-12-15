@@ -1,0 +1,28 @@
+# World Bank World Development Indicators, years 2000 to 2023, one series per topic (60 series), long format.
+# Held-out test database. country holds countries and regional or income aggregates (aggregates have no region).
+db: wdi
+split: test
+tables:
+  country: {role: dim, entity: country or aggregate, plural: countries and aggregates, key: country_code,
+            description: "economies and aggregates with region and income group"}
+  series: {role: dim, entity: indicator series, plural: indicator series, key: series_code,
+           description: "indicator series with topic, name and unit"}
+  wdi_data: {role: fact, entity: indicator value, plural: indicator values, key: null,
+             description: "one value per country, series and year"}
+dims:
+  - {table: wdi_data, column: country_code, label: "country code (column country_code)"}
+  - {table: wdi_data, column: series_code, label: "series code (column series_code)"}
+  - {table: wdi_data, column: year, label: "year (column year)"}
+measures:
+  - {table: wdi_data, column: value, label: "indicator value", unit: "the series' own unit", aggs: [avg, max, min],
+     float_digits: 2, requires_filter: [series_code]}
+joins:
+  - {left: wdi_data.country_code, right: country.country_code, fanout: many_to_one}
+  - {left: wdi_data.series_code, right: series.series_code, fanout: many_to_one}
+dates:
+  - {table: wdi_data, column: year, parse: "year", py_parse: int, windows: [year_range],
+     label: "year (column year)"}
+lookups:
+  - {table: country, code_column: country_code, name_column: table_name}
+  - {table: series, code_column: series_code, name_column: indicator_name}
+traps: []

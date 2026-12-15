@@ -17,6 +17,7 @@ from duckgym.data.roles import DB_SPLIT, ROLES
 
 BINDINGS_DIR = Path(__file__).parent / "bindings"
 AGGS = ("sum", "avg", "max", "min")
+WINDOW_KINDS = ("month", "dom_range", "year_range")
 NULL_POLICIES = ("exclude",)
 
 
@@ -50,6 +51,9 @@ class Measure:
     unit: str
     aggs: tuple[str, ...]
     float_digits: int
+    # Columns that must carry an equality filter whenever this measure is aggregated (values of different
+    # series or elements are in different units, so aggregating across them means nothing).
+    requires_filter: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -65,6 +69,12 @@ class DateCol:
     column: str
     parse: str
     label: str
+    # How the Python oracle reads the raw value: "native" (DuckDB already returns a date or timestamp),
+    # "int" (an integer year), or a strptime format such as "%m%d%Y".
+    py_parse: str = "native"
+    # Window kinds the time-window family may ask about: month (month of year), dom_range (days of the
+    # month), year_range (inclusive years; only with py_parse "int").
+    windows: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -107,9 +117,16 @@ class Binding:
                 return m
         raise KeyError(f"{self.db}: no measure {table}.{column}")
 
+    def date(self, table: str, column: str) -> DateCol:
+        for dc in self.dates:
+            if dc.table == table and dc.column == column:
+                return dc
+        raise KeyError(f"{self.db}: no date {table}.{column}")
+
     def columns_used(self, table: str) -> list[str]:
-        """Columns of a table that dims and measures refer to (what an oracle may read)."""
+        """Columns of a table that dims, measures and dates refer to (what an oracle may read)."""
         cols = [d.column for d in self.dims_of(table)] + [m.column for m in self.measures_of(table)]
+        cols += [dc.column for dc in self.dates if dc.table == table]
         return list(dict.fromkeys(cols))
 
 
@@ -121,9 +138,11 @@ def binding_from_dict(d: dict) -> Binding:
         b = Binding(
             db=d["db"], split=d["split"], tables=tables,
             dims=tuple(Dim(**x) for x in d.get("dims") or []),
-            measures=tuple(Measure(**{**x, "aggs": tuple(x["aggs"])}) for x in d.get("measures") or []),
+            measures=tuple(Measure(**{**x, "aggs": tuple(x["aggs"]),
+                                      "requires_filter": tuple(x.get("requires_filter") or ())})
+                           for x in d.get("measures") or []),
             joins=tuple(Join(**x) for x in d.get("joins") or []),
-            dates=tuple(DateCol(**x) for x in d.get("dates") or []),
+            dates=tuple(DateCol(**{**x, "windows": tuple(x.get("windows") or ())}) for x in d.get("dates") or []),
             lookups=tuple(Lookup(**x) for x in d.get("lookups") or []),
             traps=tuple(d.get("traps") or []),
         )
@@ -158,9 +177,18 @@ def validate_binding(b: Binding) -> None:
             raise BindingError(f"{b.db}: measure {m.table}.{m.column} has aggs {m.aggs}; allowed {AGGS}")
         if not 0 <= m.float_digits <= 8:
             raise BindingError(f"{b.db}: measure {m.table}.{m.column} float_digits out of range")
+        dim_cols = {d.column for d in b.dims_of(m.table)}
+        for c in m.requires_filter:
+            if c not in dim_cols:
+                raise BindingError(f"{b.db}: measure {m.table}.{m.column} requires a filter on {c}, not a dim")
     for dc in b.dates:
         if dc.table not in b.tables:
             raise BindingError(f"{b.db}: date on undeclared table {dc.table}")
+        for w in dc.windows:
+            if w not in WINDOW_KINDS:
+                raise BindingError(f"{b.db}: date {dc.table}.{dc.column} has unknown window kind {w}")
+        if ("year_range" in dc.windows) != (dc.py_parse == "int") and dc.windows:
+            raise BindingError(f"{b.db}: date {dc.table}.{dc.column}: year_range windows go with py_parse int only")
 
 
 def check_columns(b: Binding, con) -> list[str]:

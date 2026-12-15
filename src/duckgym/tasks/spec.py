@@ -39,12 +39,16 @@ def make_task_id(db: str, family: str, params: dict, paraphrase: int) -> str:
     return hashlib.sha1(f"{db}|{family}|{canonical_json(params)}|{paraphrase}".encode()).hexdigest()[:12]
 
 
-def split_for(db_split: str, key: str) -> str:
-    """Split of a parameter set: every task on a test database is ``test``; train databases bucket by key."""
+def split_for(db_split: str, key: str, eval_only: bool = False) -> str:
+    """Split of a parameter set: every task on a test database is ``test``; train databases bucket by key.
+    An evaluation-only family (F5, the unseen-family stratum) never gets rl_train or sft: it is ``val``
+    on training databases."""
     if db_split == "test":
         return "test"
     if db_split != "train":
         raise ValueError(f"database split must be train or test, got {db_split!r}")
+    if eval_only:
+        return "val"
     bucket = int(key[:8], 16) % 100
     for name, upper in TRAIN_BUCKETS:
         if bucket < upper:

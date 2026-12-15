@@ -1,0 +1,26 @@
+# NOAA GHCN-Daily 2023, stations in AZ, ME, NC and WA (hash sample of stations). Held-out test database.
+# data_value is in the source units of its element (tenths of degrees C, tenths of mm, mm).
+db: ghcn
+split: test
+tables:
+  stations: {role: dim, entity: weather station, plural: weather stations, key: id,
+             description: "station metadata with state and name"}
+  obs: {role: fact, entity: daily observation, plural: daily observations, key: null,
+        description: "one value per station, date and element, with flags"}
+dims:
+  - {table: obs, column: id, label: "station id (column id)"}
+  - {table: obs, column: element, label: "element code (column element)"}
+  - {table: obs, column: m_flag, label: "measurement flag (column m_flag)"}
+  - {table: obs, column: q_flag, label: "quality flag (column q_flag)"}
+  - {table: obs, column: s_flag, label: "source flag (column s_flag)"}
+measures:
+  - {table: obs, column: data_value, label: "recorded value", unit: "the element's source units",
+     aggs: [sum, avg, max, min], float_digits: 2, requires_filter: [element]}
+joins:
+  - {left: obs.id, right: stations.id, fanout: many_to_one}
+dates:
+  - {table: obs, column: date, parse: "strptime(date, '%Y%m%d')", py_parse: "%Y%m%d", windows: [month, dom_range],
+     label: "observation date (column date, text in YYYYMMDD form)"}
+lookups:
+  - {table: stations, code_column: id, name_column: name}
+traps: []
