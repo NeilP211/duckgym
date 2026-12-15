@@ -4,7 +4,7 @@ A result renders as a header line, then up to ``display_rows`` data lines, colum
 Nulls show as ``NULL``; each cell (header names too) is cut to ``cell_chars``; a line
 ``... (more rows)`` follows when more rows exist than are shown; an empty result shows ``(no rows)``.
 The whole text is cut to ``obs_chars``. Errors render as ``ERROR: `` plus the first line of the
-message, at most ``ERROR_CHARS`` characters of message.
+message, at most ``ERROR_CHARS`` characters of message, kept on one line (cut with ``...``).
 
 Rendering is a pure function of its inputs, so two connections that return the same rows produce
 byte-identical observations.
@@ -79,7 +79,8 @@ def render_table(columns: Sequence[str], rows: Sequence[Sequence[object]], limit
 
 def render_error(message: str, limits: Limits = DEFAULT_LIMITS) -> str:
     msg = message.strip().split("\n", 1)[0] if message.strip() else "unknown error"
-    return cut_total(ERROR_PREFIX + msg[:ERROR_CHARS], limits.obs_chars)
+    # Errors stay on one line even when cut, so the cut uses the cell ellipsis, not the multi-line marker.
+    return cut_cell(ERROR_PREFIX + msg[:ERROR_CHARS], limits.obs_chars)
 
 
 def render_result(res: ExecResult, limits: Limits = DEFAULT_LIMITS) -> str:

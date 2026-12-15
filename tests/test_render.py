@@ -99,3 +99,10 @@ def test_error_never_exceeds_caps(msg, obs_chars):
     text = render_error(msg, Limits(obs_chars=obs_chars))
     assert len(text) <= min(obs_chars, len("ERROR: ") + ERROR_CHARS)
     assert "\n" not in text
+
+
+def test_error_cut_stays_single_line():
+    # Regression: an empty message at a tiny obs cap used to gain the multi-line cut marker.
+    text = render_error("", Limits(obs_chars=18))
+    assert text == "ERROR: unknown ..."
+    assert "\n" not in text
