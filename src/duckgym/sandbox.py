@@ -55,6 +55,9 @@ class Limits:
     threads: int = 1
 
 
+DEFAULT_LIMITS = Limits()
+
+
 class Profile(Enum):
     SEALED = "sealed"
     NAIVE = "naive"
