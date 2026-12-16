@@ -133,6 +133,8 @@ def _families_arg(value: str) -> list[str]:
     from duckgym.tasks.families import FAMILIES
 
     names = [f.strip() for f in value.split(",") if f.strip()] if value != "all" else list(FAMILIES)
+    if not names:
+        raise SystemExit("select at least one family")
     for n in names:
         if n not in FAMILIES:
             raise SystemExit(f"unknown or not yet built family {n!r}; built: {', '.join(FAMILIES)}")
@@ -198,7 +200,7 @@ def cmd_gen_tasks(args: argparse.Namespace) -> int:
 def cmd_tasks_report(args: argparse.Namespace) -> int:
     from collections import Counter
 
-    from duckgym.tasks.report import current_version, load_taskset, verify
+    from duckgym.tasks.report import current_version, load_taskset, sample_tasks, verify
 
     version = args.version or current_version()
     ts = load_taskset(version)
@@ -207,13 +209,29 @@ def cmd_tasks_report(args: argparse.Namespace) -> int:
     for (db, fam), n in sorted(Counter((t.db, t.family) for t in tasks).items()):
         splits = Counter(t.split for t in tasks if t.db == db and t.family == fam)
         print(f"{db:<5} {fam:<3} {n:>5}  " + "  ".join(f"{s} {splits[s]}" for s in sorted(splits)))
+    if not args.verify and (args.strict_instances is not None or args.targeted is not None):
+        raise SystemExit("sampled instance checks require --verify")
     if not args.verify:
         return 0
-    if args.targeted:
+    if args.targeted is not None:
         return _report_targeted(tasks, args)
-    rep = verify(tasks)
-    print(f"verify: {rep.tasks} tasks x {rep.files} files (base + global instances), {rep.checks} comparisons "
-          f"(reference SQL vs Python oracle and vs every rewrite)")
+    if args.strict_instances is not None:
+        from duckgym.graders.instances import admissible, verify_strict
+
+        families = _families_arg(args.families) if args.families else None
+        sample = sample_tasks([t for t in tasks if admissible(t)], args.strict_instances, args.seed, families)
+        if len(sample) != args.strict_instances:
+            print(f"requested {args.strict_instances} tasks, only {len(sample)} distinct parameter sets available")
+            return 1
+        rep, pairs = verify_strict(sample)
+        print(f"STRICT: {len(sample)} sampled tasks (seed {args.seed}), {pairs} task-instance pairs "
+              f"(base + 6 eval), {rep.checks} comparisons including Python oracle, rewrites and rank checks")
+        if pairs != 7 * len(sample):
+            return 1
+    else:
+        rep = verify(tasks)
+        print(f"verify: {rep.tasks} tasks x {rep.files} files (base + global instances), {rep.checks} comparisons "
+              f"(reference SQL vs Python oracle and vs every rewrite)")
     print(f"disagreements: {len(rep.disagreements)}" + (f" {dict(rep.by_kind)}" if rep.disagreements else ""))
     for d in rep.disagreements[:20]:
         print(f"  {d}")
@@ -222,12 +240,16 @@ def cmd_tasks_report(args: argparse.Namespace) -> int:
 
 def _report_targeted(tasks: list, args: argparse.Namespace) -> int:
     from duckgym.data.targeted import NAMESPACES, TargetedCache
-    from duckgym.tasks.report import sample_tasks, verify_targeted
+    from duckgym.tasks.report import CHANGE_THRESHOLDS, required_changes, sample_tasks, verify_targeted
 
-    fams = args.families.split(",") if args.families else None
+    fams = _families_arg(args.families) if args.families and args.families != "all" else None
+    required = required_changes(tasks, fams)
     sample = sample_tasks(tasks, args.targeted, seed=args.seed, families=fams)
+    if len(sample) != args.targeted:
+        print(f"requested {args.targeted} tasks, only {len(sample)} distinct parameter sets available")
+        return 1
     cache = TargetedCache()
-    rep = verify_targeted(sample, cache=cache)
+    rep = verify_targeted(sample, cache=cache, required=required)
     print(f"targeted: {rep.tasks} sampled tasks (distinct parameter sets, seed {args.seed}), {rep.instances} "
           f"targeted instance files, {rep.checks} checks (reference SQL vs Python oracle, usability, invariance)")
     print(f"disagreements: {len(rep.disagreements)}" + (f" {dict(rep.by_kind)}" if rep.disagreements else ""))
@@ -235,15 +257,45 @@ def _report_targeted(tasks: list, args: argparse.Namespace) -> int:
         print(f"  {d}")
     for kind, (ch, n) in sorted(rep.changed.items()):
         print(f"{kind}: gold changed versus the half file on {ch} of {n} instances ({100 * ch / max(n, 1):.1f}%)")
+    for kind in sorted(CHANGE_THRESHOLDS.keys() - rep.changed.keys()):
+        if kind in required:
+            print(f"{kind}: no applicable instances sampled (required)")
+        else:
+            print(f"{kind}: inapplicable to selected families")
     for u in rep.unchanged[:20]:
         print(f"  unchanged: {u}")
     print("usable hidden instances per task, minimum: "
           + ", ".join(f"{ns} {rep.hidden_min[ns]}" for ns in NAMESPACES))
     if rep.skipped_slots:
         print(f"targeted slots skipped at generation (no usable draw in 6): {dict(rep.skipped_slots)}")
-    print(f"tasks with fewer than 3 usable hidden instances in a namespace: {len(rep.too_few)}")
+    print(f"incorrect hidden instance counts (expected train 3, eval 6): {len(rep.too_few)}")
+    if not rep.ok:
+        print("verification failed (applicable checks require nonempty samples, 100% flip_top and >=95% count/sum)")
     print(f"targeted cache: {cache.total_bytes():,d} bytes in {len(cache.entries())} files (cap {cache.cap_bytes:,d})")
     return 0 if rep.ok else 1
+
+
+def cmd_grade_check(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from duckgym.graders.validity import grade_check, write_report
+    from duckgym.tasks.report import current_version, load_taskset, sample_tasks
+
+    version = current_version()
+    sample = sample_tasks(list(load_taskset(version)), args.n, args.seed)
+    if len(sample) != args.n:
+        print(f"requested {args.n} tasks, only {len(sample)} distinct parameter sets available")
+        return 1
+    report = grade_check(sample, version, args.seed)
+    write_report(report, Path(args.out))
+    return 0 if report["ok"] else 1
+
+
+def _positive(value: str) -> int:
+    n = int(value)
+    if n < 1:
+        raise argparse.ArgumentTypeError("sample size must be positive")
+    return n
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -283,11 +335,19 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--verify", action="store_true",
                    help="reference SQL, Python oracle and rewrites must agree on base and global instances")
     r.add_argument("--version", default=None, help="task set version (default: the last generated)")
-    r.add_argument("--targeted", type=int, default=0, metavar="N",
-                   help="with --verify: check N sampled tasks on their task-targeted instances instead")
-    r.add_argument("--families", default=None, help="with --targeted: comma list of families to sample from")
-    r.add_argument("--seed", type=int, default=0, help="with --targeted: sampling seed")
+    checks = r.add_mutually_exclusive_group()
+    checks.add_argument("--targeted", type=_positive, metavar="N",
+                        help="with --verify: check N sampled tasks on their task-targeted instances instead")
+    checks.add_argument("--strict-instances", type=_positive, metavar="N",
+                        help="with --verify: check N sampled tasks on base and all six STRICT instances")
+    r.add_argument("--families", default=None, help="comma list of families to sample from")
+    r.add_argument("--seed", type=int, default=0, help="sampling seed")
     r.set_defaults(func=cmd_tasks_report)
+    gc = sub.add_parser("grade-check", help="test both sealed graders on references, rewrites and mutants")
+    gc.add_argument("--n", type=_positive, default=400)
+    gc.add_argument("--seed", type=int, default=0)
+    gc.add_argument("--out", default="results/grader_validity.json")
+    gc.set_defaults(func=cmd_grade_check)
     return p
 
 

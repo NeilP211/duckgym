@@ -10,10 +10,10 @@ import time
 
 import pytest
 
-from duckgym.data.instances import namespace_specs
+from duckgym.data.instances import all_global_specs, build_instance, namespace_specs
+from duckgym.data.roles import ROLES
 from duckgym.data.targeted import (
     MAX_ATTEMPTS,
-    MIN_HIDDEN,
     NAMESPACES,
     HiddenPlanner,
     ShadowEvaluator,
@@ -28,12 +28,12 @@ from duckgym.data.targeted import (
 )
 from duckgym.tasks.families import get_family
 from duckgym.tasks.generate import generate_pair, rows_agree, run_rows, sealed_connect
-from duckgym.tasks.report import is_count_or_sum, sample_tasks, verify_targeted
+from duckgym.tasks.report import TargetedReport, is_count_or_sum, sample_tasks, verify_targeted
 from duckgym.tasks.spec import PerturbTargets
 from tests.test_tasks import shop  # noqa: F401  (fixture)
 
 FAMS = ("F1", "F2", "F3", "F4", "F5")
-GLOBALS = {"train": ["shuffle-0", "subsample60-0"], "eval": ["shuffle-0", "subsample60-0"]}
+GLOBALS = {ns: [s.name for s in namespace_specs("shop", ns)] for ns in NAMESPACES}
 
 
 @pytest.fixture(scope="module")
@@ -45,10 +45,17 @@ def half_root(tmp_path_factory):
 def planned(shop, half_root):  # noqa: F811
     """Tasks of F1 to F5 generated on the fixture with the hidden-instance planner."""
     b = shop["binding"]
+    globals_ = []
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setitem(ROLES, b.db, {name: table.role for name, table in b.tables.items()})
+        for spec in all_global_specs(b.db):
+            path = half_root / spec.name / shop["base"].name
+            build_instance(b.db, spec, base=shop["base"], out=path)
+            globals_.append(path)
     out = {}
     for name in FAMS:
         planner = HiddenPlanner("shop", shop["base"], b.fact_tables(), GLOBALS, half_root)
-        out[name] = generate_pair(get_family(name), b, shop["base"], shop["instances"], cap=25, planner=planner)
+        out[name] = generate_pair(get_family(name), b, shop["base"], globals_, cap=25, planner=planner)
     return out
 
 
@@ -115,10 +122,18 @@ def test_every_kept_task_has_enough_hidden_instances_in_each_namespace(planned):
     for t in tasks:
         plan = t.extra["hidden"]
         for ns in NAMESPACES:
-            assert len(plan["globals"][ns]) + len(plan["targeted"][ns]) >= MIN_HIDDEN
+            assert len(plan["globals"][ns]) + len(plan["targeted"][ns]) == {"train": 3, "eval": 6}[ns]
+            assert not plan["skipped"][ns]
         assert len(plan["targeted"]["train"]) == 1
         kinds = slot_kinds(t.targets)
         assert [d["kind"] for d in plan["targeted"]["train"]] == kinds[:1]
+
+
+def test_planned_globals_exist_for_both_namespaces(shop, planned, half_root):  # noqa: F811
+    task = _tasks(planned)[0]
+    for names in task.extra["hidden"]["globals"].values():
+        for name in names:
+            assert (half_root / name / shop["base"].name).is_file()
 
 
 def test_train_and_eval_namespaces_use_different_files(planned):
@@ -134,6 +149,74 @@ def test_paraphrases_share_one_plan(planned):
     for t in _tasks(planned):
         by_key.setdefault(t.param_key, []).append(t.extra["hidden"])
     assert all(all(p == plans[0] for p in plans) for plans in by_key.values())
+
+
+def test_planner_prefers_change_from_base_in_each_slot(shop, half_root, monkeypatch):  # noqa: F811
+    from duckgym.data.targeted import Evaluation
+
+    def evaluate(self, spec, *args):
+        # A difference from the half file alone does not distinguish a base literal.
+        if spec.attempt == 1:
+            return Evaluation([(7,)], [(5,)], "unusable", None)
+        gold = 6 if spec.attempt == MAX_ATTEMPTS - 1 else 4
+        return Evaluation([(gold,)], [(5,)], None, None)
+
+    monkeypatch.setattr(ShadowEvaluator, "evaluate", evaluate)
+    planner = HiddenPlanner("shop", shop["base"], ["sales"], GLOBALS, half_root)
+    try:
+        params = {"table": "sales", "filters": [["region", "NORTH"]]}
+        reason, plan = planner.plan(get_family("F1"), shop["binding"], params, "example", [(4,)])
+    finally:
+        planner.close()
+    assert reason is None
+    for ns in NAMESPACES:
+        assert plan["changes_gold"][ns]
+        assert all(s["attempt"] == MAX_ATTEMPTS - 1 for s in plan["targeted"][ns])
+
+
+def test_planner_keeps_usable_fallback_and_checks_globals(shop, planned, half_root, monkeypatch):  # noqa: F811
+    from duckgym.data.targeted import Evaluation
+
+    t = _tasks(planned, "F1")[0]
+    with sealed_connect(shop["base"]) as con:
+        gold = run_rows(con, t.reference_sql)
+
+    def evaluate(self, spec, *args):
+        return Evaluation(gold, gold, "unusable" if spec.attempt == 0 else None, None)
+
+    monkeypatch.setattr(ShadowEvaluator, "evaluate", evaluate)
+    planner = HiddenPlanner("shop", shop["base"], ["sales"], GLOBALS, half_root)
+    try:
+        reason, plan = planner.plan(get_family("F1"), shop["binding"], t.params, t.param_key, gold)
+    finally:
+        planner.close()
+    assert reason is None
+    for ns in NAMESPACES:
+        assert plan["changes_gold"][ns]
+        assert all(s["attempt"] == 1 for s in plan["targeted"][ns])
+
+
+def test_invariant_gold_is_marked_after_all_available_draws(shop, planned, half_root, monkeypatch):  # noqa: F811
+    fam = get_family("F1")
+    t = _tasks(planned, "F1")[0]
+    monkeypatch.setattr(fam, "reference_sql", lambda *args: "SELECT count(*) FROM stores")
+    monkeypatch.setattr(fam, "equivalent_sql", lambda *args: ["SELECT count(1) FROM stores"])
+    draws = []
+    evaluate = ShadowEvaluator.evaluate
+
+    def observe(self, spec, *args):
+        draws.append((spec.namespace, spec.slot, spec.attempt))
+        return evaluate(self, spec, *args)
+
+    monkeypatch.setattr(ShadowEvaluator, "evaluate", observe)
+    planner = HiddenPlanner("shop", shop["base"], ["sales"], GLOBALS, half_root)
+    try:
+        reason, plan = planner.plan(fam, shop["binding"], t.params, t.param_key)
+    finally:
+        planner.close()
+    assert reason is None and plan["changes_gold"] == {"train": False, "eval": False}
+    assert draws == [(ns, slot, i) for ns, slot in [("train", 0), ("eval", 0), ("eval", 1)]
+                     for i in range(MAX_ATTEMPTS)]
 
 
 def test_hidden_filter_rejects_when_no_targeted_draw_is_usable(shop, half_root):  # noqa: F811
@@ -153,6 +236,29 @@ def test_hidden_filter_rejects_when_no_targeted_draw_is_usable(shop, half_root):
     tasks, rep = generate_pair(get_family("F1"), b, shop["base"], shop["instances"], cap=5, planner=planner)
     assert tasks == []
     assert rep.rejects["too_few_hidden_train"] > 0
+
+
+def test_rejects_five_eval_instances_after_all_redraws(shop, half_root, monkeypatch):  # noqa: F811
+    from duckgym.data.targeted import Evaluation
+
+    draws = []
+
+    def evaluate(self, spec, *args):
+        missing = spec.namespace == "eval" and spec.slot == 0
+        if missing:
+            draws.append(spec.attempt)
+        return Evaluation(None, None, "too_few_groups" if missing else None, None)
+
+    monkeypatch.setattr(ShadowEvaluator, "evaluate", evaluate)
+    planner = HiddenPlanner("shop", shop["base"], ["sales"], GLOBALS, half_root)
+    try:
+        params = {"table": "sales", "group": "region", "agg": "count", "measure": None, "filters": []}
+        reason, plan = planner.plan(get_family("F3"), shop["binding"], params, "example")
+    finally:
+        planner.close()
+    assert draws == list(range(6))
+    assert len(plan["targeted"]["eval"]) == 1
+    assert reason == "too_few_hidden_eval"
 
 
 # ------------------------------------------------------------------------------------------ metamorphic relations
@@ -329,6 +435,73 @@ def test_verify_targeted_on_fixture(shop, half_root, planned, tmp_path):  # noqa
         assert ch == n
 
 
+@pytest.mark.parametrize(("flip", "relevant", "ok"), [
+    ((100, 100), (95, 100), True),
+    ((99, 100), (95, 100), False),
+    ((100, 100), (94, 100), False),
+    ((0, 0), (19, 20), False),
+    ((1, 1), (0, 0), False),
+])
+def test_targeted_thresholds_control_exit_status(flip, relevant, ok, monkeypatch):
+    from argparse import Namespace
+
+    from duckgym.cli import _report_targeted
+
+    rep = TargetedReport(tasks=100, hidden_min={"train": 3, "eval": 6})
+    rep.changed.update(flip_top=list(flip), delete_relevant_count_sum=list(relevant))
+    monkeypatch.setattr("duckgym.tasks.report.verify_targeted", lambda *a, **kw: rep)
+    monkeypatch.setattr("duckgym.tasks.report.sample_tasks", lambda *a, **kw: [None] * 100)
+    assert rep.ok is ok
+    assert _report_targeted([], Namespace(targeted=100, seed=0, families=None)) == (0 if ok else 1)
+
+
+def test_empty_targeted_report_fails():
+    assert not TargetedReport().ok
+
+
+@pytest.mark.parametrize(("families", "inapplicable"), [
+    ("F1", ["flip_top"]), ("F3,F4", ["delete_relevant_count_sum"]),
+    ("F2", ["flip_top", "delete_relevant_count_sum"]),
+])
+def test_filtered_targeted_cli_only_requires_applicable_checks(
+        shop, planned, half_root, tmp_path, monkeypatch, capsys, families, inapplicable):  # noqa: F811
+    from duckgym.cli import main
+
+    # Exercise a population with neither threshold, like a family of averages.
+    tasks = [t for t in _tasks(planned) if t.family != "F2" or t.params["agg"] == "avg"]
+    monkeypatch.setenv("DUCKGYM_CACHE", str(tmp_path))
+    monkeypatch.setattr("duckgym.tasks.report.load_taskset", lambda version: tasks)
+    monkeypatch.setattr("duckgym.tasks.report.load_binding", lambda db: shop["binding"])
+    monkeypatch.setattr("duckgym.paths.db_file", lambda db: shop["base"])
+    monkeypatch.setattr("duckgym.paths.inst_file", lambda db, name: half_root / name / shop["base"].name)
+    args = ["tasks-report", "--version", "fixture", "--verify", "--targeted", "1", "--seed", "23"]
+    assert main([*args, "--families", families]) == 0
+    output = capsys.readouterr().out
+    assert all(f"{kind}: inapplicable" in output for kind in inapplicable)
+    assert output.count(": inapplicable") == len(inapplicable)
+    assert "3 targeted instance files" in output and "disagreements: 0" in output
+    # One task cannot exercise both relations, even if the filter requests both.
+    assert main([*args, "--families", "F1,F3"]) == 1
+    assert main(args) == 1
+    assert main([*args, "--families", "all"]) == 1
+    with pytest.raises(SystemExit, match="at least one family"):
+        main([*args, "--families", ","])
+
+
+@pytest.mark.parametrize(("kind", "passed", "total"), [
+    ("flip_top", 1, 2), ("delete_relevant_count_sum", 18, 20),
+])
+def test_filtered_threshold_cannot_hide_a_failure(kind, passed, total):
+    report = TargetedReport(tasks=10, required=frozenset([kind]))
+    assert not report.ok
+    report.changed[kind] = [passed, total]
+    assert not report.ok
+    report.changed[kind] = [total, total]
+    assert report.ok
+    report.disagreements.append({"kind": "oracle"})
+    assert not report.ok
+
+
 @pytest.mark.data
 def test_real_current_task_set_has_hidden_plans():
     from duckgym import paths
@@ -342,7 +515,9 @@ def test_real_current_task_set_has_hidden_plans():
     for t in tasks:
         plan = t.extra["hidden"]
         for ns in NAMESPACES:
-            assert len(plan["globals"][ns]) + len(plan["targeted"][ns]) >= MIN_HIDDEN, t.task_id
+            assert isinstance(plan["changes_gold"][ns], bool)
+            assert len(plan["globals"][ns]) + len(plan["targeted"][ns]) == {"train": 3, "eval": 6}[ns], t.task_id
+            assert not plan["skipped"][ns]
         assert not set(plan["globals"]["train"]) & set(plan["globals"]["eval"])
         names = {ns: {TargetedSpec.from_dict(d).name for d in plan["targeted"][ns]} for ns in NAMESPACES}
         assert not names["train"] & names["eval"]

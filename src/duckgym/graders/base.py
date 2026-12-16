@@ -34,7 +34,7 @@ class Grader(Protocol):
 
 
 class NullGrader:
-    """Pays 0.0 for every episode. Lets the environment run end to end before real graders exist."""
+    """Pays 0.0 for every episode. Used for demonstrations without a hidden plan."""
 
     name = "null"
     version = "1"
@@ -49,6 +49,8 @@ _REGISTRY: dict[str, dict[str, Callable[[], Grader]]] = {"null": {"1": NullGrade
 
 
 def register(name: str, version: str, factory: Callable[[], Grader]) -> None:
+    if version in _REGISTRY.get(name, {}):
+        raise ValueError(f"grader {name!r} version {version!r} is already registered")
     _REGISTRY.setdefault(name, {})[version] = factory
 
 
@@ -67,6 +69,7 @@ def latest_version(name: str) -> str:
 def get_grader(name: str, version: str | None = None) -> Grader:
     v = version or latest_version(name)
     try:
-        return _REGISTRY[name][v]()
+        factory = _REGISTRY[name][v]
     except KeyError:
         raise KeyError(f"grader {name!r} has no version {v!r}") from None
+    return factory()

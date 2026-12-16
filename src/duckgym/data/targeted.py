@@ -14,7 +14,8 @@ An instance is usable for a task only if gold (the reference SQL) is well-posed 
 no rank-boundary tie for the ranking families), is not degenerate (an empty result or a count of 0), and
 every equivalent rewrite equals it; a targeted draw must also delete at least one row (with few matching rows
 a hash cut can select none, which would leave the half file unchanged). A targeted slot whose instance is
-not usable is redrawn up to five times (another half seed and perturbation seed), then skipped.
+not usable or leaves the base answer unchanged is redrawn up to five times. Prefer a change in every
+slot, falling back to the first usable draw. If a slot is still missing the whole task is rejected.
 
 Two ways to evaluate a targeted instance give the same rows:
 - ``ShadowEvaluator`` (used by the generator, no file written): a sealed connection to the half file and a
@@ -46,7 +47,7 @@ NAMESPACES: tuple[str, ...] = ("train", "eval")
 NS_HALF_SEED = {"train": 1000, "eval": 2000}
 TARGETED_SLOTS = {"train": 1, "eval": 2}
 MAX_ATTEMPTS = 6  # the first draw plus up to five redraws
-MIN_HIDDEN = 3
+REQUIRED_HIDDEN = {"train": 3, "eval": 6}
 HALF_FRAC = 0.5
 FRAC_SCALE = 1_000_000
 KINDS = ("delete_relevant", "flip_top", "delete_irrelevant")
@@ -335,7 +336,7 @@ class HiddenPlanner:
     """Chooses the usable targeted instances of a task in both namespaces (generation time).
 
     ``global_names[ns]`` are the prebuilt instances of the namespace; the generator has already required
-    them to be usable (well-posed, not degenerate, rewrites agree), so each counts toward the minimum."""
+    them to be usable (well-posed, not degenerate, rewrites agree). Every targeted slot is required too."""
 
     db: str
     base: Path
@@ -357,29 +358,53 @@ class HiddenPlanner:
             e.close()
         self._evals.clear()
 
-    def plan(self, fam, b, params: dict, key: str) -> tuple[str | None, dict]:
-        """(reject reason or None, plan). The plan lists, per namespace, the global instance names and the
-        chosen targeted specs; slots with no usable draw are listed under ``skipped``."""
-        targets = fam.targets(b, params)
-        kinds = slot_kinds(targets)
+    def plan(self, fam, b, params: dict, key: str, base_gold: list[tuple] | None = None) -> tuple[str | None, dict]:
+        """Keep the original sampling population and record whether each grader can distinguish a base literal."""
+        from duckgym.graders.compare import equal_strict
+
+        ref = fam.reference_sql(b, params)
+        answer = fam.answer_spec(b, params)
+        if base_gold is None:
+            with sealed_connect(self.base) as con:
+                base_gold = run_rows(con, ref)
+            if base_gold is None:
+                raise ValueError(f"{key}: reference failed on base")
+        kinds = slot_kinds(fam.targets(b, params))
         plan: dict = {"globals": {ns: list(self.global_names[ns]) for ns in NAMESPACES},
-                      "targeted": {ns: [] for ns in NAMESPACES}, "skipped": {ns: [] for ns in NAMESPACES}}
+                      "targeted": {ns: [] for ns in NAMESPACES}, "skipped": {ns: [] for ns in NAMESPACES},
+                      "changes_gold": dict.fromkeys(NAMESPACES, False)}
         for ns in NAMESPACES:
             for slot in range(TARGETED_SLOTS[ns]):
                 kind = kinds[slot]
-                last = None
+                chosen = None
                 for attempt in range(MAX_ATTEMPTS):
                     spec = TargetedSpec(kind, ns, slot, attempt, key[:12])
                     ev = self.evaluator(spec.half_seed).evaluate(spec, fam, b, params)
-                    if ev.usable:
-                        plan["targeted"][ns].append(spec.to_dict())
+                    if not ev.usable:
+                        continue
+                    if not equal_strict(ev.gold, base_gold, answer):
+                        chosen = spec
+                        plan["changes_gold"][ns] = True
                         break
-                    last = ev.reason
+                    if chosen is None:
+                        chosen = spec
+                if chosen is None:
+                    plan["skipped"][ns].append({"kind": kind, "slot": slot, "reason": ev.reason})
                 else:
-                    plan["skipped"][ns].append({"kind": kind, "slot": slot, "reason": last})
-            n = len(plan["globals"][ns]) + len(plan["targeted"][ns])
-            if n < MIN_HIDDEN:
+                    plan["targeted"][ns].append(chosen.to_dict())
+            if plan["skipped"][ns] or hidden_count(plan, ns) != REQUIRED_HIDDEN[ns]:
                 return f"too_few_hidden_{ns}", plan
+            # A sibling or subsample can still distinguish an invariant targeted answer.
+            if not plan["changes_gold"][ns]:
+                for name in self.global_names[ns]:
+                    path = self.half_root / name / self.base.name if self.half_root else paths.inst_file(self.db, name)
+                    with sealed_connect(path) as con:
+                        gold = run_rows(con, ref)
+                    if gold is None:
+                        raise ValueError(f"{key}: reference failed on {name}")
+                    if not equal_strict(gold, base_gold, answer):
+                        plan["changes_gold"][ns] = True
+                        break
         return None, plan
 
 

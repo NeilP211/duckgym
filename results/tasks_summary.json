@@ -1,6 +1,6 @@
 {
   "by_db": {
-    "fdc": 1287,
+    "fdc": 1286,
     "fec": 1735,
     "ghcn": 1818,
     "tlc": 1740,
@@ -29,7 +29,7 @@
       "db": "fdc",
       "family": "F4",
       "param_sets": 150,
-      "tasks": 330
+      "tasks": 329
     },
     {
       "db": "fec",
@@ -199,14 +199,14 @@
       "db": "fdc",
       "family": "F3",
       "split": "rl_train",
-      "tasks": 206,
+      "tasks": 204,
       "tier": 2
     },
     {
       "db": "fdc",
       "family": "F3",
       "split": "sft",
-      "tasks": 54,
+      "tasks": 56,
       "tier": 2
     },
     {
@@ -220,7 +220,7 @@
       "db": "fdc",
       "family": "F4",
       "split": "rl_train",
-      "tasks": 192,
+      "tasks": 194,
       "tier": 2
     },
     {
@@ -234,7 +234,7 @@
       "db": "fdc",
       "family": "F4",
       "split": "val",
-      "tasks": 90,
+      "tasks": 87,
       "tier": 2
     },
     {
@@ -494,18 +494,18 @@
     "F1": 1865,
     "F2": 1867,
     "F3": 1709,
-    "F4": 1589,
+    "F4": 1588,
     "F5": 1800
   },
   "by_split": {
     "rl_train": 2498,
-    "sft": 578,
+    "sft": 580,
     "test": 4068,
-    "val": 1686
+    "val": 1683
   },
   "by_tier": {
     "1": 3732,
-    "2": 5098
+    "2": 5097
   },
   "pairs": [
     {
@@ -531,7 +531,7 @@
       "unavailable": null
     },
     {
-      "candidates_tried": 199,
+      "candidates_tried": 202,
       "db": "fdc",
       "exhausted": false,
       "family": "F3",
@@ -541,25 +541,27 @@
         "rank_tie_instance": 12,
         "too_few_groups_base": 19,
         "too_few_groups_instance": 5,
+        "too_few_hidden_eval": 3,
         "too_few_hidden_train": 6
       },
       "tasks": 320,
       "unavailable": null
     },
     {
-      "candidates_tried": 261,
+      "candidates_tried": 263,
       "db": "fdc",
       "exhausted": false,
       "family": "F4",
       "param_sets": 150,
       "rejects": {
         "rank_tie_base": 36,
-        "rank_tie_instance": 33,
+        "rank_tie_instance": 34,
         "too_few_groups_base": 33,
         "too_few_groups_instance": 7,
+        "too_few_hidden_eval": 1,
         "too_few_hidden_train": 2
       },
-      "tasks": 330,
+      "tasks": 329,
       "unavailable": null
     },
     {
@@ -648,13 +650,14 @@
       "unavailable": null
     },
     {
-      "candidates_tried": 159,
+      "candidates_tried": 160,
       "db": "ghcn",
       "exhausted": false,
       "family": "F1",
       "param_sets": 150,
       "rejects": {
-        "degenerate_instance": 9
+        "degenerate_instance": 9,
+        "too_few_hidden_eval": 1
       },
       "tasks": 450,
       "unavailable": null
@@ -707,7 +710,7 @@
       "unavailable": null
     },
     {
-      "candidates_tried": 212,
+      "candidates_tried": 213,
       "db": "ghcn",
       "exhausted": false,
       "family": "F5",
@@ -716,7 +719,8 @@
         "degenerate_instance": 3,
         "gold_not_well_posed_base": 5,
         "gold_not_well_posed_instance": 2,
-        "near_zero": 52
+        "near_zero": 52,
+        "too_few_hidden_eval": 1
       },
       "tasks": 450,
       "unavailable": null
@@ -843,15 +847,16 @@
       "unavailable": null
     },
     {
-      "candidates_tried": 193,
+      "candidates_tried": 195,
       "db": "wdi",
       "exhausted": false,
       "family": "F5",
       "param_sets": 150,
       "rejects": {
-        "float_magnitude": 24,
+        "float_magnitude": 25,
         "gold_not_well_posed_instance": 1,
         "near_zero": 16,
+        "too_few_hidden_eval": 1,
         "too_few_hidden_train": 2
       },
       "tasks": 450,
@@ -863,6 +868,6 @@
     "fdc/F5": "family not applicable: no date column with windows on a fact table in the binding"
   },
   "skipped_dbs": {},
-  "tasks": 8830,
-  "version": "v1-d7c1469ad7"
+  "tasks": 8829,
+  "version": "v1-724d3f9750"
 }

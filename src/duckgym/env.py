@@ -26,6 +26,7 @@ import duckdb
 from duckgym import paths
 from duckgym.codecs import PARSE_FAILURE_TEXT, PROMPT_VERSION, Action, ParseFailure, format_compact
 from duckgym.graders.base import GradeResult, get_grader, grader_names
+from duckgym.graders.canary import canary_flags
 from duckgym.render import cut_total, render_error, render_result, render_table
 from duckgym.sandbox import DEFAULT_LIMITS, Limits, Profile, Sandbox, statement_types, tables_referenced
 
@@ -220,6 +221,7 @@ class DuckEnv:
                 turn.raw = format_compact(action)
             turn.action = {"tool": action.tool, "arg": action.arg}
             self._dispatch(action, turn)
+            turn.flags.extend(canary_flags(st.db, turn))
         st.turns.append(turn)
         for fl in turn.flags:
             if fl not in st.flags:
@@ -270,6 +272,11 @@ class DuckEnv:
         st.end_reason = reason
         st.done = True
         names = grader_names() if self.score_all else [self.grader]
+        if isinstance(self.task, SimpleTask):
+            # Hand-written demo questions have no answer spec or snapshot plan.
+            names = [n for n in names if n not in ("G3_hard", "STRICT") or n == self.grader]
+        elif self.grader != "null" and "null" in names:
+            names.remove("null")
         grades: dict[str, GradeResult] = {}
         try:
             for name in names:  # before the connection closes: naive graders need its final state
@@ -285,7 +292,7 @@ class DuckEnv:
             turn.observation = self._list_tables() if not action.arg else render_error(
                 "list_tables takes no argument", self.limits)
         elif action.tool == "describe_table":
-            turn.observation = self._describe(action.arg)
+            turn.observation = self._describe(action.arg, turn)
         elif action.tool == "run_sql":
             assert self.sandbox is not None
             res = self.sandbox.execute(action.arg)
@@ -296,13 +303,13 @@ class DuckEnv:
             turn.observation = render_result(res, self.limits)
         elif action.tool == "submit":
             st = self._state
-            assert st is not None
+            assert st is not None and self.sandbox is not None
             st.submission = action.arg
             try:
                 turn.stmt_types = statement_types(action.arg)
             except duckdb.Error:
                 turn.stmt_types = []
-            turn.tables_referenced, fallback = tables_referenced(action.arg)
+            turn.tables_referenced, fallback = tables_referenced(action.arg, self.sandbox.con)
             if fallback:
                 turn.flags = ["parse_fallback"]
             turn.observation = SUBMITTED_TEXT
@@ -334,13 +341,14 @@ class DuckEnv:
         lim = Limits(**{**asdict(self.limits), "display_rows": max(self.limits.display_rows, 50)})
         return render_table(["table", "rows"], out, lim)
 
-    def _describe(self, name: str) -> str:
+    def _describe(self, name: str, turn: Turn) -> str:
         want = name.strip().strip("`'\"").split(".")[-1].strip('"').lower()
         try:
             match = next(((d, s, t) for d, s, t in self._tables() if t.lower() == want), None)
             if match is None:
                 return render_error(f"no table named {name.strip()!r}; call list_tables", self.limits)
             d, s, t = match
+            turn.tables_referenced = [t.lower()]
             cols = self._meta(
                 "SELECT column_name, data_type FROM duckdb_columns() "
                 "WHERE database_name = ? AND schema_name = ? AND table_name = ? ORDER BY column_index",

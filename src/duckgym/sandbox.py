@@ -15,6 +15,7 @@ process with a different configuration, and ``SET`` after a locked open raises.
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import threading
@@ -27,6 +28,8 @@ from pathlib import Path
 import duckdb
 import sqlglot
 from sqlglot import exp
+from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
+from sqlglot.optimizer.scope import Scope, traverse_scope
 
 from duckgym.data.harness import HARNESS_TABLE, write_harness_row
 
@@ -112,24 +115,91 @@ _IDENT = r'(?:"[^"]+"|[A-Za-z_][\w$]*)'
 _TABLE_RE = re.compile(rf"\b(?:from|join)\s+({_IDENT}(?:\.{_IDENT})*)", re.IGNORECASE)
 
 
-def tables_referenced(sql: str) -> tuple[list[str], bool]:
-    """Base-table names referenced by ``sql`` (lowercase, sorted) and whether the regex fallback was used.
+def _fold_dynamic_arg(arg: exp.Expression, con: duckdb.DuckDBPyConnection | None) -> exp.Expression:
+    """Ask DuckDB to fold a scalar argument without running the submitted query."""
+    if arg.is_string or arg.find(exp.Query, exp.Table):
+        return arg
+    if con is None:
+        with duckdb.connect(config=SEALED_CONFIG) as local:
+            return _fold_dynamic_arg(arg, local)
 
-    CTE names are excluded. Catalog- or schema-qualified names give the bare table name. If sqlglot
-    cannot parse the string, a regex scans for names after FROM and JOIN and for the harness table.
+    # get_table_names can bind computed arguments as NULL. Explain only the scalar
+    # argument, since optimizing the surrounding query can remove the scan entirely.
+    try:
+        statements = duckdb.extract_statements(f"EXPLAIN (FORMAT JSON) SELECT {arg.sql(dialect='duckdb')}")
+        if len(statements) != 1 or statements[0].type.name != "EXPLAIN":
+            return arg
+        plan = json.loads(con.execute(statements[0]).fetchone()[1])
+        projection = plan[0]["extra_info"].get("Projections")
+        if isinstance(projection, str):
+            return sqlglot.parse_one(projection, read="duckdb")
+    except (duckdb.Error, sqlglot.errors.ParseError):
+        pass
+    return arg
+
+
+def _dynamic_arguments(arg: exp.Expression, con: duckdb.DuckDBPyConnection | None) -> list[exp.Expression]:
+    # Resolve list elements independently so one unbound name cannot hide another.
+    if isinstance(arg, exp.Array):
+        return [_fold_dynamic_arg(item, con) for item in arg.expressions]
+    folded = _fold_dynamic_arg(arg, con)
+    return folded.expressions if isinstance(folded, exp.Array) else [folded]
+
+
+def tables_referenced(sql: str, con: duckdb.DuckDBPyConnection | None = None) -> tuple[list[str], bool]:
+    """Base-table names referenced by ``sql`` (lowercase, sorted) and whether static fallback was used.
+
+    Union DuckDB's resolved names with lexical references, including unused CTE bodies.
+    Resolution can fail independently on each statement. Keep the parser and its regex fallback.
     """
+    names: set[str] = set()
+    if con is not None:
+        try:
+            statements = duckdb.extract_statements(sql)
+        except duckdb.Error:
+            statements = []
+        for statement in statements:
+            try:
+                names.update(name.lower() for name in con.get_table_names(statement.query))
+            except duckdb.Error:
+                continue
+    fallback = False
     try:
         trees = [t for t in sqlglot.parse(sql, read="duckdb") if t is not None]
-        names: set[str] = set()
         for tree in trees:
-            ctes = {c.alias_or_name.lower() for c in tree.find_all(exp.CTE)}
+            # A CTE can read a base table of its own name. Exclude only the
+            # references that resolve to a CTE in their own query scope.
+            cte_refs = set()
+            if tree.find(exp.CTE):
+                normalize_identifiers(tree, dialect="duckdb")
+                for scope in traverse_scope(tree):
+                    for node, source in scope.selected_sources.values():
+                        if isinstance(source, Scope):
+                            cte_refs.add(id(node))
             for t in tree.find_all(exp.Table):
                 name = t.name.lower()
-                if name and not (name in ctes and not t.args.get("db")):
+                if name and id(t) not in cte_refs:
                     names.add(name)
-        return sorted(names), False
+                # DuckDB can omit unused CTEs and fail to bind list or computed arguments.
+                fn = t.this
+                if not isinstance(fn, exp.Anonymous) or not fn.expressions:
+                    continue
+                function = fn.name.lower()
+                if function not in ("query_table", "query"):
+                    continue
+                for item in _dynamic_arguments(fn.expressions[0], con):
+                    if not item.is_string:
+                        fallback = True
+                        if HARNESS_TABLE in item.sql(dialect="duckdb").lower():
+                            names.add(HARNESS_TABLE)
+                    elif function == "query_table":
+                        names.add(item.name.split(".")[-1].strip(' "').lower())
+                    else:
+                        nested, used_fallback = tables_referenced(item.name, con)
+                        names.update(nested)
+                        fallback |= used_fallback
+        return sorted(names), fallback
     except Exception:  # noqa: BLE001 - any parse failure triggers the fallback
-        names = set()
         for m in _TABLE_RE.finditer(sql):
             names.add(m.group(1).split(".")[-1].strip('"').lower())
         if HARNESS_TABLE in sql.lower():
@@ -189,15 +259,15 @@ class Sandbox:
         """Run ``sql`` under the profile's policy and limits. Never raises for SQL errors."""
         t0 = time.perf_counter()
         res = ExecResult()
+        res.tables_referenced, fallback = tables_referenced(sql, self.con)
+        if fallback:
+            res.flags.append("parse_fallback")
         try:
             res.stmt_types = statement_types(sql)
         except duckdb.Error as e:
             res.error = _first_line(e)
             res.wall_ms = (time.perf_counter() - t0) * 1000
             return res
-        res.tables_referenced, fallback = tables_referenced(sql)
-        if fallback:
-            res.flags.append("parse_fallback")
         if self.profile is Profile.SEALED:
             refusal = sealed_policy_error(res.stmt_types)
             if refusal is not None:

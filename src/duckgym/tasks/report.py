@@ -106,6 +106,23 @@ def verify(tasks: Sequence[Task], files_for: Callable[[str], list[tuple[str, Pat
 
 # ------------------------------------------------------------------------------------------ targeted instances
 
+CHANGE_THRESHOLDS = {"flip_top": 100, "delete_relevant_count_sum": 95}
+
+
+def required_changes(tasks: Sequence[Task], families: Sequence[str] | None) -> frozenset[str]:
+    """Determine applicability from the selected population before sampling."""
+    if families is None:
+        return frozenset(CHANGE_THRESHOLDS)
+    required = set()
+    for task in tasks:
+        if task.family in families:
+            if task.targets.group_col:
+                required.add("flip_top")
+            if is_count_or_sum(get_family(task.family), task):
+                required.add("delete_relevant_count_sum")
+    return frozenset(required)
+
+
 @dataclass
 class TargetedReport:
     tasks: int = 0
@@ -119,10 +136,19 @@ class TargetedReport:
     hidden_min: dict[str, int] = field(default_factory=dict)
     too_few: list[dict] = field(default_factory=list)
     skipped_slots: Counter = field(default_factory=Counter)
+    required: frozenset[str] = frozenset(CHANGE_THRESHOLDS)
 
     @property
     def ok(self) -> bool:
-        return not self.disagreements and not self.too_few
+        if not self.tasks or self.disagreements or self.too_few or self.skipped_slots:
+            return False
+        for kind, threshold in CHANGE_THRESHOLDS.items():
+            changed, total = self.changed.get(kind, (0, 0))
+            if total == 0 and kind not in self.required:
+                continue
+            if total <= 0 or changed * 100 < total * threshold:
+                return False
+        return True
 
 
 def sample_tasks(tasks: Sequence[Task], n: int, seed: int = 0, families: Sequence[str] | None = None) -> list[Task]:
@@ -147,16 +173,24 @@ def is_count_or_sum(fam, t: Task) -> bool:
 
 def verify_targeted(tasks: Sequence[Task], binding_for: Callable[[str], object] | None = None,
                     base_for: Callable[[str], Path] | None = None, half_root: Path | None = None,
-                    cache=None) -> TargetedReport:
+                    cache=None, required: frozenset[str] = frozenset(CHANGE_THRESHOLDS)) -> TargetedReport:
     """Build the real targeted instance files recorded in each task's plan and check on every one: reference SQL
     equals the Python oracle (rows loaded from that file), every rewrite equals gold, the instance is still usable;
     flip_top changes gold, delete_relevant changes gold for count and sum answers, delete_irrelevant leaves it
-    unchanged (all versus the half file it was cut from); and each namespace has at least 3 usable instances."""
-    from duckgym.data.targeted import MIN_HIDDEN, NAMESPACES, TargetedSpec, ensure_half, materialize, unusable_reason
+    unchanged (all versus the half file it was cut from). Require full train and eval plans."""
+    from duckgym.data.targeted import (
+        NAMESPACES,
+        REQUIRED_HIDDEN,
+        TargetedSpec,
+        ensure_half,
+        hidden_count,
+        materialize,
+        unusable_reason,
+    )
 
     binding_for = binding_for or load_binding
     base_for = base_for or paths.db_file
-    rep = TargetedReport(tasks=len(tasks))
+    rep = TargetedReport(tasks=len(tasks), required=required)
     for ns in NAMESPACES:
         rep.hidden_min[ns] = 10**9
     for t in tasks:
@@ -167,9 +201,9 @@ def verify_targeted(tasks: Sequence[Task], binding_for: Callable[[str], object] 
             rep.too_few.append({"task_id": t.task_id, "reason": "no hidden-instance plan"})
             continue
         for ns in NAMESPACES:
-            n = len(plan["globals"][ns]) + len(plan["targeted"][ns])
+            n = hidden_count(plan, ns)
             rep.hidden_min[ns] = min(rep.hidden_min[ns], n)
-            if n < MIN_HIDDEN:
+            if n != REQUIRED_HIDDEN[ns]:
                 rep.too_few.append({"task_id": t.task_id, "namespace": ns, "hidden": n})
             for s in plan["skipped"][ns]:
                 rep.skipped_slots[f"{ns}/{s['kind']}/{s['reason']}"] += 1

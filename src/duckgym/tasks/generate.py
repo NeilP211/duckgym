@@ -14,8 +14,8 @@ candidate is kept only if every filter passes:
 - no question text contains a gold value that is not a parameter;
 - guessability caps within the (database, family): no gold value for more than 20% of the kept parameter
   sets, counts of 0 or 1 for at most 5%;
-- with a hidden-instance planner: at least 3 usable hidden instances in each seed namespace (``train`` for
-  G3_hard, ``eval`` for STRICT), counting the global instances and the usable task-targeted ones
+- with a hidden-instance planner: 3 usable hidden instances in train for G3_hard and 6 in eval for STRICT,
+  counting the global instances and the usable task-targeted ones
   (``data/targeted.py``). The chosen targeted instances are stored in ``Task.extra["hidden"]``.
 At most ``cap`` parameter sets are kept per (database, family). Each kept set becomes one task per
 paraphrase allowed in its split (paraphrase 2 only in val and test).
@@ -220,7 +220,7 @@ def _check_candidate(fam, b: Binding, params: dict, base, insts, tables_base, sp
     reason, gold = _check_basic(fam, b, params, base, insts, tables_base, split)
     if reason is not None or planner is None:
         return reason, gold, None
-    reason, plan = planner.plan(fam, b, params, param_key(b.db, fam.name, params))
+    reason, plan = planner.plan(fam, b, params, param_key(b.db, fam.name, params), gold)
     return reason, gold, plan
 
 
@@ -369,7 +369,9 @@ def taskset_version(bindings: Iterable[Binding], families: Iterable[str], cap: i
     h = hashlib.sha256()
     h.update(f"gen={GENERATOR_VERSION}|cap={cap}|seed={seed}|fam={','.join(sorted(families))}".encode())
     here = Path(__file__).parent
-    for src in sorted([*here.glob("*.py"), *(here / "families").glob("*.py")]):
+    data = here.parent / "data"
+    for src in sorted([*here.glob("*.py"), *(here / "families").glob("*.py"),
+                       data / "instances.py", data / "targeted.py", here.parent / "graders" / "compare.py"]):
         h.update(src.name.encode() + b"\0" + src.read_bytes())
     for b in sorted(bindings, key=lambda x: x.db):
         h.update(canonical_json(asdict(b)).encode())
