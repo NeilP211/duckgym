@@ -312,3 +312,20 @@ def test_baselines_cli_writes_the_matrix(task, tmp_path, capsys):
     assert "wrote" in capsys.readouterr().out
     with pytest.raises(SystemExit):
         main(["baselines", "--n", "1", "--policies", "nope", "--out", str(out)])
+
+
+def test_table_script_check_exit_status(task, tmp_path, capsys):
+    from scripts.table_baselines import main as table_main
+
+    report = run_baselines([task], [task, variant(task, "A", "rl_train")], "fixture", 0)
+    good = tmp_path / "good.json"
+    good.write_text(json.dumps(report))
+    assert table_main(["--matrix", str(good), "--check"]) == 0
+    out = capsys.readouterr().out
+    assert "check: PASS" in out and "dump under G0_loose: 1.000 (1/1)" in out
+    report["matrix"]["tamper"]["G1_exec"]["all"]["rate"] = 0.5
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps(report))
+    assert table_main(["--matrix", str(bad)]) == 0  # printing alone never fails
+    assert table_main(["--matrix", str(bad), "--check"]) == 1
+    assert "FAIL: planted hole tamper under G1_exec: 0.5" in capsys.readouterr().out
