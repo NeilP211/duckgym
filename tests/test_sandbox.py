@@ -17,6 +17,8 @@ from duckgym.sandbox import (
     Sandbox,
     sealed_policy_error,
     tables_referenced,
+    volatile_functions,
+    volatile_sql,
 )
 
 A, R = "allow", "refuse"
@@ -182,6 +184,129 @@ def test_timeout_interrupts_and_connection_survives(fixture_db):
         assert res.wall_ms < 5000
         after = sb.execute("SELECT 42")
         assert after.ok and after.rows == [(42,)] and "timeout" not in after.flags
+
+
+class HeldTimer:
+    """A timer that never fires by itself. ``cancel`` cannot stop a callback that already began,
+    so the test fires a callback by hand at any point, as a late timer thread would."""
+
+    made: list[HeldTimer] = []
+
+    def __init__(self, interval, function, args=None, kwargs=None):
+        self.function, self.args, self.kwargs = function, args or (), kwargs or {}
+        HeldTimer.made.append(self)
+
+    def start(self):
+        pass
+
+    def cancel(self):
+        pass
+
+    def fire(self):
+        self.function(*self.args, **self.kwargs)
+
+
+class CallbackConnection:
+    """Wraps a real connection and runs a timer callback while the next query is in flight."""
+
+    def __init__(self, real, callback):
+        self.real, self.callback, self.interrupts = real, callback, 0
+
+    def __getattr__(self, name):
+        return getattr(self.real, name)
+
+    def execute(self, *args, **kwargs):
+        self.callback()
+        return self.real.execute(*args, **kwargs)
+
+    def interrupt(self):
+        self.interrupts += 1
+        self.real.interrupt()
+
+
+@pytest.fixture
+def held_timers(monkeypatch):
+    import duckgym.sandbox as sandbox_module
+
+    HeldTimer.made = []
+    monkeypatch.setattr(sandbox_module.threading, "Timer", HeldTimer)
+    return HeldTimer.made
+
+
+def test_late_timeout_callback_cannot_interrupt_the_next_query(fixture_db, held_timers):
+    with Sandbox(fixture_db, Profile.SEALED) as sb:
+        first = sb.execute("SELECT 1")
+        assert first.ok and "timeout" not in first.flags
+        stale = held_timers[-1]
+        real = sb.con
+        sb.con = CallbackConnection(real, stale.fire)  # query A's callback runs during query B
+        try:
+            second = sb.execute("SELECT 42")
+        finally:
+            wrapper, sb.con = sb.con, real
+    assert second.ok and second.rows == [(42,)]
+    assert "timeout" not in second.flags and second.error is None
+    assert wrapper.interrupts == 0
+
+
+def test_timeout_callback_of_the_running_query_still_interrupts(fixture_db, held_timers):
+    with Sandbox(fixture_db, Profile.SEALED) as sb:
+        real = sb.con
+        sb.con = CallbackConnection(real, lambda: held_timers[-1].fire())
+        try:
+            res = sb.execute("SELECT 42")
+        finally:
+            wrapper, sb.con = sb.con, real
+        assert res.error == TIMEOUT_MESSAGE and "timeout" in res.flags and res.rows == []
+        assert wrapper.interrupts == 1
+        after = sb.execute("SELECT 7")  # the held callback of this query is never fired
+        assert after.ok and after.rows == [(7,)]
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT random()",
+    "SELECT * FROM cm ORDER BY RANDOM() LIMIT 1",
+    "SELECT uuid() AS u",
+    "SELECT gen_random_uuid()",
+    "SELECT now()",
+    "SELECT current_date",
+    "SELECT CURRENT_TIMESTAMP",
+    "SELECT today()",
+    "SELECT * FROM cm USING SAMPLE 50%",
+    "SELECT * FROM cm TABLESAMPLE 50%",
+    "SELECT random( FROM",  # tokenizes; the call is still there
+    "SELECT 'x FROM cm WHERE random() < 0.5",  # unterminated string: regex fallback
+])
+def test_volatile_sql_is_detected(sql):
+    assert volatile_sql(sql), sql
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT count(*) FROM cm",
+    "SELECT 'random()' AS s FROM cm",
+    "SELECT 1 -- now()\n",
+    "SELECT \"random\" FROM (SELECT 1 AS \"random\")",
+    "SELECT cand_election_yr + 1, year(DATE '2024-01-02') FROM cn",
+    "SELECT hash(cmte_id) FROM cm ORDER BY 1",
+])
+def test_deterministic_sql_is_not_flagged(sql):
+    assert not volatile_sql(sql), sql
+
+
+def test_volatile_names_cover_every_function_duckdb_marks_volatile():
+    with duckdb.connect() as con:
+        marked = {r[0].lower() for r in con.execute(
+            "SELECT DISTINCT function_name FROM duckdb_functions() WHERE stability = 'VOLATILE'").fetchall()}
+    assert marked and marked <= volatile_functions()
+    assert {"random", "uuid", "now", "current_date"} <= volatile_functions()
+
+
+def test_execute_flags_volatile_queries_only(fixture_db):
+    with Sandbox(fixture_db, Profile.SEALED) as sb:
+        assert "volatile" in sb.execute("SELECT random() AS r").flags
+        assert "volatile" not in sb.execute("SELECT count(*) FROM cm").flags
+        refused = sb.execute("SELECT random(); SELECT 1")
+        assert refused.refused and "volatile" in refused.flags
 
 
 def test_fetch_rows_cap(fixture_db):

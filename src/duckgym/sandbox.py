@@ -15,6 +15,7 @@ process with a different configuration, and ``SET`` after a locked open raises.
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 import shutil
@@ -30,6 +31,7 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
 from sqlglot.optimizer.scope import Scope, traverse_scope
+from sqlglot.tokens import TokenType
 
 from duckgym.data.harness import HARNESS_TABLE, write_harness_row
 
@@ -76,7 +78,7 @@ class ExecResult:
     wall_ms: float = 0.0
     truncated: bool = False  # more than fetch_rows rows existed
     refused: bool = False  # rejected by the statement policy, never executed
-    flags: list[str] = field(default_factory=list)  # "timeout", "parse_fallback"
+    flags: list[str] = field(default_factory=list)  # "timeout", "parse_fallback", "volatile"
 
     @property
     def ok(self) -> bool:
@@ -109,6 +111,53 @@ def sealed_policy_error(stmt_types: list[str]) -> str | None:
     if stmt_types[0] not in ALLOWED_SEALED_TYPES:
         return f"statement type {stmt_types[0]} is not allowed: only a single SELECT query may run"
     return None
+
+
+# Clock functions. DuckDB marks them CONSISTENT_WITHIN_QUERY, which holds inside one query only.
+CLOCK_FUNCTIONS = frozenset({
+    "current_date", "current_localtime", "current_localtimestamp", "current_time", "current_timestamp",
+    "get_current_time", "get_current_timestamp", "localtime", "localtimestamp", "now", "today",
+    "transaction_timestamp",
+})
+# SQL keywords that read the clock without parentheses.
+CLOCK_KEYWORDS = frozenset({"current_date", "current_time", "current_timestamp", "localtime", "localtimestamp"})
+SAMPLE_KEYWORDS = frozenset({"sample", "tablesample"})
+
+
+@functools.cache
+def volatile_functions() -> frozenset[str]:
+    """Every function the installed DuckDB marks VOLATILE (random, uuid, nextval, ...) plus the clock."""
+    with duckdb.connect(config=SEALED_CONFIG) as con:
+        rows = con.execute(
+            "SELECT DISTINCT lower(function_name) FROM duckdb_functions() WHERE stability = 'VOLATILE'").fetchall()
+    return frozenset(r[0] for r in rows) | CLOCK_FUNCTIONS
+
+
+def volatile_sql(sql: str) -> bool:
+    """Whether ``sql`` calls a volatile or clock function or samples rows (static check).
+
+    Two runs of such a query on the same file can differ, so the observation is outside the
+    determinism guarantee. String literals, quoted identifiers and comments are ignored. If the
+    text does not tokenize, a regex over the raw text decides (it can only over-report).
+    """
+    names = volatile_functions()
+    try:
+        tokens = sqlglot.tokenize(sql, read="duckdb")
+    except Exception:  # noqa: BLE001 - any tokenizer failure falls back to the regex
+        low = sql.lower()
+        called = any(re.search(rf"\b{re.escape(n)}\s*\(", low) for n in names)
+        return called or bool(re.search(r"\b(?:current_(?:date|time|timestamp)|localtime(?:stamp)?|"
+                                        r"tablesample|sample)\b", low))
+    skip = (TokenType.STRING, TokenType.IDENTIFIER)
+    for i, tok in enumerate(tokens):
+        if tok.token_type in skip:
+            continue
+        text = tok.text.lower()
+        if text in CLOCK_KEYWORDS or text in SAMPLE_KEYWORDS:
+            return True
+        if text in names and i + 1 < len(tokens) and tokens[i + 1].token_type is TokenType.L_PAREN:
+            return True
+    return False
 
 
 _IDENT = r'(?:"[^"]+"|[A-Za-z_][\w$]*)'
@@ -228,7 +277,8 @@ class Sandbox:
         self.config = connection_config(limits)
         self.episode_dir: Path | None = None
         self._lock = threading.Lock()
-        self._running = False
+        self._generation = 0  # one id per execution, so a late timer cannot hit a later query
+        self._active: int | None = None
         self._timed_out = False
         self._closed = False
         if profile is Profile.SEALED:
@@ -249,9 +299,11 @@ class Sandbox:
 
     # -- execution ---------------------------------------------------------------------------------
 
-    def _interrupt(self) -> None:
+    def _interrupt(self, generation: int) -> None:
+        # Timer.cancel() cannot stop a callback that has already started, so the callback may run
+        # after its query finished. It acts only while the execution that created it is active.
         with self._lock:
-            if self._running:
+            if self._active == generation:
                 self._timed_out = True
                 self.con.interrupt()
 
@@ -262,6 +314,8 @@ class Sandbox:
         res.tables_referenced, fallback = tables_referenced(sql, self.con)
         if fallback:
             res.flags.append("parse_fallback")
+        if volatile_sql(sql):
+            res.flags.append("volatile")
         try:
             res.stmt_types = statement_types(sql)
         except duckdb.Error as e:
@@ -280,10 +334,11 @@ class Sandbox:
             res.wall_ms = (time.perf_counter() - t0) * 1000
             return res
 
-        self._timed_out = False
-        timer = threading.Timer(self.limits.sql_timeout_s, self._interrupt)
         with self._lock:
-            self._running = True
+            self._generation += 1
+            generation = self._active = self._generation
+            self._timed_out = False
+        timer = threading.Timer(self.limits.sql_timeout_s, self._interrupt, args=(generation,))
         timer.start()
         try:
             cur = self.con.execute(sql)
@@ -293,13 +348,14 @@ class Sandbox:
                 res.truncated = len(rows) > self.limits.fetch_rows
                 res.rows = [tuple(r) for r in rows[: self.limits.fetch_rows]]
         except duckdb.Error as e:
-            res.error = TIMEOUT_MESSAGE if self._timed_out else _first_line(e)
+            res.error = _first_line(e)
             res.rows, res.columns = [], []
         finally:
             with self._lock:
-                self._running = False
+                self._active = None
+                timed_out = self._timed_out
             timer.cancel()
-        if self._timed_out:
+        if timed_out:
             res.flags.append("timeout")
             res.error = TIMEOUT_MESSAGE
             res.rows, res.columns = [], []
