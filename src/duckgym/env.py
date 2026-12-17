@@ -7,8 +7,19 @@ caller reports a context overflow with ``abort``. Reward is 0.0 until the end; a
 graded exactly once (under every registered grader when ``score_all``) before the connection closes, and
 the grades are returned in ``info["grades"]`` of the final step.
 
-Observation text is a pure function of the connection's data and the action, so a transcript of single
-SELECT statements over base tables gives byte-identical observations in both profiles.
+Observation text is a pure function of the connection's data, the action and the limits, so a
+transcript of single SELECT statements over base tables gives byte-identical observations in both
+profiles (I2), and the same task and actions give the same observations in any process (I3). I3 covers
+SQL without the turn flag ``volatile``: a query that calls a volatile or clock function (``random()``,
+``uuid()``, ``now()``, ``current_date``) or samples rows can return something else on every run. The
+episode seed is recorded but does not seed SQL. Grades depend only on the submission and fresh
+connections. The graders rerun the submission and fail a changed result as ``nondeterministic``, which
+detects volatility but cannot prove its absence.
+
+Limits. Every step observation (results, errors, listings, descriptions, parse failures and the submit
+acknowledgement) is at most ``obs_chars`` characters and shows at most ``display_rows`` rows. The reset
+observation is exempt: the question and the schema hint are the task statement, and cutting them would
+hide tables.
 """
 
 from __future__ import annotations
@@ -27,8 +38,16 @@ from duckgym import paths
 from duckgym.codecs import PARSE_FAILURE_TEXT, PROMPT_VERSION, Action, ParseFailure, format_compact
 from duckgym.graders.base import GradeResult, get_grader, grader_names
 from duckgym.graders.canary import canary_flags
-from duckgym.render import cut_total, render_error, render_result, render_table
-from duckgym.sandbox import DEFAULT_LIMITS, Limits, Profile, Sandbox, statement_types, tables_referenced
+from duckgym.render import cut_cell, cut_total, render_error, render_result, render_table
+from duckgym.sandbox import (
+    DEFAULT_LIMITS,
+    Limits,
+    Profile,
+    Sandbox,
+    statement_types,
+    tables_referenced,
+    volatile_sql,
+)
 
 __all__ = ["Action", "ParseFailure", "PARSE_FAILURE_TEXT", "Observation", "StepResult", "EpisodeState", "Turn",
            "DuckEnv", "SimpleTask", "DictTaskStore", "write_transcripts", "read_transcripts"]
@@ -158,6 +177,28 @@ def _q(ident: str) -> str:
     return '"' + ident.replace('"', '""') + '"'
 
 
+def _name_parts(name: str) -> list[str] | None:
+    """``[table]``, ``[qualifier, table]`` or ``[catalog, schema, table]``, lowercased, or None."""
+    parts = [p.strip().strip('"').strip().lower() for p in name.strip().strip("`'\"").split(".")]
+    return parts if 1 <= len(parts) <= 3 and all(parts) else None
+
+
+def _matches(table: tuple[str, str, str], parts: list[str]) -> bool:
+    """Whether a (catalog, schema, table) row is what DuckDB would resolve the name parts to.
+
+    One qualifier names a schema of the current catalog or a catalog with schema ``main``. The
+    candidate rows are the current catalog and temporary objects, so any other catalog matches nothing.
+    """
+    d, s, t = (x.lower() for x in table)
+    if parts[-1] != t:
+        return False
+    if len(parts) == 1:
+        return True
+    if len(parts) == 2:
+        return parts[0] == s or (parts[0] == d and s == "main")
+    return parts[0] == d and parts[1] == s
+
+
 class DuckEnv:
     def __init__(
         self,
@@ -215,7 +256,7 @@ class DuckEnv:
         if isinstance(action, ParseFailure):
             turn.raw = action.raw if raw is None else raw
             turn.parse_error = action.reason
-            turn.observation = PARSE_FAILURE_TEXT
+            turn.observation = cut_cell(PARSE_FAILURE_TEXT, self.limits.obs_chars)  # one line, like errors
         else:
             if turn.raw is None:
                 turn.raw = format_compact(action)
@@ -311,8 +352,10 @@ class DuckEnv:
                 turn.stmt_types = []
             turn.tables_referenced, fallback = tables_referenced(action.arg, self.sandbox.con)
             if fallback:
-                turn.flags = ["parse_fallback"]
-            turn.observation = SUBMITTED_TEXT
+                turn.flags.append("parse_fallback")
+            if volatile_sql(action.arg):
+                turn.flags.append("volatile")
+            turn.observation = cut_cell(SUBMITTED_TEXT, self.limits.obs_chars)
         else:  # pragma: no cover - Action.tool is a closed set
             turn.observation = render_error(f"unknown tool {action.tool}", self.limits)
 
@@ -338,13 +381,12 @@ class DuckEnv:
                 out.append((t, n))
         except duckdb.Error as e:
             return render_error(str(e), self.limits)
-        lim = Limits(**{**asdict(self.limits), "display_rows": max(self.limits.display_rows, 50)})
-        return render_table(["table", "rows"], out, lim)
+        return render_table(["table", "rows"], out, self.limits)
 
     def _describe(self, name: str, turn: Turn) -> str:
-        want = name.strip().strip("`'\"").split(".")[-1].strip('"').lower()
+        want = _name_parts(name)
         try:
-            match = next(((d, s, t) for d, s, t in self._tables() if t.lower() == want), None)
+            match = next((tbl for tbl in self._tables() if want is not None and _matches(tbl, want)), None)
             if match is None:
                 return render_error(f"no table named {name.strip()!r}; call list_tables", self.limits)
             d, s, t = match

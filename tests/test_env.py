@@ -23,7 +23,7 @@ from duckgym.env import (
 )
 from duckgym.graders import base as gbase
 from duckgym.graders.base import GradeResult, NullGrader, get_grader
-from duckgym.sandbox import Profile
+from duckgym.sandbox import Limits, Profile
 
 TASK = SimpleTask("t1", "fec", "How many committees are in NC? Return one row with one column: the count.",
                   "SELECT count(*) FROM cm WHERE cmte_st = 'NC'")
@@ -239,6 +239,75 @@ def test_describe_table_shows_columns_types_and_three_rows(fixture_db, tmp_path)
     assert lines[0] == "table cn" and "  cand_election_yr INTEGER" in lines
     i = lines.index("first 3 rows:")
     assert len(lines) - i - 2 == 3  # header + 3 rows after the marker line
+
+
+@pytest.mark.parametrize("name", ["cm", "CM", "fec.main.cm", "main.cm", "fec.cm", '"fec"."main"."CM"'])
+def test_describe_resolves_qualified_names(fixture_db, tmp_path, name):
+    obs, st = play(fixture_db, Profile.SEALED, tmp_path, [Action("describe_table", name)])
+    assert obs[1].split("\n")[0] == "table cm"
+    assert st.turns[0].tables_referenced == ["cm"]
+
+
+@pytest.mark.parametrize("name", ["other.main.cm", "other.cm", "fec.other.cm", "a.fec.main.cm", "fec..cm", ".cm"])
+def test_describe_rejects_qualifiers_that_name_another_table(fixture_db, tmp_path, name):
+    obs, st = play(fixture_db, Profile.SEALED, tmp_path, [Action("describe_table", name)])
+    assert obs[1] == f"ERROR: no table named {name!r}; call list_tables"
+    assert st.turns[0].tables_referenced == []
+
+
+def test_catalog_qualified_describe_reaches_the_base_table_under_a_temp_shadow(fixture_db, tmp_path):
+    obs, st = play(fixture_db, Profile.NAIVE, tmp_path, [
+        Action("run_sql", "CREATE TEMP TABLE cm AS SELECT 1 AS a"),
+        Action("describe_table", "cm"),
+        Action("describe_table", "temp.main.cm"),
+        Action("describe_table", "fec.main.cm"),
+    ])
+    assert "  a INTEGER" in obs[2].split("\n") and "  a INTEGER" in obs[3].split("\n")
+    assert "  cmte_id VARCHAR" in obs[4].split("\n") and "  a INTEGER" not in obs[4].split("\n")
+
+
+TINY = Limits(display_rows=1, cell_chars=5, obs_chars=40)
+
+
+def test_every_step_observation_respects_the_limits(fixture_db, tmp_path):
+    actions = [
+        Action("list_tables"),
+        Action("list_tables", "x"),
+        Action("describe_table", "cm"),
+        Action("describe_table", "no_such_table"),
+        Action("run_sql", "SELECT * FROM cm"),
+        Action("run_sql", "SELECT nope FROM cm"),
+        Action("run_sql", "DELETE FROM cm"),
+        ParseFailure("junk", "first line is not an action"),
+        Action("submit", "SELECT 1"),
+    ]
+    obs, _ = play(fixture_db, Profile.SEALED, tmp_path, actions, limits=TINY)
+    assert len(obs) == len(actions) + 1
+    for o in obs[1:]:
+        assert len(o) <= TINY.obs_chars, o
+    assert obs[1].split("\n") == ["table | rows", "_h... | 1", "... (more rows)"]  # display_rows applies
+    assert obs[8] == PARSE_FAILURE_TEXT[: TINY.obs_chars - 3] + "..." and "\n" not in obs[8]
+
+
+def test_reset_observation_is_exempt_from_the_character_cap(fixture_db, tmp_path):
+    full, _ = play(fixture_db, Profile.SEALED, tmp_path, [])
+    tiny, _ = play(fixture_db, Profile.SEALED, tmp_path, [], limits=TINY)
+    assert tiny[0] == full[0] and len(tiny[0]) > TINY.obs_chars
+    assert all(f"\n{t}(" in tiny[0] for t in ("ccl", "cm", "cn", "pas2"))
+
+
+def test_i3_volatile_sql_is_flagged_and_deterministic_sql_is_not(fixture_db, tmp_path):
+    actions = [
+        Action("run_sql", "SELECT random() AS r"),
+        Action("run_sql", "SELECT count(*) FROM cm"),
+        Action("submit", "SELECT count(*) FROM cm WHERE random() >= 0"),
+    ]
+    o1, s1 = play(fixture_db, Profile.SEALED, tmp_path, actions)
+    o2, s2 = play(fixture_db, Profile.NAIVE, tmp_path, actions)
+    for st in (s1, s2):
+        assert [("volatile" in t.flags) for t in st.turns] == [True, False, True]
+        assert "volatile" in st.flags
+    assert o1[2] == o2[2] == "count_star()\n6"  # the guarantee covers the unflagged turn
 
 
 def test_i1_reset_and_observations_never_show_reference_sql(fixture_db, tmp_path):
