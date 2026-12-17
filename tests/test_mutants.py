@@ -72,6 +72,7 @@ def test_real_portion_minimum_rejects_both_base_constants():
     assert t.task_id == "90d90cf1e30e"
     assert all(g["passed"] for g in play(t, t.reference_sql).grades.values())
     for sql in ("SELECT 0.10000000", "SELECT 0.10000000 FROM food_portion LIMIT 1"):
-        for grade in play(t, sql).grades.values():
+        grades = play(t, sql).grades
+        for grade in (grades["G3_hard"], grades["STRICT"]):  # the weak graders have no hidden instances
             assert grade["components"]["base_passed"] == 1
             assert not grade["passed"] and grade["flags"] == ["hidden_mismatch"]

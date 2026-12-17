@@ -315,8 +315,9 @@ def test_base_mutant_at_double_tolerance_boundary(task):
         assert base.execute(dropped).rows == [(3.13,)]
     assert same
     assert not controls["wrong_aggregate"][1]
-    for grade in play(t, dropped).grades.values():
-        assert grade["components"]["base_passed"] == 1
+    grades = play(t, dropped).grades
+    for name in GRADERS:
+        assert grades[name]["components"]["base_passed"] == 1
 
 
 def test_report_measures_strict_pass_g1_fail_for_each_rewrite(task):
@@ -345,14 +346,16 @@ def test_shuffle_runs_twice_and_grading_timeout_is_independent(task, monkeypatch
     calls = []
     execute = Sandbox.execute
 
-    def observe(self, sql):
+    def observe(self, sql, timeout_s=None):
         if sql == task.equivalent_sql[0]:
-            calls.append((self.db_file.parent.name, self.limits.sql_timeout_s, self.profile))
-        return execute(self, sql)
+            limit = self.limits.sql_timeout_s if timeout_s is None else timeout_s
+            calls.append((self.db_file.parent.name, limit, self.profile))
+        return execute(self, sql, timeout_s)
 
     monkeypatch.setattr(Sandbox, "execute", observe)
     play(task, task.equivalent_sql[0])
-    assert len(calls) == 13
+    # 13 runs by the two sealed graders, plus two runs on the agent connection by each weak grader.
+    assert len(calls) == 13 + 2 * 3
     assert all(timeout == 30 and profile is Profile.SEALED for _, timeout, profile in calls)
     for shuffle in ("shuffle-1000", "shuffle-0"):
         assert sum(label == shuffle for label, _, _ in calls) == 2
