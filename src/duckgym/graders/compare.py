@@ -92,6 +92,9 @@ def _normalize(value: object) -> str:
     return str(value).strip().lower()
 
 
+normalize_cell = _normalize  # public name for the weak graders
+
+
 def equal_lenient(result: Result, gold: Result) -> bool:
     """Match independently rounded row sets under a single projection of result columns."""
     a, b = _rows(result), _rows(gold)
