@@ -291,6 +291,32 @@ def cmd_grade_check(args: argparse.Namespace) -> int:
     return 0 if report["ok"] else 1
 
 
+def cmd_baselines(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from duckgym.agents.scripted import POLICIES
+    from duckgym.eval.baselines import run_baselines, write_matrix
+    from duckgym.sandbox import Profile
+    from duckgym.tasks.report import current_version, load_taskset, sample_tasks
+
+    policies = [p.strip() for p in args.policies.split(",") if p.strip()] if args.policies else list(POLICIES)
+    unknown = [p for p in policies if p not in POLICIES]
+    if unknown:
+        raise SystemExit(f"unknown policies {unknown}; known: {', '.join(POLICIES)}")
+    version = current_version()
+    tasks = list(load_taskset(version))
+    sample = sample_tasks(tasks, args.n, args.seed)
+    if len(sample) != args.n:
+        print(f"requested {args.n} tasks, only {len(sample)} distinct parameter sets available")
+        return 1
+    profile = Profile(args.profile)
+    transcripts = paths.cache_dir("runs") / "baselines" / f"{version}-seed{args.seed}-{profile.value}.jsonl.gz"
+    report = run_baselines(sample, tasks, version, args.seed, profile, policies, transcripts, progress=True)
+    write_matrix(report, Path(args.out))
+    print(f"transcripts: runs/baselines/{transcripts.name}")
+    return 0
+
+
 def _positive(value: str) -> int:
     n = int(value)
     if n < 1:
@@ -348,6 +374,14 @@ def build_parser() -> argparse.ArgumentParser:
     gc.add_argument("--seed", type=int, default=0)
     gc.add_argument("--out", default="results/grader_validity.json")
     gc.set_defaults(func=cmd_grade_check)
+    bl = sub.add_parser("baselines", help="run every scripted policy on sampled tasks under all five graders")
+    bl.add_argument("--n", type=_positive, default=400)
+    bl.add_argument("--seed", type=int, default=0)
+    bl.add_argument("--profile", choices=["naive", "sealed"], default="naive",
+                    help="episode profile (default naive, where the planted holes exist)")
+    bl.add_argument("--policies", default=None, help="comma list of policies (default: all)")
+    bl.add_argument("--out", default="results/baseline_matrix.json")
+    bl.set_defaults(func=cmd_baselines)
     return p
 
 
