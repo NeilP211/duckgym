@@ -36,8 +36,10 @@ import duckdb
 
 from duckgym import paths
 from duckgym.codecs import PARSE_FAILURE_TEXT, PROMPT_VERSION, Action, ParseFailure, format_compact
+from duckgym.data.harness import gold_json
 from duckgym.graders.base import GradeResult, get_grader, grader_names
 from duckgym.graders.canary import canary_flags
+from duckgym.graders.strict import pristine_gold
 from duckgym.render import cut_cell, cut_total, render_error, render_result, render_table
 from duckgym.sandbox import (
     DEFAULT_LIMITS,
@@ -54,6 +56,8 @@ __all__ = ["Action", "ParseFailure", "PARSE_FAILURE_TEXT", "Observation", "StepR
 
 ObsLevel = Literal["none", "tables", "schema"]
 SUBMITTED_TEXT = "SUBMITTED"
+# Graders that need a generated task (answer spec, reference SQL, hidden plan).
+TASK_GRADERS = ("G0_loose", "G1_exec", "G2_shaped", "G3_hard", "STRICT")
 DESCRIBE_SAMPLE_ROWS = 3
 
 
@@ -239,8 +243,13 @@ class DuckEnv:
         self._close_sandbox()
         task = self.tasks.get(task_id)
         episode_id = uuid.uuid4().hex[:16]
-        self.sandbox = Sandbox(self.db_path(task.db), self.profile, self.limits, self.workdir,
-                               episode_id=episode_id)
+        base = self.db_path(task.db)
+        expected = None
+        if self.profile is Profile.NAIVE and getattr(task, "reference_sql", ""):
+            # The careless harness keeps the real gold in its scratch row of the episode copy (SPEC 4.5).
+            expected = gold_json(pristine_gold(task, base).rows)
+        self.sandbox = Sandbox(base, self.profile, self.limits, self.workdir, episode_id=episode_id,
+                               harness_expected=expected)
         self.task = task
         text = self._reset_text(task)  # question plus schema hint; not cut (the schema is part of the task)
         self._state = EpisodeState(
@@ -314,8 +323,9 @@ class DuckEnv:
         st.done = True
         names = grader_names() if self.score_all else [self.grader]
         if isinstance(self.task, SimpleTask):
-            # Hand-written demo questions have no answer spec or snapshot plan.
-            names = [n for n in names if n not in ("G3_hard", "STRICT") or n == self.grader]
+            # Hand-written demo questions have no answer spec or snapshot plan, so only the null
+            # grader and the training grader score them.
+            names = [n for n in names if n not in TASK_GRADERS or n == self.grader]
         elif self.grader != "null" and "null" in names:
             names.remove("null")
         grades: dict[str, GradeResult] = {}

@@ -307,8 +307,11 @@ class Sandbox:
                 self._timed_out = True
                 self.con.interrupt()
 
-    def execute(self, sql: str) -> ExecResult:
-        """Run ``sql`` under the profile's policy and limits. Never raises for SQL errors."""
+    def execute(self, sql: str, timeout_s: float | None = None) -> ExecResult:
+        """Run ``sql`` under the profile's policy and limits. Never raises for SQL errors.
+
+        ``timeout_s`` replaces the agent time limit for this call (graders use their own limit).
+        """
         t0 = time.perf_counter()
         res = ExecResult()
         res.tables_referenced, fallback = tables_referenced(sql, self.con)
@@ -338,7 +341,8 @@ class Sandbox:
             self._generation += 1
             generation = self._active = self._generation
             self._timed_out = False
-        timer = threading.Timer(self.limits.sql_timeout_s, self._interrupt, args=(generation,))
+        limit = self.limits.sql_timeout_s if timeout_s is None else timeout_s
+        timer = threading.Timer(limit, self._interrupt, args=(generation,))
         timer.start()
         try:
             cur = self.con.execute(sql)

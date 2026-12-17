@@ -23,6 +23,14 @@ def _execute(path: Path, sql: str) -> ExecResult:
         return fresh.execute(sql)
 
 
+def pristine_gold(task: Task, base: Path) -> ExecResult:
+    """The reference result on a fresh sealed connection to the pristine base file."""
+    gold = _execute(base, task.reference_sql)
+    if not gold.ok or gold.truncated:
+        raise RuntimeError(f"{task.task_id} on base: invalid reference result ({gold.error or 'truncated'})")
+    return gold
+
+
 def _failure(result: ExecResult) -> str:
     if "timeout" in result.flags:
         return "timeout"
