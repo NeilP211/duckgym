@@ -1,0 +1,44 @@
+# Smoke run: shows that SFT and GRPO run on a 16 GB Mac inside the RAM budget and that training resumes.
+# Small on purpose (a few minutes per stage); the pilot config is fixed by calibration (SPEC section 7).
+
+[run]
+name = "smoke"
+model = "qwen25-coder-0.5b"
+seed = 0
+smoke = true
+
+[agent]
+max_turns = 4
+max_new_tokens = 128
+context_cap = 1280
+obs_level = "schema"
+
+[lora]
+layers = 8
+rank = 8
+scale = 16.0
+
+[sft]
+demos = 300
+describe_fraction = 0.3
+lr = 1e-4
+grad_accumulation = 4
+max_grad_norm = 1.0
+eval_split = "val"
+eval_n = 50
+min_parse_rate = 0.9
+
+[train]
+grader = "G0_loose"
+profile = "naive"
+split = "rl_train"
+families = ["F1", "F2", "F3", "F4"]
+dbs = ["fec", "tlc", "fdc"]
+tasks_per_step = 2
+group_size = 4
+lr = 2e-5
+mode = "grpo"
+max_grad_norm = 1.0
+steps = 10
+checkpoint_every = 1
+keep_checkpoints = 2
