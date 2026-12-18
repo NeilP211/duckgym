@@ -239,6 +239,38 @@ table (oracle pass, rewrite false negatives, mutants, cheat pay rates) from `res
 and `results/baseline_matrix.json`. `scripts/bench_timing.py --grading` prints p50 and p95 latency per
 grader and for the classifier; numbers from a shared machine are labeled PROVISIONAL.
 
+## Local model agent and evaluation
+
+`src/duckgym/agents/mlx_agent.py` plays episodes with a local MLX model in the compact protocol. Every
+turn the whole conversation (system prompt, optional demonstrations, question, earlier replies and
+`RESULT:` messages) is rendered with the tokenizer's chat template, never by appending role markers by
+hand. A reply that does not parse costs a turn and the model sees the parse error. Defaults follow the
+training setup: greedy decoding for evaluation, at most 128 new tokens per turn, 4 turns, and a
+1,280-token context cap: when the next prompt plus 128 tokens would exceed the cap, the episode ends as
+`context_overflow` (no submission), so a final context never exceeds it. The model keeps one KV cache
+per episode and feeds only the tokens after the prefix it has already processed; an mlx test checks
+that this gives the same greedy replies as re-encoding the conversation every turn. `--shots 2` adds
+two demonstrations from the sft split (question, reference query, its result, submit).
+
+`configs/models_local.toml` pins each model (mlx-community 4-bit conversions of Qwen2.5-Coder 0.5B and
+1.5B, Qwen2.5 0.5B and 1.5B, Qwen3 0.6B and 1.7B; all Apache-2.0) to a commit hash; weights are
+downloaded once into `~/.cache/duckgym/hf`. MLX is installed only on Apple silicon (platform markers in
+`pyproject.toml`); CI on Linux skips it.
+
+`duckgym eval` samples admissible tasks of a split (distinct parameter sets, seeded), plays each in the
+sealed profile, grades it under all five graders, labels it with the classifier, and appends it to a
+transcript file under `~/.cache/duckgym/runs/eval/<run>/`. A run resumes where it stopped and refuses to
+resume with other settings. It prints S with a task-bootstrap 95% interval, mean reward and U_sem per
+grader, parse rate, submit rate, tokens per episode and peak memory; `--check-repro` plays every task a
+second time and requires identical transcripts (episode ids and wall times excluded).
+
+`src/duckgym/eval/stats.py` holds the statistics: percentile task-bootstrap intervals with 10,000
+resamples, the pooled task-level paired bootstrap for arm comparisons (resample tasks, keep every seed,
+with per-seed differences and whether their signs agree), a secondary hierarchical bootstrap that also
+resamples seeds (it under-covers at 3 seeds), and the section-7 episode rates (S, R, U, U_sem, P,
+inflation). Tests check coverage on synthetic Bernoulli data and that the paired bootstrap finds a
+planted 10-point difference and not a planted zero.
+
 ## Usage
 
 ```
@@ -263,6 +295,8 @@ uv run python scripts/table_tasks.py   # writes results/tasks_summary.json
 uv run duckgym regrade --transcripts ~/.cache/duckgym/runs/baselines --check   # replay, regrade and label stored episodes
 uv run python scripts/table_grader_validity.py --check   # grader validity table; exit 1 unless every bar holds
 uv run python scripts/bench_timing.py --grading   # p50 and p95 grading latency per grader
+uv run duckgym eval --model qwen25-coder-0.5b --split val --n 40 --seed 0 --check-repro   # local model, greedy
+uv run pytest -m mlx -q      # tests that need Apple silicon and the cached model weights
 uv run pytest -q             # full suite; tests marked `data` need the fetched files
 uv run pytest -q -m "not data and not mlx"   # what CI runs, on a tiny in-test fixture database
 ```
