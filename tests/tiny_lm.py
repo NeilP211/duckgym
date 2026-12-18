@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import mlx.core as mx
 import mlx.nn as nn
+from mlx.utils import tree_flatten
 
 
 class Block(nn.Module):
@@ -52,3 +53,6 @@ class TinyLM(nn.Module):
 
     def head(self, h: mx.array) -> mx.array:
         return self.out(h)
+
+    def head_is_frozen(self) -> bool:
+        return not tree_flatten(self.out.trainable_parameters())

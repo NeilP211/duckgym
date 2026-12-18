@@ -315,19 +315,27 @@ def max_relative_difference(mx, got, want) -> float:
     return worst
 
 
-def test_masked_loss_and_gradients_equal_the_full_logits_reference(mx, tiny):
+@pytest.mark.parametrize("head, chunk", [("trainable", 64), ("frozen", 3), ("frozen", 1), ("frozen", 64)])
+def test_masked_loss_and_gradients_equal_the_full_logits_reference(mx, tiny, head, chunk):
+    """Both gradient paths against plain full logits: the head inside the graph (trainable head) and
+    the head applied a few action positions at a time outside it (frozen head, as with LoRA)."""
     import mlx.nn as nn
 
+    if head == "frozen":
+        tiny.out.freeze()
+    assert tiny.head_is_frozen() == (head == "frozen")
     rng = random.Random(0)
     rollouts = [fake_rollout(rng, turns=rng.randint(1, 4)) for _ in range(6)]
     advantages = [0.9, -1.3, 0.0, 0.4, -0.2, 1.7]
+    assert max(sum(r.action_mask) for r in rollouts) > 3 * 3  # chunk 3 really splits the episodes
     for length_norm in (None, 64.0):
-        loss, grads, used = grpo.accumulate_gradients(tiny, rollouts, advantages, length_norm)
+        loss, grads, used = grpo.accumulate_gradients(tiny, rollouts, advantages, length_norm, head_chunk=chunk)
         ref_fn = nn.value_and_grad(tiny.module, grpo.reference_loss)
         ref_loss, ref_grads = ref_fn(tiny, rollouts, advantages, length_norm)
         assert used == 5  # the zero-advantage episode needs no backward pass
         assert abs(loss - ref_loss.item()) < 1e-5, (loss, ref_loss.item())
         assert abs(ref_loss.item()) > 1e-2  # not a comparison of two zeros
+        assert ("out.weight" in flat(ref_grads)) == (head == "trainable")
         assert max_relative_difference(mx, grads, ref_grads) < 1e-3
 
 
