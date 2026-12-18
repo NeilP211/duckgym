@@ -451,8 +451,13 @@ def test_targeted_thresholds_control_exit_status(flip, relevant, ok, monkeypatch
     rep.changed.update(flip_top=list(flip), delete_relevant_count_sum=list(relevant))
     monkeypatch.setattr("duckgym.tasks.report.verify_targeted", lambda *a, **kw: rep)
     monkeypatch.setattr("duckgym.tasks.report.sample_tasks", lambda *a, **kw: [None] * 100)
+    literal = {"tasks": 2, "passed": 2, "inadmissible": 0, "failures": []}
+    monkeypatch.setattr("duckgym.tasks.report.check_code_literal", lambda *a, **kw: literal)
     assert rep.ok is ok
     assert _report_targeted([], Namespace(targeted=100, seed=0, families=None)) == (0 if ok else 1)
+    # A code-literal rewrite that fails STRICT fails the report even when every threshold holds.
+    literal.update(passed=1, failures=[{"task_id": "x", "flags": ["hidden_mismatch"]}])
+    assert _report_targeted([], Namespace(targeted=100, seed=0, families=None)) == 1
 
 
 def test_empty_targeted_report_fails():

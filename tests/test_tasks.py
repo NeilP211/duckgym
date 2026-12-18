@@ -19,7 +19,7 @@ from duckgym import paths
 from duckgym.data.roles import ROLES
 from duckgym.tasks import oracle
 from duckgym.tasks.bindings import BindingError, binding_from_dict, check_columns, load_binding
-from duckgym.tasks.families import FAMILIES, get_family
+from duckgym.tasks.families import FAMILIES, get_family, is_count_answer
 from duckgym.tasks.generate import (
     _apply_final_caps,
     _Kept,
@@ -501,7 +501,7 @@ def test_real_current_task_set_properties():
                 g = gold[0][0]
                 golds[(t.db, t.family)][gold_value_key(gold, t.answer)] += 1
                 # the 0-or-1 cap is over all parameter sets of the (db, family), count answers or not
-                is_count = t.family == "F1" or (t.family == "F5" and t.params["agg"] == "count")
+                is_count = is_count_answer(get_family(t.family), t.params)
                 golds[(t.db, f"{t.family}-01")][str(is_count and g in (0, 1))] += 1
         for (db, fam), c in golds.items():  # guessability caps per (db, family), over parameter sets
             n = sum(c.values())
