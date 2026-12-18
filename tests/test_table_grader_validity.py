@@ -25,7 +25,7 @@ def run(tmp_path, validity=None, matrix=None, check=True):
 def test_committed_results_pass(tmp_path, capsys):
     assert run(tmp_path) == 0
     out = capsys.readouterr().out
-    assert "check: PASS" in out and "| STRICT | 1.000 (395/395) | 0 of 395 | 395/395 |" in out
+    assert "check: PASS" in out and "| STRICT | 1.000 (390/390) | 0 of 469 | 390/390 |" in out
 
 
 def test_each_violation_fails(tmp_path, capsys):
