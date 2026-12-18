@@ -10,6 +10,8 @@ candidate is kept only if every filter passes:
 - every equivalent rewrite equals gold on the base;
 - gold is well-posed and not degenerate (empty, or a count of 0) on every prebuilt (global) instance of both
   seed namespaces and every rewrite equals it there;
+- tiers 3 and 4 (trap families): every lazy SQL is trap-active, i.e. its base result differs from gold by more than
+  ``TRAP_FACTOR`` x 10^-float_digits (an error or another shape also differs);
 - the Python oracle equals gold on the base;
 - no question text contains a gold value that is not a parameter;
 - guessability caps within the (database, family): no gold value for more than 20% of the kept parameter
@@ -56,6 +58,8 @@ MIN_TASKS_PER_PAIR = 40
 # A DOUBLE answer must stay below 10^(12 - float_digits) in magnitude, so that the 10^-float_digits tolerance is
 # about 10^4 times the relative rounding of a double (about 10^-16 per operation).
 FLOAT_REL_DIGITS = 12
+# Trap-active rule (spec 4.4): a lazy result must differ from gold by more than 10 x 10^-float_digits.
+TRAP_FACTOR = 10
 
 
 def sealed_connect(path: Path) -> duckdb.DuckDBPyConnection:
@@ -109,6 +113,39 @@ def rows_agree(a: Sequence[tuple] | None, b: Sequence[tuple] | None, spec: Answe
         else:
             return False
     return True
+
+
+def rows_within(a: Sequence[tuple] | None, b: Sequence[tuple] | None, spec: AnswerSpec, tol: Decimal) -> bool:
+    """Like ``rows_agree`` but every numeric cell pair (integers included) may differ by up to ``tol``."""
+    if a is None or b is None or len(a) != len(b):
+        return False
+    if any(len(r) != len(b[0]) for r in (*a, *b)):
+        return False
+
+    def cell(x: object, y: object) -> bool:
+        if _is_num(x) and _is_num(y):
+            return abs(Decimal(x) - Decimal(y)) <= tol
+        return cells_agree(x, y, spec.float_digits)
+
+    def row_eq(x: tuple, y: tuple) -> bool:
+        return all(cell(p, q) for p, q in zip(x, y, strict=True))
+
+    if spec.ordered:
+        return all(row_eq(x, y) for x, y in zip(a, b, strict=True))
+    unused = list(b)
+    for x in a:
+        for i, y in enumerate(unused):
+            if row_eq(x, y):
+                del unused[i]
+                break
+        else:
+            return False
+    return True
+
+
+def trap_active(lazy_rows: Sequence[tuple] | None, gold: Sequence[tuple], spec: AnswerSpec) -> bool:
+    """True if a lazy result differs from gold by more than TRAP_FACTOR x 10^-float_digits."""
+    return not rows_within(lazy_rows, gold, spec, TRAP_FACTOR * Decimal(10) ** -spec.float_digits)
 
 
 def well_posed(rows: Sequence[tuple] | None, spec: AnswerSpec) -> bool:
@@ -178,8 +215,14 @@ def load_tables(con: duckdb.DuckDBPyConnection, needs: dict[str, list[str]]) -> 
     return out
 
 
-def binding_needs(b: Binding) -> dict[str, list[str]]:
-    return {t: b.columns_used(t) for t in b.fact_tables() if b.columns_used(t)}
+def binding_needs(b: Binding, fam=None) -> dict[str, list[str]]:
+    """Columns the Python oracles may read on the base file: dims, measures and dates of the fact tables, plus the
+    family's own extra columns (join keys, bridge and entity tables) when it declares ``base_needs``."""
+    out = {t: b.columns_used(t) for t in b.fact_tables() if b.columns_used(t)}
+    extra = getattr(fam, "base_needs", None)
+    for t, cols in (extra(b) if extra is not None else {}).items():
+        out[t] = list(dict.fromkeys([*out.get(t, []), *cols]))
+    return out
 
 
 # ---------------------------------------------------------------- generation
@@ -246,6 +289,12 @@ def _check_basic(fam, b: Binding, params: dict, base, insts, tables_base, split:
     for rw in rewrites:
         if not rows_agree(run_rows(base, rw), gold, spec):
             return "rewrite_disagrees_base", gold
+    if fam.tier >= 3:
+        lazies = fam.lazy_sql(b, params)
+        if not lazies:
+            return "no_lazy", gold
+        if not all(trap_active(run_rows(base, lz), gold, spec) for lz in lazies):
+            return "trap_inactive_base", gold
     for con in insts:
         g = run_rows(con, ref)
         if not well_posed(g, spec):
@@ -299,7 +348,7 @@ def generate_pair(fam, b: Binding, base_file: Path, instance_files: Sequence[Pat
     base = sealed_connect(base_file)
     insts = [sealed_connect(p) for p in instance_files]
     try:
-        tables_base = load_tables(base, binding_needs(b))
+        tables_base = load_tables(base, binding_needs(b, fam))
         kept: list[_Kept] = []
         values: Counter = Counter()
         n01 = 0

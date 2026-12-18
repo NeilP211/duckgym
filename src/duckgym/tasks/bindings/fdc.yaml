@@ -33,4 +33,6 @@ lookups:
   - {table: measure_unit, code_column: id, name_column: name}
   - {table: food_category, code_column: id, name_column: description}
   - {table: food, code_column: fdc_id, name_column: description}
-traps: []
+traps:
+  - {id: fdc.units_per_nutrient, kind: unit_per_row, table: food_nutrient, column: amount,
+     lazy: "aggregate amount across nutrients", correct: "aggregate amount within one nutrient_id (requires_filter)"}

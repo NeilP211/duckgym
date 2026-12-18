@@ -32,4 +32,16 @@ dates:
 lookups:
   - {table: cm, code_column: cmte_id, name_column: cmte_nm}
   - {table: cn, code_column: cand_id, name_column: cand_name}
-traps: []
+traps:
+  # Each row of ccl is one candidate-committee link (LINKAGE_ID "Unique link ID"); a candidate can have several
+  # committees and a joint fundraiser several candidates, so a join on cand_id fans out.
+  - {id: fec.many_to_many_links, kind: fanout_join, table: pas2, key: cand_id, bridge: ccl, bridge_key: cand_id,
+     bridge_dims: [cmte_tp, cmte_dsgn, cand_election_yr],
+     lazy: "pas2 JOIN ccl ON pas2.cand_id = ccl.cand_id (one pas2 row per matching link)",
+     correct: "pas2 rows WHERE cand_id IN (SELECT cand_id FROM ccl WHERE ...) (each pas2 row once)"}
+  - {id: fec.many_to_many_links, kind: repeated_key, table: ccl, key: cand_id, key_plural: candidates,
+     lazy: "count(*) of links", correct: "count(DISTINCT cand_id)"}
+  - {id: fec.many_to_many_links, kind: repeated_key, table: ccl, key: cmte_id, key_plural: committees,
+     lazy: "count(*) of links", correct: "count(DISTINCT cmte_id)"}
+  - {id: fec.text_dates, kind: text_date, table: pas2, column: transaction_dt,
+     lazy: "compare or order the text", correct: "strptime(transaction_dt, '%m%d%Y')"}

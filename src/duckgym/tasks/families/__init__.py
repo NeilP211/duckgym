@@ -7,8 +7,12 @@ from duckgym.tasks.families.f2_agg_filter import AggFilter
 from duckgym.tasks.families.f3_group_argmax import GroupArgmax
 from duckgym.tasks.families.f4_topk_list import TopkList
 from duckgym.tasks.families.f5_time_window import TimeWindow
+from duckgym.tasks.families.f6_join_agg import JoinAgg
+from duckgym.tasks.families.f7_ratio_share import RatioShare
+from duckgym.tasks.families.f8_dedup_agg import DedupAgg
 
-FAMILIES = {f.name: f for f in (CountFilter(), AggFilter(), GroupArgmax(), TopkList(), TimeWindow())}
+FAMILIES = {f.name: f for f in (CountFilter(), AggFilter(), GroupArgmax(), TopkList(), TimeWindow(), JoinAgg(),
+                                RatioShare(), DedupAgg())}
 
 
 def get_family(name: str):

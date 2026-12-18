@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime
+from decimal import Decimal
+from fractions import Fraction
 from functools import lru_cache
 
 
@@ -126,3 +128,64 @@ def time_window(rows: list[dict], date: str, py_parse: str, window: Sequence, fi
     if agg == "count":
         return [(len(sel),)]
     return [(aggregate([r[measure] for r in sel], agg),)]
+
+
+def semi_join_agg(rows: list[dict], bridge_rows: list[dict], key: str, bridge_key: str,
+                  bridge_filters: Sequence[Sequence], filters: Sequence[Sequence], agg: str,
+                  measure: str | None) -> list[tuple]:
+    """F6: count of rows, or an aggregate of a measure, over the fact rows that match every filter and whose key
+    occurs among the bridge rows matching every bridge filter. Each fact row counts once, however many bridge
+    rows share its key (a NULL key never matches)."""
+    keys = {r[bridge_key] for r in bridge_rows if r[bridge_key] is not None and matches(r, bridge_filters)}
+    sel = [r for r in rows if r[key] is not None and r[key] in keys and matches(r, filters)]
+    if agg == "count":
+        return [(len(sel),)]
+    return [(aggregate([r[measure] for r in sel], agg),)]
+
+
+def ratio_counts(rows: list[dict], column: str, value, filters: Sequence[Sequence]) -> tuple[int, int]:
+    """(rows whose column equals the value, rows whose column is not NULL), over the rows matching every filter."""
+    num = den = 0
+    for r in rows:
+        cell = r[column]
+        if cell is None or not matches(r, filters):
+            continue
+        den += 1
+        if cell == value:
+            num += 1
+    return num, den
+
+
+def round_half_away(x: Fraction, digits: int) -> Decimal:
+    """Round an exact rational to ``digits`` decimals, halves away from zero."""
+    scaled = abs(x) * 10**digits
+    n = int(scaled + Fraction(1, 2))
+    return (Decimal(n) / Decimal(10) ** digits) * (1 if x >= 0 else -1)
+
+
+def is_rounding_tie(num: int, den: int, digits: int = 2) -> bool:
+    """True if 100 * num / den lies exactly halfway between two values with ``digits`` decimals."""
+    scaled = Fraction(100 * num * 10**digits, den)
+    return scaled - int(scaled) == Fraction(1, 2)
+
+
+def ratio_share(rows: list[dict], column: str, value, filters: Sequence[Sequence]) -> list[tuple]:
+    """F7: the percentage of rows whose column equals the value among the rows (matching every filter) whose
+    column is not NULL, rounded to two decimals; NULL when no row has a value."""
+    num, den = ratio_counts(rows, column, value, filters)
+    if den == 0:
+        return [(None,)]
+    return [(round_half_away(Fraction(100 * num, den), 2),)]
+
+
+def distinct_count(rows: list[dict], key: str, filters: Sequence[Sequence], members: set | None = None) -> list[tuple]:
+    """F8: number of distinct non-NULL keys among the rows matching every filter (only keys in ``members`` when
+    given)."""
+    keys = {r[key] for r in rows if r[key] is not None and matches(r, filters)
+            and (members is None or r[key] in members)}
+    return [(len(keys),)]
+
+
+def member_keys(entity_rows: list[dict], entity_key: str, member_column: str) -> set:
+    """Keys of the entity rows whose member column is not NULL (for WDI: economies, which have a region)."""
+    return {r[entity_key] for r in entity_rows if r[entity_key] is not None and r[member_column] is not None}

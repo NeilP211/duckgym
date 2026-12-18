@@ -23,4 +23,8 @@ dates:
      label: "observation date (column date, text in YYYYMMDD form)"}
 lookups:
   - {table: stations, code_column: id, name_column: name}
-traps: []
+traps:
+  - {id: ghcn.tenths, kind: scaled_units, table: obs, column: data_value,
+     lazy: "read TMAX, TMIN and PRCP as degrees C and mm", correct: "divide by 10 (tenths of degrees C, tenths of mm)"}
+  - {id: ghcn.quality_flags, kind: quality_flag, table: obs, column: q_flag,
+     lazy: "use every value", correct: "q_flag IS NULL (did not fail any quality assurance check)"}

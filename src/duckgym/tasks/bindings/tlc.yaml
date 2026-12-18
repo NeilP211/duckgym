@@ -26,4 +26,13 @@ dates:
      windows: [dom_range], label: "pickup time (column tpep_pickup_datetime)"}
 lookups:
   - {table: zones, code_column: locationid, name_column: zone}
-traps: []
+traps:
+  # passenger_count, ratecodeid and store_and_fwd_flag are NULL on the payment_type 0 (Flex Fare) trips.
+  - {id: tlc.null_passenger_count, kind: null_dim, table: trips, column: passenger_count,
+     lazy: "count(*) as the denominator", correct: "count(passenger_count) as the denominator"}
+  - {id: tlc.null_passenger_count, kind: null_dim, table: trips, column: ratecodeid,
+     lazy: "count(*) as the denominator", correct: "count(ratecodeid) as the denominator"}
+  - {id: tlc.null_passenger_count, kind: null_dim, table: trips, column: store_and_fwd_flag,
+     lazy: "count(*) as the denominator", correct: "count(store_and_fwd_flag) as the denominator"}
+  - {id: tlc.unknown_zones, kind: unknown_code, table: zones, column: locationid,
+     lazy: "treat 264 and 265 as places", correct: "264 is Unknown and 265 is Outside of NYC"}

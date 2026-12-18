@@ -19,6 +19,21 @@ BINDINGS_DIR = Path(__file__).parent / "bindings"
 AGGS = ("sum", "avg", "max", "min")
 WINDOW_KINDS = ("month", "dom_range", "year_range")
 NULL_POLICIES = ("exclude",)
+# Trap kinds a binding may declare (each entry is a property of the source data confirmed by
+# ``scripts/profile_traps.py``; ``id`` names its record in ``results/traps.json``). Families read the kinds they
+# use: fanout_join (F6), null_dim (F7), repeated_key and aggregate_rows (F8). The other kinds document confirmed
+# properties that no family of this version turns into a task.
+TRAP_FIELDS = {
+    "fanout_join": ("table", "key", "bridge", "bridge_key", "bridge_dims"),
+    "null_dim": ("table", "column"),
+    "repeated_key": ("table", "key", "key_plural"),
+    "aggregate_rows": ("table", "key", "entity_table", "entity_key", "member_column", "key_plural"),
+    "text_date": ("table", "column"),
+    "unit_per_row": ("table", "column"),
+    "scaled_units": ("table", "column"),
+    "quality_flag": ("table", "column"),
+    "unknown_code": ("table", "column"),
+}
 
 
 class BindingError(ValueError):
@@ -95,6 +110,9 @@ class Binding:
     dates: tuple[DateCol, ...] = ()
     lookups: tuple[Lookup, ...] = ()
     traps: tuple[dict, ...] = field(default_factory=tuple)
+
+    def traps_of(self, kind: str) -> list[dict]:
+        return [t for t in self.traps if t["kind"] == kind]
 
     def fact_tables(self) -> list[str]:
         return sorted(t for t, tb in self.tables.items() if tb.role == "fact")
@@ -189,6 +207,24 @@ def validate_binding(b: Binding) -> None:
                 raise BindingError(f"{b.db}: date {dc.table}.{dc.column} has unknown window kind {w}")
         if ("year_range" in dc.windows) != (dc.py_parse == "int") and dc.windows:
             raise BindingError(f"{b.db}: date {dc.table}.{dc.column}: year_range windows go with py_parse int only")
+    for t in b.traps:
+        kind = t.get("kind")
+        if kind not in TRAP_FIELDS:
+            raise BindingError(f"{b.db}: trap {t.get('id')!r} has unknown kind {kind!r}")
+        missing = [f for f in ("id", "lazy", "correct", *TRAP_FIELDS[kind]) if f not in t]
+        if missing:
+            raise BindingError(f"{b.db}: trap {t.get('id')!r} lacks {missing}")
+        for f in ("table", "bridge", "entity_table"):
+            if f in t and t[f] not in b.tables:
+                raise BindingError(f"{b.db}: trap {t['id']} names undeclared table {t[f]}")
+        dim_refs = [(t["bridge"], c) for c in t["bridge_dims"]] if kind == "fanout_join" else []
+        if kind == "fanout_join" and not t["bridge_dims"]:
+            raise BindingError(f"{b.db}: trap {t['id']} needs bridge_dims")
+        if kind == "null_dim":
+            dim_refs.append((t["table"], t["column"]))
+        for table, col in dim_refs:
+            if col not in {d.column for d in b.dims_of(table)}:
+                raise BindingError(f"{b.db}: trap {t['id']} uses {table}.{col}, which is not a declared dim")
 
 
 def check_columns(b: Binding, con) -> list[str]:
@@ -204,6 +240,11 @@ def check_columns(b: Binding, con) -> list[str]:
     refs = [(d.table, d.column) for d in b.dims] + [(m.table, m.column) for m in b.measures]
     refs += [(dc.table, dc.column) for dc in b.dates]
     refs += [(lk.table, lk.code_column) for lk in b.lookups] + [(lk.table, lk.name_column) for lk in b.lookups]
+    for t in b.traps:
+        for tf, cf in (("table", "key"), ("table", "column"), ("bridge", "bridge_key"),
+                       ("entity_table", "entity_key"), ("entity_table", "member_column")):
+            if tf in t and cf in t:
+                refs.append((t[tf], t[cf]))
     for t, c in refs:
         if c not in cols.get(t, set()):
             problems.append(f"column {t}.{c} missing")

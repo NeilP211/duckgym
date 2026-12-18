@@ -229,8 +229,9 @@ class ShadowEvaluator:
                 check: bool = False) -> tuple[list[tuple] | None, str | None]:
         """Gold (and, with ``check``, the unusable reason) after deleting the target-table rows where the
         predicate holds."""
-        table = ident(fam.targets(b, params).table)
-        cols = list(dict.fromkeys(c for cs in fam.needs(b, params).values() for c in cs))
+        target = fam.targets(b, params).table
+        table = ident(target)
+        cols = list(dict.fromkeys(fam.needs(b, params)[target]))
         self.con.execute(f"CREATE OR REPLACE TEMP TABLE {table} AS SELECT {', '.join(ident(c) for c in cols)} "
                          f"FROM {self.catalog}.main.{table} WHERE NOT coalesce(({predicate}), FALSE) ORDER BY rowid")
         try:

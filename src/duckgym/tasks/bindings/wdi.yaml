@@ -25,4 +25,9 @@ dates:
 lookups:
   - {table: country, code_column: country_code, name_column: table_name}
   - {table: series, code_column: series_code, name_column: indicator_name}
-traps: []
+traps:
+  # The country table mixes economies with regional and income aggregates (aggregates have no region).
+  - {id: wdi.aggregate_rows, kind: aggregate_rows, table: wdi_data, key: country_code, entity_table: country,
+     entity_key: country_code, member_column: region, key_plural: economies, required_filters: [series_code, year],
+     lazy: "every wdi_data row, aggregates included",
+     correct: "country_code IN (SELECT country_code FROM country WHERE region IS NOT NULL)"}
