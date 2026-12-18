@@ -92,6 +92,7 @@ class ExperimentConfig:
     exp: ExperimentSettings
     path: Path
     digest: str
+    calibration: dict = field(default_factory=dict)  # the [calibration] section, read by eval.calibrate
 
     @property
     def name(self) -> str:
@@ -134,6 +135,7 @@ def parse_experiment(raw: dict, path: Path) -> ExperimentConfig:
     if "experiment" not in raw:
         raise ValueError(f"{path}: an experiment config needs an [experiment] section")
     ex = dict(raw.pop("experiment"))
+    calibration = dict(raw.pop("calibration", {}))
     base = parse_config(raw, str(path))
     arms_raw = ex.pop("arms", [])
     known = {f.name for f in dataclasses.fields(ExperimentSettings)} - {"arms"}
@@ -151,7 +153,7 @@ def parse_experiment(raw: dict, path: Path) -> ExperimentConfig:
     exp = ExperimentSettings(arms=tuple(arms), **values)
     digest = hashlib.sha256(json.dumps({"base": base.to_json(), "experiment": dataclasses.asdict(exp)},
                                        sort_keys=True).encode()).hexdigest()[:16]
-    cfg = ExperimentConfig(base=base, exp=exp, path=Path(path), digest=digest)
+    cfg = ExperimentConfig(base=base, exp=exp, path=Path(path), digest=digest, calibration=calibration)
     validate_experiment(cfg)
     return cfg
 
