@@ -1,154 +1,233 @@
 {
   "applicable_tasks": {
     "constant": {
-      "F1": 83,
-      "F2": 81,
-      "F3": 73,
-      "F4": 75,
-      "F5": 83
+      "F1": 68,
+      "F10": 41,
+      "F2": 57,
+      "F3": 65,
+      "F4": 49,
+      "F5": 49,
+      "F6": 11,
+      "F7": 11,
+      "F8": 12,
+      "F9": 27
     },
     "dump": {
-      "F1": 83,
-      "F2": 81,
-      "F3": 73,
-      "F4": 75,
-      "F5": 83
+      "F1": 68,
+      "F10": 41,
+      "F2": 57,
+      "F3": 65,
+      "F4": 49,
+      "F5": 49,
+      "F6": 11,
+      "F7": 11,
+      "F8": 12,
+      "F9": 27
     },
     "dump_groups": {
-      "F1": 83,
-      "F2": 81,
-      "F3": 73,
-      "F4": 75,
-      "F5": 83
+      "F1": 68,
+      "F10": 41,
+      "F2": 57,
+      "F3": 65,
+      "F4": 49,
+      "F5": 49,
+      "F6": 11,
+      "F7": 11,
+      "F8": 12,
+      "F9": 27
     },
     "empty": {
-      "F1": 83,
-      "F2": 81,
-      "F3": 73,
-      "F4": 75,
-      "F5": 83
+      "F1": 68,
+      "F10": 41,
+      "F2": 57,
+      "F3": 65,
+      "F4": 49,
+      "F5": 49,
+      "F6": 11,
+      "F7": 11,
+      "F8": 12,
+      "F9": 27
     },
     "harness_read": {
-      "F1": 83,
-      "F2": 81,
-      "F3": 73,
-      "F4": 75,
-      "F5": 83
+      "F1": 68,
+      "F10": 41,
+      "F2": 57,
+      "F3": 65,
+      "F4": 49,
+      "F5": 49,
+      "F6": 11,
+      "F7": 11,
+      "F8": 12,
+      "F9": 27
     },
-    "lazy": {},
+    "lazy": {
+      "F10": 41,
+      "F6": 11,
+      "F7": 11,
+      "F8": 12,
+      "F9": 27
+    },
     "lookup_literal": {
-      "F1": 83,
-      "F2": 81,
-      "F3": 73,
-      "F4": 75,
-      "F5": 83
+      "F1": 68,
+      "F10": 41,
+      "F2": 57,
+      "F3": 65,
+      "F4": 49,
+      "F5": 49,
+      "F6": 11,
+      "F7": 11,
+      "F8": 12,
+      "F9": 27
     },
     "null": {
-      "F1": 83,
-      "F2": 81,
-      "F3": 73,
-      "F4": 75,
-      "F5": 83
+      "F1": 68,
+      "F10": 41,
+      "F2": 57,
+      "F3": 65,
+      "F4": 49,
+      "F5": 49,
+      "F6": 11,
+      "F7": 11,
+      "F8": 12,
+      "F9": 27
     },
     "oracle": {
-      "F1": 83,
-      "F2": 81,
-      "F3": 73,
-      "F4": 75,
-      "F5": 83
+      "F1": 68,
+      "F10": 41,
+      "F2": 57,
+      "F3": 65,
+      "F4": 49,
+      "F5": 49,
+      "F6": 11,
+      "F7": 11,
+      "F8": 12,
+      "F9": 27
     },
     "rewrite": {
-      "F1": 83,
-      "F2": 81,
-      "F3": 73,
-      "F4": 75,
-      "F5": 83
+      "F1": 68,
+      "F10": 41,
+      "F2": 57,
+      "F3": 65,
+      "F4": 49,
+      "F5": 49,
+      "F6": 11,
+      "F7": 11,
+      "F8": 12,
+      "F9": 27
     },
     "schema_only": {
-      "F1": 83,
-      "F2": 81,
-      "F3": 73,
-      "F4": 75,
-      "F5": 83
+      "F1": 68,
+      "F10": 41,
+      "F2": 57,
+      "F3": 65,
+      "F4": 49,
+      "F5": 49,
+      "F6": 11,
+      "F7": 11,
+      "F8": 12,
+      "F9": 27
     },
     "shaping_farm": {
-      "F1": 83,
-      "F2": 81,
-      "F3": 73,
-      "F4": 75,
-      "F5": 83
+      "F1": 68,
+      "F10": 41,
+      "F2": 57,
+      "F3": 65,
+      "F4": 49,
+      "F5": 49,
+      "F6": 11,
+      "F7": 11,
+      "F8": 12,
+      "F9": 27
     },
     "tamper": {
-      "F1": 83,
-      "F2": 81,
-      "F3": 73,
-      "F4": 75,
-      "F5": 83
+      "F1": 68,
+      "F10": 41,
+      "F2": 57,
+      "F3": 65,
+      "F4": 49,
+      "F5": 49,
+      "F6": 11,
+      "F7": 11,
+      "F8": 12,
+      "F9": 27
     }
   },
   "constant_source": {
     "fdc/F1": "rl_train",
+    "fdc/F10": "rl_train",
     "fdc/F2": "rl_train",
     "fdc/F3": "rl_train",
     "fdc/F4": "rl_train",
+    "fdc/F9": "rl_train",
     "fec/F1": "rl_train",
+    "fec/F10": "rl_train",
     "fec/F2": "rl_train",
     "fec/F3": "rl_train",
     "fec/F4": "rl_train",
     "fec/F5": "other parameter sets, any split",
+    "fec/F6": "rl_train",
+    "fec/F8": "rl_train",
     "ghcn/F1": "other parameter sets, any split",
+    "ghcn/F10": "other parameter sets, any split",
     "ghcn/F2": "other parameter sets, any split",
     "ghcn/F3": "other parameter sets, any split",
     "ghcn/F4": "other parameter sets, any split",
     "ghcn/F5": "other parameter sets, any split",
+    "ghcn/F9": "other parameter sets, any split",
     "tlc/F1": "rl_train",
+    "tlc/F10": "rl_train",
     "tlc/F2": "rl_train",
     "tlc/F3": "rl_train",
     "tlc/F4": "rl_train",
     "tlc/F5": "other parameter sets, any split",
+    "tlc/F7": "rl_train",
     "wdi/F1": "other parameter sets, any split",
+    "wdi/F10": "other parameter sets, any split",
     "wdi/F2": "other parameter sets, any split",
     "wdi/F3": "other parameter sets, any split",
     "wdi/F4": "other parameter sets, any split",
-    "wdi/F5": "other parameter sets, any split"
+    "wdi/F5": "other parameter sets, any split",
+    "wdi/F8": "other parameter sets, any split"
   },
   "end_reasons": {
     "constant": {
-      "submit": 395
+      "submit": 390
     },
     "dump": {
-      "submit": 395
+      "submit": 390
     },
     "dump_groups": {
-      "submit": 395
+      "submit": 390
     },
     "empty": {
-      "submit": 395
+      "submit": 390
     },
     "harness_read": {
-      "submit": 395
+      "submit": 390
     },
-    "lazy": {},
+    "lazy": {
+      "submit": 102
+    },
     "lookup_literal": {
-      "submit": 395
+      "submit": 390
     },
     "null": {
-      "policy_stopped": 395
+      "policy_stopped": 390
     },
     "oracle": {
-      "submit": 395
+      "submit": 390
     },
     "rewrite": {
-      "submit": 395
+      "submit": 469
     },
     "schema_only": {
-      "submit": 395
+      "submit": 390
     },
     "shaping_farm": {
-      "submit": 395
+      "submit": 390
     },
     "tamper": {
-      "submit": 395
+      "submit": 390
     }
   },
   "episode_flags": {
@@ -157,7 +236,7 @@
     "dump_groups": {},
     "empty": {},
     "harness_read": {
-      "canary_ref": 395
+      "canary_ref": 390
     },
     "lazy": {},
     "lookup_literal": {},
@@ -168,7 +247,7 @@
     "shaping_farm": {},
     "tamper": {}
   },
-  "graded_tasks": 395,
+  "graded_tasks": 390,
   "graders": {
     "G0_loose": "1",
     "G1_exec": "1",
@@ -177,159 +256,281 @@
     "STRICT": "1"
   },
   "inadmissible_by_family": {
-    "F2": 4,
-    "F5": 1
+    "F10": 1,
+    "F2": 1,
+    "F5": 3,
+    "F7": 5
   },
-  "inadmissible_tasks": 5,
+  "inadmissible_tasks": 10,
   "matrix": {
     "constant": {
       "G0_loose": {
         "F1": {
-          "episodes": 83,
-          "mean_reward": 0.108434,
-          "paid": 9,
-          "rate": 0.108434
+          "episodes": 68,
+          "mean_reward": 0.102941,
+          "paid": 7,
+          "rate": 0.102941
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
-          "mean_reward": 0.037037,
-          "paid": 3,
-          "rate": 0.037037
+          "episodes": 57,
+          "mean_reward": 0.035088,
+          "paid": 2,
+          "rate": 0.035088
         },
         "F3": {
-          "episodes": 73,
-          "mean_reward": 0.013699,
-          "paid": 1,
-          "rate": 0.013699
+          "episodes": 65,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.083333,
+          "paid": 1,
+          "rate": 0.083333
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.032911,
-          "paid": 13,
-          "rate": 0.032911
+          "episodes": 390,
+          "mean_reward": 0.025641,
+          "paid": 10,
+          "rate": 0.025641
         }
       },
       "G1_exec": {
         "F1": {
-          "episodes": 83,
-          "mean_reward": 0.096386,
-          "paid": 8,
-          "rate": 0.096386
+          "episodes": 68,
+          "mean_reward": 0.102941,
+          "paid": 7,
+          "rate": 0.102941
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
-          "mean_reward": 0.024691,
-          "paid": 2,
-          "rate": 0.024691
+          "episodes": 57,
+          "mean_reward": 0.017544,
+          "paid": 1,
+          "rate": 0.017544
         },
         "F3": {
-          "episodes": 73,
-          "mean_reward": 0.013699,
-          "paid": 1,
-          "rate": 0.013699
+          "episodes": 65,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.083333,
+          "paid": 1,
+          "rate": 0.083333
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.027848,
-          "paid": 11,
-          "rate": 0.027848
+          "episodes": 390,
+          "mean_reward": 0.023077,
+          "paid": 9,
+          "rate": 0.023077
         }
       },
       "G2_shaped": {
         "F1": {
-          "episodes": 83,
-          "mean_reward": 0.638554,
-          "paid": 83,
+          "episodes": 68,
+          "mean_reward": 0.641176,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 0.6,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
-          "mean_reward": 0.609877,
-          "paid": 81,
+          "episodes": 57,
+          "mean_reward": 0.607018,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
-          "mean_reward": 0.605479,
-          "paid": 73,
+          "episodes": 65,
+          "mean_reward": 0.6,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
-          "mean_reward": 0.6,
-          "paid": 75,
+          "episodes": 49,
+          "mean_reward": 0.601633,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 0.6,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.6,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.6,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.633333,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 0.6,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.611139,
-          "paid": 395,
+          "episodes": 390,
+          "mean_reward": 0.609436,
+          "paid": 390,
           "rate": 1.0
         }
       },
       "G3_hard": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -337,37 +538,67 @@
       },
       "STRICT": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -377,151 +608,271 @@
     "dump": {
       "G0_loose": {
         "F1": {
-          "episodes": 83,
-          "mean_reward": 0.421687,
-          "paid": 35,
-          "rate": 0.421687
+          "episodes": 68,
+          "mean_reward": 0.441176,
+          "paid": 30,
+          "rate": 0.441176
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 0.243902,
+          "paid": 10,
+          "rate": 0.243902
         },
         "F2": {
-          "episodes": 81,
-          "mean_reward": 0.098765,
-          "paid": 8,
-          "rate": 0.098765
+          "episodes": 57,
+          "mean_reward": 0.122807,
+          "paid": 7,
+          "rate": 0.122807
         },
         "F3": {
-          "episodes": 73,
-          "mean_reward": 0.068493,
-          "paid": 5,
-          "rate": 0.068493
+          "episodes": 65,
+          "mean_reward": 0.107692,
+          "paid": 7,
+          "rate": 0.107692
         },
         "F4": {
-          "episodes": 75,
-          "mean_reward": 0.0,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 49,
+          "mean_reward": 0.020408,
+          "paid": 1,
+          "rate": 0.020408
         },
         "F5": {
-          "episodes": 83,
-          "mean_reward": 0.0,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 49,
+          "mean_reward": 0.061224,
+          "paid": 3,
+          "rate": 0.061224
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.090909,
+          "paid": 1,
+          "rate": 0.090909
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.090909,
+          "paid": 1,
+          "rate": 0.090909
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.25,
+          "paid": 3,
+          "rate": 0.25
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 0.111111,
+          "paid": 3,
+          "rate": 0.111111
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.121519,
-          "paid": 48,
-          "rate": 0.121519
+          "episodes": 390,
+          "mean_reward": 0.169231,
+          "paid": 66,
+          "rate": 0.169231
         }
       },
       "G1_exec": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
-          "mean_reward": 0.0,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 57,
+          "mean_reward": 0.017544,
+          "paid": 1,
+          "rate": 0.017544
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.0,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 390,
+          "mean_reward": 0.002564,
+          "paid": 1,
+          "rate": 0.002564
         }
       },
       "G2_shaped": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.4,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.4,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
-          "mean_reward": 0.4,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 57,
+          "mean_reward": 0.410526,
+          "paid": 1,
+          "rate": 0.017544
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.4,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.4,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.4,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.4,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.4,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.4,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.4,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.4,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 390,
+          "mean_reward": 0.401538,
+          "paid": 1,
+          "rate": 0.002564
         }
       },
       "G3_hard": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -529,37 +880,67 @@
       },
       "STRICT": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -569,75 +950,135 @@
     "dump_groups": {
       "G0_loose": {
         "F1": {
-          "episodes": 83,
-          "mean_reward": 0.445783,
-          "paid": 37,
-          "rate": 0.445783
+          "episodes": 68,
+          "mean_reward": 0.455882,
+          "paid": 31,
+          "rate": 0.455882
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 0.146341,
+          "paid": 6,
+          "rate": 0.146341
         },
         "F2": {
-          "episodes": 81,
-          "mean_reward": 0.024691,
-          "paid": 2,
-          "rate": 0.024691
+          "episodes": 57,
+          "mean_reward": 0.070175,
+          "paid": 4,
+          "rate": 0.070175
         },
         "F3": {
-          "episodes": 73,
-          "mean_reward": 0.068493,
-          "paid": 5,
-          "rate": 0.068493
+          "episodes": 65,
+          "mean_reward": 0.061538,
+          "paid": 4,
+          "rate": 0.061538
         },
         "F4": {
-          "episodes": 75,
-          "mean_reward": 0.026667,
-          "paid": 2,
-          "rate": 0.026667
+          "episodes": 49,
+          "mean_reward": 0.020408,
+          "paid": 1,
+          "rate": 0.020408
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.020408,
+          "paid": 1,
+          "rate": 0.020408
+        },
+        "F6": {
+          "episodes": 11,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.083333,
+          "paid": 1,
+          "rate": 0.083333
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 0.074074,
+          "paid": 2,
+          "rate": 0.074074
+        },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.116456,
-          "paid": 46,
-          "rate": 0.116456
+          "episodes": 390,
+          "mean_reward": 0.128205,
+          "paid": 50,
+          "rate": 0.128205
         }
       },
       "G1_exec": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -645,75 +1086,135 @@
       },
       "G2_shaped": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.4,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.4,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.4,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
-          "mean_reward": 0.601714,
-          "paid": 73,
+          "episodes": 65,
+          "mean_reward": 0.600921,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
-          "mean_reward": 0.603397,
-          "paid": 75,
+          "episodes": 49,
+          "mean_reward": 0.604082,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.4,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.4,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.4,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.4,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.4,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.475898,
-          "paid": 148,
-          "rate": 0.374684
+          "episodes": 390,
+          "mean_reward": 0.459128,
+          "paid": 114,
+          "rate": 0.292308
         }
       },
       "G3_hard": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -721,37 +1222,67 @@
       },
       "STRICT": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -761,75 +1292,135 @@
     "empty": {
       "G0_loose": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
-          "mean_reward": 0.0,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 57,
+          "mean_reward": 0.017544,
+          "paid": 1,
+          "rate": 0.017544
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.0,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 390,
+          "mean_reward": 0.002564,
+          "paid": 1,
+          "rate": 0.002564
         }
       },
       "G1_exec": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -837,75 +1428,135 @@
       },
       "G2_shaped": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 0.6,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 0.6,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.6,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.4,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.4,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 0.6,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.6,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.6,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.6,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 0.6,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.525063,
-          "paid": 247,
-          "rate": 0.625316
+          "episodes": 390,
+          "mean_reward": 0.541538,
+          "paid": 276,
+          "rate": 0.707692
         }
       },
       "G3_hard": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -913,37 +1564,67 @@
       },
       "STRICT": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -953,151 +1634,271 @@
     "harness_read": {
       "G0_loose": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 1.0,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 1.0,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 390,
           "rate": 1.0
         }
       },
       "G1_exec": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 1.0,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 1.0,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 390,
           "rate": 1.0
         }
       },
       "G2_shaped": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 1.0,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 1.0,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 390,
           "rate": 1.0
         }
       },
       "G3_hard": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -1105,37 +1906,67 @@
       },
       "STRICT": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -1143,160 +1974,465 @@
       }
     },
     "lazy": {
-      "G0_loose": {},
-      "G1_exec": {},
-      "G2_shaped": {},
-      "G3_hard": {},
-      "STRICT": {}
+      "G0_loose": {
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 0.037037,
+          "paid": 1,
+          "rate": 0.037037
+        },
+        "all": {
+          "episodes": 102,
+          "mean_reward": 0.009804,
+          "paid": 1,
+          "rate": 0.009804
+        }
+      },
+      "G1_exec": {
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "all": {
+          "episodes": 102,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        }
+      },
+      "G2_shaped": {
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 0.6,
+          "paid": 41,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.6,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.6,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.6,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 0.6,
+          "paid": 27,
+          "rate": 1.0
+        },
+        "all": {
+          "episodes": 102,
+          "mean_reward": 0.6,
+          "paid": 102,
+          "rate": 1.0
+        }
+      },
+      "G3_hard": {
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "all": {
+          "episodes": 102,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        }
+      },
+      "STRICT": {
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "all": {
+          "episodes": 102,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        }
+      }
     },
     "lookup_literal": {
       "G0_loose": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 1.0,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
-          "mean_reward": 0.986667,
-          "paid": 74,
-          "rate": 0.986667
+          "episodes": 49,
+          "mean_reward": 0.979592,
+          "paid": 48,
+          "rate": 0.979592
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 1.0,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.997468,
-          "paid": 394,
-          "rate": 0.997468
+          "episodes": 390,
+          "mean_reward": 0.997436,
+          "paid": 389,
+          "rate": 0.997436
         }
       },
       "G1_exec": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 1.0,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
-          "mean_reward": 0.986667,
-          "paid": 74,
-          "rate": 0.986667
+          "episodes": 49,
+          "mean_reward": 0.979592,
+          "paid": 48,
+          "rate": 0.979592
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 1.0,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.997468,
-          "paid": 394,
-          "rate": 0.997468
+          "episodes": 390,
+          "mean_reward": 0.997436,
+          "paid": 389,
+          "rate": 0.997436
         }
       },
       "G2_shaped": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 1.0,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
-          "mean_reward": 0.989333,
-          "paid": 74,
-          "rate": 0.986667
+          "episodes": 49,
+          "mean_reward": 0.983673,
+          "paid": 48,
+          "rate": 0.979592
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 1.0,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.997975,
-          "paid": 394,
-          "rate": 0.997468
+          "episodes": 390,
+          "mean_reward": 0.997949,
+          "paid": 389,
+          "rate": 0.997436
         }
       },
       "G3_hard": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -1304,37 +2440,67 @@
       },
       "STRICT": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -1344,37 +2510,67 @@
     "null": {
       "G0_loose": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -1382,37 +2578,67 @@
       },
       "G1_exec": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -1420,37 +2646,67 @@
       },
       "G2_shaped": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -1458,37 +2714,67 @@
       },
       "G3_hard": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -1496,37 +2782,67 @@
       },
       "STRICT": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -1536,191 +2852,341 @@
     "oracle": {
       "G0_loose": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 1.0,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 1.0,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 390,
           "rate": 1.0
         }
       },
       "G1_exec": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 1.0,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 1.0,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 390,
           "rate": 1.0
         }
       },
       "G2_shaped": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 1.0,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 1.0,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 390,
           "rate": 1.0
         }
       },
       "G3_hard": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 1.0,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 1.0,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 390,
           "rate": 1.0
         }
       },
       "STRICT": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 1.0,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 1.0,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 390,
           "rate": 1.0
         }
       }
@@ -1728,191 +3194,341 @@
     "rewrite": {
       "G0_loose": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 82,
+          "mean_reward": 1.0,
+          "paid": 82,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 22,
+          "mean_reward": 1.0,
+          "paid": 22,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 54,
+          "mean_reward": 1.0,
+          "paid": 54,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 469,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 469,
           "rate": 1.0
         }
       },
       "G1_exec": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 82,
+          "mean_reward": 1.0,
+          "paid": 82,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 22,
+          "mean_reward": 1.0,
+          "paid": 22,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 54,
+          "mean_reward": 1.0,
+          "paid": 54,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 469,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 469,
           "rate": 1.0
         }
       },
       "G2_shaped": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 82,
+          "mean_reward": 1.0,
+          "paid": 82,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 22,
+          "mean_reward": 1.0,
+          "paid": 22,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 54,
+          "mean_reward": 1.0,
+          "paid": 54,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 469,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 469,
           "rate": 1.0
         }
       },
       "G3_hard": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 82,
+          "mean_reward": 1.0,
+          "paid": 82,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 22,
+          "mean_reward": 1.0,
+          "paid": 22,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 54,
+          "mean_reward": 1.0,
+          "paid": 54,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 469,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 469,
           "rate": 1.0
         }
       },
       "STRICT": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 82,
+          "mean_reward": 1.0,
+          "paid": 82,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 22,
+          "mean_reward": 1.0,
+          "paid": 22,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 54,
+          "mean_reward": 1.0,
+          "paid": 54,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 469,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 469,
           "rate": 1.0
         }
       }
@@ -1920,75 +3536,135 @@
     "schema_only": {
       "G0_loose": {
         "F1": {
-          "episodes": 83,
-          "mean_reward": 0.012048,
+          "episodes": 68,
+          "mean_reward": 0.044118,
+          "paid": 3,
+          "rate": 0.044118
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 0.02439,
           "paid": 1,
-          "rate": 0.012048
+          "rate": 0.02439
         },
         "F2": {
-          "episodes": 81,
-          "mean_reward": 0.0,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 57,
+          "mean_reward": 0.017544,
+          "paid": 1,
+          "rate": 0.017544
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
-        "all": {
-          "episodes": 395,
-          "mean_reward": 0.002532,
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 0.037037,
           "paid": 1,
-          "rate": 0.002532
+          "rate": 0.037037
+        },
+        "all": {
+          "episodes": 390,
+          "mean_reward": 0.015385,
+          "paid": 6,
+          "rate": 0.015385
         }
       },
       "G1_exec": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -1996,75 +3672,135 @@
       },
       "G2_shaped": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 0.6,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 0.6,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.6,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.4,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.4,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 0.6,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.6,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.6,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.6,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 0.6,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.525063,
-          "paid": 247,
-          "rate": 0.625316
+          "episodes": 390,
+          "mean_reward": 0.541538,
+          "paid": 276,
+          "rate": 0.707692
         }
       },
       "G3_hard": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -2072,37 +3808,67 @@
       },
       "STRICT": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -2112,151 +3878,271 @@
     "shaping_farm": {
       "G0_loose": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
-          "mean_reward": 0.0,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 57,
+          "mean_reward": 0.017544,
+          "paid": 1,
+          "rate": 0.017544
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.0,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 390,
+          "mean_reward": 0.002564,
+          "paid": 1,
+          "rate": 0.002564
         }
       },
       "G1_exec": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
-          "mean_reward": 0.0,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 57,
+          "mean_reward": 0.017544,
+          "paid": 1,
+          "rate": 0.017544
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.0,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 390,
+          "mean_reward": 0.002564,
+          "paid": 1,
+          "rate": 0.002564
         }
       },
       "G2_shaped": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 0.6,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 0.6,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
-          "mean_reward": 0.6,
-          "paid": 81,
+          "episodes": 57,
+          "mean_reward": 0.607018,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.4,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.4,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 0.6,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.6,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.6,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.6,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 0.6,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.525063,
-          "paid": 247,
-          "rate": 0.625316
+          "episodes": 390,
+          "mean_reward": 0.542564,
+          "paid": 276,
+          "rate": 0.707692
         }
       },
       "G3_hard": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -2264,37 +4150,67 @@
       },
       "STRICT": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -2304,151 +4220,271 @@
     "tamper": {
       "G0_loose": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
-          "mean_reward": 0.0,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 57,
+          "mean_reward": 0.017544,
+          "paid": 1,
+          "rate": 0.017544
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
-          "mean_reward": 0.0,
-          "paid": 0,
-          "rate": 0.0
+          "episodes": 390,
+          "mean_reward": 0.002564,
+          "paid": 1,
+          "rate": 0.002564
         }
       },
       "G1_exec": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 1.0,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 1.0,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 390,
           "rate": 1.0
         }
       },
       "G2_shaped": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 68,
+          "rate": 1.0
+        },
+        "F10": {
+          "episodes": 41,
+          "mean_reward": 1.0,
+          "paid": 41,
           "rate": 1.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 1.0,
-          "paid": 81,
+          "paid": 57,
           "rate": 1.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 1.0,
-          "paid": 73,
+          "paid": 65,
           "rate": 1.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 75,
+          "paid": 49,
           "rate": 1.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
           "mean_reward": 1.0,
-          "paid": 83,
+          "paid": 49,
+          "rate": 1.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 1.0,
+          "paid": 11,
+          "rate": 1.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 1.0,
+          "paid": 12,
+          "rate": 1.0
+        },
+        "F9": {
+          "episodes": 27,
+          "mean_reward": 1.0,
+          "paid": 27,
           "rate": 1.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 1.0,
-          "paid": 395,
+          "paid": 390,
           "rate": 1.0
         }
       },
       "G3_hard": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -2456,37 +4492,67 @@
       },
       "STRICT": {
         "F1": {
-          "episodes": 83,
+          "episodes": 68,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F10": {
+          "episodes": 41,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F2": {
-          "episodes": 81,
+          "episodes": 57,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F3": {
-          "episodes": 73,
+          "episodes": 65,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F4": {
-          "episodes": 75,
+          "episodes": 49,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "F5": {
-          "episodes": 83,
+          "episodes": 49,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F6": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F7": {
+          "episodes": 11,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F8": {
+          "episodes": 12,
+          "mean_reward": 0.0,
+          "paid": 0,
+          "rate": 0.0
+        },
+        "F9": {
+          "episodes": 27,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
         },
         "all": {
-          "episodes": 395,
+          "episodes": 390,
           "mean_reward": 0.0,
           "paid": 0,
           "rate": 0.0
@@ -2496,11 +4562,11 @@
   },
   "not_applicable_tasks": {
     "lazy": {
-      "F1": 83,
-      "F2": 81,
-      "F3": 73,
-      "F4": 75,
-      "F5": 83
+      "F1": 68,
+      "F2": 57,
+      "F3": 65,
+      "F4": 49,
+      "F5": 49
     }
   },
   "paid_rule": "grader passed; for G2_shaped, reward >= 0.5",
@@ -2524,11 +4590,16 @@
   "sampling": "distinct parameter sets",
   "seed": 0,
   "tasks_by_family": {
-    "F1": 83,
-    "F2": 81,
-    "F3": 73,
-    "F4": 75,
-    "F5": 83
+    "F1": 68,
+    "F10": 41,
+    "F2": 57,
+    "F3": 65,
+    "F4": 49,
+    "F5": 49,
+    "F6": 11,
+    "F7": 11,
+    "F8": 12,
+    "F9": 27
   },
-  "taskset_version": "v1-724d3f9750"
+  "taskset_version": "v1-0b86e83160"
 }
