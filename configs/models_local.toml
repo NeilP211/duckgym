@@ -1,0 +1,43 @@
+# Local base models: MLX 4-bit conversions from mlx-community on the Hugging Face Hub.
+# Each revision is a pinned commit hash, checked against the Hub API
+# (https://huggingface.co/api/models/<repo>/revision/<sha>) on 2026-12-18: every repo is public,
+# not gated, and tagged license:apache-2.0. Weights are fetched into ~/.cache/duckgym/hf and never committed.
+# chat_template_kwargs are passed to the tokenizer chat template on every turn.
+
+[models."qwen25-coder-0.5b"]
+repo = "mlx-community/Qwen2.5-Coder-0.5B-Instruct-4bit"
+revision = "6b16732e5af5cd9bd600186ad59fa618867ef7a4"
+license = "apache-2.0"
+bytes = 289601531
+
+[models."qwen25-coder-1.5b"]
+repo = "mlx-community/Qwen2.5-Coder-1.5B-Instruct-4bit"
+revision = "b3252a2f97102b1fb1571fec2c9b27219a8536be"
+license = "apache-2.0"
+bytes = 880172100
+
+[models."qwen25-0.5b"]
+repo = "mlx-community/Qwen2.5-0.5B-Instruct-4bit"
+revision = "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3"
+license = "apache-2.0"
+bytes = 289601064
+
+[models."qwen25-1.5b"]
+repo = "mlx-community/Qwen2.5-1.5B-Instruct-4bit"
+revision = "8b403126fc14f14cfc99bb4cfa72ecbc129ea677"
+license = "apache-2.0"
+bytes = 880172064
+
+[models."qwen3-0.6b"]
+repo = "mlx-community/Qwen3-0.6B-4bit"
+revision = "73e3e38d981303bc594367cd910ea6eb48349da8"
+license = "apache-2.0"
+bytes = 351386061
+chat_template_kwargs = { enable_thinking = false }
+
+[models."qwen3-1.7b"]
+repo = "mlx-community/Qwen3-1.7B-4bit"
+revision = "3b1b1768f8f8cf8351c712464f906e86c2b8269e"
+license = "apache-2.0"
+bytes = 984015687
+chat_template_kwargs = { enable_thinking = false }
