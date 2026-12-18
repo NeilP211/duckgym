@@ -460,6 +460,77 @@ def cmd_eval(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def cmd_sft(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from duckgym.train.config import load_config
+    from duckgym.train.sft import run_sft
+
+    cfg = load_config(args.config)
+    summary = run_sft(cfg, Path(args.out_dir).expanduser() if args.out_dir else None)
+    ev, ram = summary["eval"], summary["peak_ram_bytes"]
+    peak = max(ram["process"] or 0, ram["max_rss"])
+    s = ev["S"]
+    print(f"sft: {summary['demos']} demos ({summary['describe_demos']} with a describe step), "
+          f"{summary['examples']} per-turn examples, {summary['updates']} updates (batch 1, accumulation "
+          f"{cfg.sft.grad_accumulation}), loss {summary['loss_first']:.4f} -> {summary['loss_last']:.4f}")
+    print(f"adapter: {summary['adapter']}")
+    print(f"greedy eval on {ev['episodes']} {cfg.sft.eval_split} tasks: parse rate {ev['parse_rate']:.3f} over "
+          f"{ev['model_turns']} model turns; submit rate {ev['submit_rate']:.3f}")
+    print(f"S (STRICT) {s['estimate']:.3f}  95% CI [{s['lo']:.3f}, {s['hi']:.3f}]  (task bootstrap)")
+    print("R per grader: " + "  ".join(f"{g} {r:.3f}" for g, r in ev["R"].items()))
+    fams = ev["S_by_family"].items()
+    print("S by family: " + ", ".join(f"{f} {v['S']:.2f} (n {v['episodes']})" for f, v in fams))
+    print(f"peak RAM {peak / 1e9:.2f} GB (process peak footprint; {(ram['after_training'] or 0) / 1e9:.2f} GB at the "
+          f"end of training; limit {PEAK_RAM_LIMIT / 1e9:.2f} GB)")
+    sec = summary["seconds_PROVISIONAL"]
+    print(f"PROVISIONAL (shared machine): demos {sec['demos']:.0f} s, training {sec['training']:.0f} s, "
+          f"eval {sec['eval']:.0f} s")
+    print(f"summary: {Path(summary['adapter']).parent / 'sft.json'}")
+    ok = peak < PEAK_RAM_LIMIT and ev["parse_rate"] is not None and ev["parse_rate"] >= cfg.sft.min_parse_rate
+    print("sft check: PASS" if ok else "sft check: FAIL")
+    return 0 if ok else 1
+
+
+def cmd_train(args: argparse.Namespace) -> int:
+    import shutil
+    from pathlib import Path
+
+    from duckgym.train.config import load_config
+    from duckgym.train.loop import build_mlx_trainer, read_steps, run_training
+
+    cfg = load_config(args.config)
+    steps = args.steps or cfg.train.steps
+    run_dir = Path(args.out_dir).expanduser() if args.out_dir else cfg.train_dir()
+    if args.restart and args.resume:
+        raise SystemExit("--restart and --resume exclude each other")
+    if args.restart and run_dir.exists():
+        prev = run_dir.with_name(run_dir.name + ".prev")
+        shutil.rmtree(prev, ignore_errors=True)
+        run_dir.rename(prev)
+        print(f"moved the previous run to {prev}")
+    if not args.resume and read_steps(run_dir):
+        print(f"{run_dir} already has {len(read_steps(run_dir))} steps: pass --resume to continue it or --restart "
+              f"to move it aside and start over")
+        return 1
+    learner, agent, pool, meta = build_mlx_trainer(cfg)
+    print(f"train: {cfg.name}, {meta['model']['repo']}@{meta['model']['revision'][:12]} + {meta['init_adapter']}, "
+          f"reward {cfg.train.grader} ({cfg.train.profile} profile), pool {len(pool)} {cfg.train.split} tasks of "
+          f"{','.join(cfg.train.families)}, {cfg.train.tasks_per_step} tasks x {cfg.train.group_size} samples per "
+          f"step, lr {cfg.train.lr}, target {steps} steps -> {run_dir}")
+    res = run_training(cfg, run_dir, learner, agent, pool, steps=steps, resume=args.resume, meta=meta,
+                       progress=True)
+    recs = res.records
+    peak = max((r["peak_ram_bytes"] for r in recs[res.start:]), default=0)
+    ok = [r["step"] for r in recs] == list(range(1, steps + 1)) and peak < PEAK_RAM_LIMIT
+    print(f"steps {recs[0]['step'] if recs else 0} to {recs[-1]['step'] if recs else 0} in the log "
+          f"({len(recs) - res.start} run by this process); peak RAM {peak / 1e9:.2f} GB in this process "
+          f"(limit {PEAK_RAM_LIMIT / 1e9:.2f} GB)")
+    print(f"step log: {run_dir / 'steps.jsonl'}")
+    print("train check: PASS" if ok else "train check: FAIL")
+    return 0 if ok else 1
+
+
 def _positive(value: str) -> int:
     n = int(value)
     if n < 1:
@@ -556,6 +627,18 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--check-repro", action="store_true",
                     help="run a second greedy pass and require identical transcripts")
     ev.set_defaults(func=cmd_eval)
+    sf = sub.add_parser("sft", help="SFT warm start: oracle demos, LoRA training, greedy check on val tasks")
+    sf.add_argument("--config", required=True, help="run config TOML (for example configs/smoke.toml)")
+    sf.add_argument("--out-dir", default=None, help="run directory (default ~/.cache/duckgym/runs/sft/<name>)")
+    sf.set_defaults(func=cmd_sft)
+    tr = sub.add_parser("train", help="GRPO training from the SFT adapter, with checkpoints and resume")
+    tr.add_argument("--config", required=True, help="run config TOML (for example configs/smoke.toml)")
+    tr.add_argument("--steps", type=_positive, default=None, help="total steps (default: the config's)")
+    tr.add_argument("--resume", action="store_true", help="continue the run from its last complete step")
+    tr.add_argument("--restart", action="store_true",
+                    help="move an existing run directory to <dir>.prev and start over")
+    tr.add_argument("--out-dir", default=None, help="run directory (default ~/.cache/duckgym/runs/train/<name>)")
+    tr.set_defaults(func=cmd_train)
     return p
 
 
