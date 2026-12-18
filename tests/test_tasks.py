@@ -433,8 +433,8 @@ def test_question_paraphrases_differ_and_name_parameters(shop_tasks):
 
 
 def test_family_registry():
-    assert set(FAMILIES) == {"F1", "F2", "F3", "F4", "F5"}
-    assert [FAMILIES[f].tier for f in sorted(FAMILIES)] == [1, 1, 2, 2, 2]
+    assert set(FAMILIES) == {"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8"}
+    assert [FAMILIES[f].tier for f in sorted(FAMILIES)] == [1, 1, 2, 2, 2, 3, 3, 3]
     with pytest.raises(KeyError):
         get_family("F9")
 
