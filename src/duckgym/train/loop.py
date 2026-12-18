@@ -329,10 +329,12 @@ class TrainResult:
 
 def run_training(cfg: RunConfig, run_dir: Path, learner: Learner, agent: Any, pool: Sequence[Task], *,
                  steps: int, resume: bool, meta: dict | None = None, db_path: Callable[[str], Path] | None = None,
-                 workdir: Path | None = None, progress: bool = False) -> TrainResult:
+                 workdir: Path | None = None, progress: bool = False,
+                 after_checkpoint: Callable[[int], None] | None = None) -> TrainResult:
     """Run (or continue) training up to ``steps`` complete steps. ``learner`` must hold the initial
     state (the SFT adapter and a fresh optimizer); with ``resume`` it is replaced by the newest usable
-    checkpoint of ``run_dir``."""
+    checkpoint of ``run_dir``. ``after_checkpoint(step)`` runs after each checkpoint is written and
+    before that step's record is appended, so a crash inside it makes the step run again on resume."""
     run_dir = Path(run_dir)
     meta = dict(meta or {})
     meta.update({"config": cfg.to_json(), "config_digest": cfg.digest(), "pool_size": len(pool)})
@@ -373,6 +375,7 @@ def run_training(cfg: RunConfig, run_dir: Path, learner: Learner, agent: Any, po
             t2 = time.perf_counter()
             norm = learner.update(sg.grads)
             t3 = time.perf_counter()
+            hook_s = 0.0
             write_step_transcripts(run_dir, s, [r for g in groups for r in g])
             if s % t.checkpoint_every == 0 or s == steps:
                 tmp = checkpoint_dir(run_dir, s).with_name(f"step-{s:06d}.tmp")
@@ -381,9 +384,15 @@ def run_training(cfg: RunConfig, run_dir: Path, learner: Learner, agent: Any, po
                 os.replace(tmp, checkpoint_dir(run_dir, s))
                 for old in checkpoint_steps(run_dir)[:-t.keep_checkpoints]:
                     shutil.rmtree(checkpoint_dir(run_dir, old))
+                if after_checkpoint is not None:
+                    te = time.perf_counter()
+                    after_checkpoint(s)
+                    hook_s = time.perf_counter() - te
             t4 = time.perf_counter()
             seconds = {"rollout": round(t1 - t0, 3), "backward": round(t2 - t1, 3), "update": round(t3 - t2, 3),
-                       "write": round(t4 - t3, 3), "total": round(t4 - t0, 3)}
+                       "write": round(t4 - t3 - hook_s, 3), "total": round(t4 - t0, 3)}
+            if after_checkpoint is not None:
+                seconds["after_checkpoint"] = round(hook_s, 3)
             rec = step_record(s, groups, sg, norm, learner.digest(), seconds)
             rec.update({"pid": os.getpid(), "first_step_of_process": start + 1,
                         "time": time.strftime("%Y-%m-%dT%H:%M:%S"), "peak_ram_bytes": _peak_ram()})
