@@ -459,6 +459,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+audit = [
+    { name = "loophole" },
+]
 openenv = [
     { name = "openenv-core" },
 ]
@@ -476,6 +479,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "duckdb", specifier = ">=2.0.1" },
+    { name = "loophole", marker = "extra == 'audit'", git = "https://github.com/NeilP211/loophole?rev=a8262577c6411cfb91ee3708c0817d6a1b211b60" },
     { name = "mlx", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'", specifier = ">=0.32.5" },
     { name = "mlx-lm", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'", specifier = ">=0.32.2" },
     { name = "numpy", specifier = ">=2" },
@@ -484,7 +488,7 @@ requires-dist = [
     { name = "sqlglot", specifier = ">=30.40.0" },
     { name = "verifiers", marker = "extra == 'verifiers'", specifier = "==0.5.1" },
 ]
-provides-extras = ["verifiers", "openenv"]
+provides-extras = ["verifiers", "openenv", "audit"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -772,8 +776,8 @@ name = "httpcore2"
 version = "2.18.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "h11" },
-    { name = "truststore" },
+    { name = "h11", marker = "sys_platform != 'emscripten'" },
+    { name = "truststore", marker = "sys_platform != 'emscripten'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/5b/0a/1876043c01e3b70e99f7191e7ee27d7814ce78c53bbd45192fe49b4b1f1d/httpcore2-2.18.1.tar.gz", hash = "sha256:102fedc5041ea203b7776445c5a3a41566d8225b030a4bb33cd9c7486645cd5e", size = 72736, upload-time = "2026-12-07T12:51:55.224Z" }
 wheels = [
@@ -1149,6 +1153,11 @@ wheels = [
 ]
 
 [[package]]
+name = "loophole"
+version = "0.1.0"
+source = { git = "https://github.com/NeilP211/loophole?rev=a8262577c6411cfb91ee3708c0817d6a1b211b60#a8262577c6411cfb91ee3708c0817d6a1b211b60" }
+
+[[package]]
 name = "markdown-it-py"
 version = "4.4.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1279,13 +1288,13 @@ name = "mlx-lm"
 version = "0.32.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "jinja2" },
+    { name = "jinja2", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
     { name = "mlx", marker = "sys_platform == 'darwin'" },
-    { name = "numpy" },
-    { name = "protobuf" },
-    { name = "pyyaml" },
-    { name = "sentencepiece" },
-    { name = "transformers" },
+    { name = "numpy", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "protobuf", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "pyyaml", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "sentencepiece", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "transformers", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/e1/46/eff1c17019b82912020d4d716527e6fcf4ac392b55cddef03eeb60566ab4/mlx_lm-0.32.2.tar.gz", hash = "sha256:1af8a92f6a141c3e2bf5b0369ac4464203a8e2189c47b9e40d3e921e5b3a1fe9", size = 449827, upload-time = "2026-10-16T02:49:34.781Z" }
 wheels = [

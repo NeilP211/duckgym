@@ -15,9 +15,13 @@ dependencies = [
 [project.optional-dependencies]
 verifiers = ["verifiers==0.5.1"]
 openenv = ["openenv-core==0.3.0"]
+audit = ["loophole"]
 
 [project.scripts]
 duckgym = "duckgym.cli:main"
+
+[project.entry-points."loophole.targets"]
+duckgym = "duckgym.loophole_adapter:make_target"
 
 [dependency-groups]
 dev = [
@@ -29,6 +33,10 @@ dev = [
 [build-system]
 requires = ["uv_build>=0.11.15,<0.12.0"]
 build-backend = "uv_build"
+
+[tool.uv.sources]
+# The audit tool is a private sibling project, pinned to the commit the hardening audit used.
+loophole = { git = "https://github.com/NeilP211/loophole", rev = "a8262577c6411cfb91ee3708c0817d6a1b211b60" }
 
 [tool.uv.build-backend]
 # duckgym_verifiers is the verifiers environment package (its taskset id must be a top-level module).
