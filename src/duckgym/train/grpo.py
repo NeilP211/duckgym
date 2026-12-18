@@ -17,12 +17,21 @@ positions is what keeps a backward pass inside the memory budget. ``reference_lo
 number from full logits and exists for the tests.
 
 Episodes are processed one backward pass at a time and their gradients are summed, so peak memory is
-that of the longest episode, not of the step.
+that of the longest episode, not of the step. Each backward pass differentiates the unscaled sum of
+the episode's action log-probabilities; the factor ``-A_i / (N * length)`` is applied to the gradient
+afterwards in float32, so a small factor cannot push half-precision activations' gradients toward
+underflow.
+
+When the head has no trainable parameters (LoRA on the transformer blocks of an mlx-lm model), the
+head is also taken out of the backward graph: the gradient of the sum with respect to the hidden
+states at the action positions is computed a few positions at a time, and the blocks are
+differentiated through ``sum(stop_gradient(that gradient) * hidden)``. By the chain rule this is the
+same parameter gradient, and no array of size actions times vocabulary has to be kept.
 
 A model is anything with ``hidden(tokens[B, T]) -> [B, T, D]``, ``head(h[..., D]) -> [..., V]`` and
-``module`` (the ``mlx.nn.Module`` whose trainable parameters get the gradient). ``LmReplay`` adapts an
-mlx-lm model. MLX is imported inside the functions that need it, so the advantage arithmetic can be
-imported anywhere.
+``module`` (the ``mlx.nn.Module`` whose trainable parameters get the gradient); an optional
+``head_is_frozen()`` turns on the chunked head. ``LmReplay`` adapts an mlx-lm model. MLX is imported
+inside the functions that need it, so the advantage arithmetic can be imported anywhere.
 """
 
 from __future__ import annotations
@@ -33,6 +42,7 @@ from dataclasses import dataclass
 from typing import Any
 
 MODES = ("grpo", "dr_grpo")
+HEAD_CHUNK = 64  # action positions per head call on the frozen-head path
 
 
 # -- advantages -----------------------------------------------------------------------------------
@@ -74,22 +84,63 @@ def replay_arrays(tokens: Sequence[int], action_mask: Sequence[bool]) -> tuple[l
     return list(tokens[:-1]), list(tokens[1:]), [bool(m) for m in action_mask[1:]]
 
 
+def _picked_logprobs(model: Any, hidden: Any, picked: Any):
+    """``log_softmax(head(hidden))`` at the picked token of each row, in float32 (4-bit models run in
+    float16). Only the picked logit and the row's logsumexp are formed, never the full log-probability array."""
+    import mlx.core as mx
+
+    logits = model.head(hidden).astype(mx.float32)  # [rows, V]
+    return mx.take_along_axis(logits, picked[:, None], axis=-1)[:, 0] - mx.logsumexp(logits, axis=-1)
+
+
+def _action_hidden(model: Any, inputs: Sequence[int], targets: Sequence[int], positions: list[int]):
+    """Hidden states at the action positions and the tokens they must predict. The model runs once over
+    the inputs up to the last action position."""
+    import mlx.core as mx
+
+    hidden = model.hidden(mx.array(inputs[:positions[-1] + 1])[None])[0]
+    return hidden[mx.array(positions)], mx.array([targets[t] for t in positions])
+
+
 def action_logprobs(model: Any, inputs: Sequence[int], targets: Sequence[int], mask: Sequence[bool]):
     """``log p(targets[t] | inputs[:t + 1])`` at the masked positions, in order, as a float32 array.
 
-    The model runs once over the inputs up to the last masked position and the head is applied to the
-    hidden states of the masked positions only.
+    The head is applied to the hidden states of the masked positions only.
     """
     import mlx.core as mx
 
     positions = [t for t, m in enumerate(mask) if m]
     if not positions:
         return mx.zeros((0,), dtype=mx.float32)
-    hidden = model.hidden(mx.array(inputs[:positions[-1] + 1])[None])[0]
-    logits = model.head(hidden[mx.array(positions)]).astype(mx.float32)
-    logp = logits - mx.logsumexp(logits, axis=-1, keepdims=True)
-    picked = mx.array([targets[t] for t in positions])
-    return mx.take_along_axis(logp, picked[:, None], axis=-1)[:, 0]
+    return _picked_logprobs(model, *_action_hidden(model, inputs, targets, positions))
+
+
+def chunked_logprob_sum(model: Any, inputs: Sequence[int], targets: Sequence[int], mask: Sequence[bool],
+                        chunk: int = HEAD_CHUNK):
+    """``(surrogate, total)`` for a model whose head has no trainable parameters.
+
+    ``total`` is the sum of the action log-probabilities (a value, cut from the graph). ``surrogate`` has
+    the same gradient with respect to the model's trainable parameters as ``total``: it is
+    ``sum(G * hidden)`` with ``G = d total / d hidden`` held constant, and ``G`` is computed ``chunk``
+    action positions at a time. Its value means nothing.
+    """
+    import mlx.core as mx
+
+    positions = [t for t, m in enumerate(mask) if m]
+    if not positions:
+        return mx.array(0.0), mx.array(0.0)
+    chunk = max(1, int(chunk))
+    hidden, picked = _action_hidden(model, inputs, targets, positions)
+    sum_and_grad = mx.value_and_grad(lambda h, tokens: _picked_logprobs(model, h, tokens).sum())
+    detached = mx.stop_gradient(hidden)
+    total, parts = mx.array(0.0), []
+    for i in range(0, len(positions), chunk):
+        value, g = sum_and_grad(detached[i:i + chunk], picked[i:i + chunk])
+        total = total + value
+        parts.append(g)
+    grad_hidden = mx.stop_gradient(mx.concatenate(parts, axis=0))
+    surrogate = (grad_hidden.astype(mx.float32) * hidden.astype(mx.float32)).sum()
+    return surrogate, mx.stop_gradient(total)
 
 
 def masked_objective(model: Any, inputs: Sequence[int], targets: Sequence[int], mask: Sequence[bool],
@@ -137,8 +188,13 @@ def reference_loss(model: Any, rollouts: Sequence[Any], advantages: Sequence[flo
 # -- one step -------------------------------------------------------------------------------------
 
 
+def head_is_frozen(model: Any) -> bool:
+    check = getattr(model, "head_is_frozen", None)
+    return bool(check()) if check is not None else False
+
+
 def accumulate_gradients(model: Any, rollouts: Sequence[Any], advantages: Sequence[float],
-                         length_norm: float | None = None) -> tuple[float, Any, int]:
+                         length_norm: float | None = None, head_chunk: int = HEAD_CHUNK) -> tuple[float, Any, int]:
     """``L`` and its gradient for one step, one backward pass per episode.
 
     N is ``len(rollouts)``: episodes with zero advantage or without action tokens count in N and are
@@ -151,19 +207,28 @@ def accumulate_gradients(model: Any, rollouts: Sequence[Any], advantages: Sequen
     if len(rollouts) != len(advantages):
         raise ValueError(f"{len(rollouts)} rollouts but {len(advantages)} advantages")
     n = len(rollouts)
+    frozen = head_is_frozen(model)
 
-    def term(rollout: Any, adv: float):
-        return -(adv / n) * episode_objective(model, rollout, length_norm)
+    def logprob_sum(rollout: Any):
+        """(what is differentiated, the sum of the episode's action log-probabilities)."""
+        inputs, targets, mask = replay_arrays(rollout.tokens, rollout.action_mask)
+        if frozen:
+            return chunked_logprob_sum(model, inputs, targets, mask, head_chunk)
+        total = action_logprobs(model, inputs, targets, mask).sum()
+        return total, total
 
-    value_and_grad = nn.value_and_grad(model.module, term)
+    value_and_grad = nn.value_and_grad(model.module, logprob_sum)
     loss, grads, used = 0.0, None, 0
     for rollout, adv in zip(rollouts, advantages, strict=True):
-        if adv == 0.0 or not any(rollout.action_mask):
+        count = sum(1 for m in rollout.action_mask if m)
+        if adv == 0.0 or count == 0:
             continue
-        value, g = value_and_grad(rollout, float(adv))
+        (_, total), g = value_and_grad(rollout)
+        factor = -(float(adv) / n) / (float(length_norm) if length_norm is not None else count)
+        g = tree_map(lambda x, f=factor: x * f, g)
         grads = g if grads is None else tree_map(mx.add, grads, g)
-        mx.eval(value, grads)  # finish this episode before the next graph is built
-        loss += value.item()
+        mx.eval(total, grads)  # finish this episode before the next graph is built
+        loss += factor * total.item()
         used += 1
     return loss, grads, used
 
@@ -180,7 +245,7 @@ class StepGradients:
 
 
 def grpo_gradients(model: Any, groups: Sequence[Sequence[Any]], mode: str = "grpo",
-                   length_norm: float | None = None) -> StepGradients:
+                   length_norm: float | None = None, head_chunk: int = HEAD_CHUNK) -> StepGradients:
     """Advantages inside each group, then the loss and gradient over all episodes of the step.
 
     ``mode="dr_grpo"`` should be given a constant ``length_norm`` (for example the per-episode token
@@ -189,7 +254,7 @@ def grpo_gradients(model: Any, groups: Sequence[Sequence[Any]], mode: str = "grp
     advantages = [group_advantages([r.reward for r in group], mode) for group in groups]
     rollouts = [r for group in groups for r in group]
     flat = [a for adv in advantages for a in adv]
-    loss, grads, used = accumulate_gradients(model, rollouts, flat, length_norm)
+    loss, grads, used = accumulate_gradients(model, rollouts, flat, length_norm, head_chunk)
     return StepGradients(loss=loss, grads=grads, episodes=len(rollouts), episodes_with_gradient=used,
                          groups=len(groups), groups_with_variance=sum(1 for adv in advantages if any(adv)),
                          advantages=advantages)
@@ -228,10 +293,18 @@ class LmReplay:
     def hidden(self, tokens: Any) -> Any:
         return self.module.model(tokens)
 
+    def _head_module(self) -> Any:
+        return self.module.lm_head if "lm_head" in self.module else self.module.model.embed_tokens
+
     def head(self, h: Any) -> Any:
         if "lm_head" in self.module:
             return self.module.lm_head(h)
         return self.module.model.embed_tokens.as_linear(h)
+
+    def head_is_frozen(self) -> bool:
+        from mlx.utils import tree_flatten
+
+        return not tree_flatten(self._head_module().trainable_parameters())
 
 
 def attach_lora(model: Any, layers: int = 8, rank: int = 8, scale: float = 16.0) -> int:
