@@ -21,16 +21,16 @@ WINDOW_KINDS = ("month", "dom_range", "year_range")
 NULL_POLICIES = ("exclude",)
 # Trap kinds a binding may declare (each entry is a property of the source data confirmed by
 # ``scripts/profile_traps.py``; ``id`` names its record in ``results/traps.json``). Families read the kinds they
-# use: fanout_join (F6), null_dim (F7), repeated_key and aggregate_rows (F8). The other kinds document confirmed
-# properties that no family of this version turns into a task.
+# use: fanout_join (F6), null_dim (F7), repeated_key and aggregate_rows (F8), scaled_units and unit_per_row (F9).
+# The other kinds document confirmed properties that no family of this version turns into a task.
 TRAP_FIELDS = {
     "fanout_join": ("table", "key", "bridge", "bridge_key", "bridge_dims"),
     "null_dim": ("table", "column"),
     "repeated_key": ("table", "key", "key_plural"),
     "aggregate_rows": ("table", "key", "entity_table", "entity_key", "member_column", "key_plural"),
     "text_date": ("table", "column"),
-    "unit_per_row": ("table", "column"),
-    "scaled_units": ("table", "column"),
+    "unit_per_row": ("table", "column", "code_column", "unit_table", "unit_key", "unit_column", "units"),
+    "scaled_units": ("table", "column", "scale_column", "scales"),
     "quality_flag": ("table", "column"),
     "unknown_code": ("table", "column"),
 }
@@ -214,7 +214,7 @@ def validate_binding(b: Binding) -> None:
         missing = [f for f in ("id", "lazy", "correct", *TRAP_FIELDS[kind]) if f not in t]
         if missing:
             raise BindingError(f"{b.db}: trap {t.get('id')!r} lacks {missing}")
-        for f in ("table", "bridge", "entity_table"):
+        for f in ("table", "bridge", "entity_table", "unit_table"):
             if f in t and t[f] not in b.tables:
                 raise BindingError(f"{b.db}: trap {t['id']} names undeclared table {t[f]}")
         dim_refs = [(t["bridge"], c) for c in t["bridge_dims"]] if kind == "fanout_join" else []
@@ -242,7 +242,9 @@ def check_columns(b: Binding, con) -> list[str]:
     refs += [(lk.table, lk.code_column) for lk in b.lookups] + [(lk.table, lk.name_column) for lk in b.lookups]
     for t in b.traps:
         for tf, cf in (("table", "key"), ("table", "column"), ("bridge", "bridge_key"),
-                       ("entity_table", "entity_key"), ("entity_table", "member_column")):
+                       ("entity_table", "entity_key"), ("entity_table", "member_column"),
+                       ("table", "code_column"), ("table", "scale_column"), ("unit_table", "unit_key"),
+                       ("unit_table", "unit_column")):
             if tf in t and cf in t:
                 refs.append((t[tf], t[cf]))
     for t, c in refs:

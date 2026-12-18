@@ -189,3 +189,36 @@ def distinct_count(rows: list[dict], key: str, filters: Sequence[Sequence], memb
 def member_keys(entity_rows: list[dict], entity_key: str, member_column: str) -> set:
     """Keys of the entity rows whose member column is not NULL (for WDI: economies, which have a region)."""
     return {r[entity_key] for r in entity_rows if r[entity_key] is not None and r[member_column] is not None}
+
+
+def unit_of(unit_rows: list[dict], key: str, unit_column: str, code) -> str | None:
+    """F9: the unit name of the lookup row whose key equals the code (None when there is no such row)."""
+    for r in unit_rows:
+        if r[key] is not None and r[key] == code:
+            return r[unit_column]
+    return None
+
+
+def scaled_agg(rows: list[dict], column: str, agg: str, filters: Sequence[Sequence], factor: Decimal) -> list[tuple]:
+    """F9: an aggregate of ``column x factor`` over the rows matching every filter, computed exactly in Decimal."""
+    vals = [Decimal(r[column]) * factor for r in rows if r[column] is not None and matches(r, filters)]
+    if not vals:
+        return [(None,)]
+    if agg == "avg":
+        return [(sum(vals) / len(vals),)]
+    return [(aggregate(vals, agg),)]
+
+
+def lookup_codes(lookup_rows: list[dict], code: str, name: str, value: str) -> set:
+    """F10: every non-NULL code of the lookup rows whose name equals the value exactly."""
+    return {r[code] for r in lookup_rows if r[code] is not None and r[name] == value}
+
+
+def code_lookup_agg(rows: list[dict], code_column: str, codes: set, filters: Sequence[Sequence], agg: str,
+                    measure: str | None) -> list[tuple]:
+    """F10: count of rows, or an aggregate of a measure, over the rows whose code is one of the codes and that match
+    every filter."""
+    sel = [r for r in rows if r[code_column] is not None and r[code_column] in codes and matches(r, filters)]
+    if agg == "count":
+        return [(len(sel),)]
+    return [(aggregate([r[measure] for r in sel], agg),)]

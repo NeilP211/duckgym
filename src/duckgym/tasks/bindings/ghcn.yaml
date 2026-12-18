@@ -24,7 +24,15 @@ dates:
 lookups:
   - {table: stations, code_column: id, name_column: name}
 traps:
-  - {id: ghcn.tenths, kind: scaled_units, table: obs, column: data_value,
+  # GHCN-Daily readme: PRCP in tenths of mm, TMAX and TMIN in tenths of degrees C (SNOW is in mm, not scaled).
+  - {id: ghcn.tenths, kind: scaled_units, table: obs, column: data_value, scale_column: element,
+     scales: [
+       {value: TMAX, factor: "0.1", unit: degrees Celsius, stored: tenths of a degree Celsius,
+        label: daily maximum temperature, aggs: [avg, max, min]},
+       {value: TMIN, factor: "0.1", unit: degrees Celsius, stored: tenths of a degree Celsius,
+        label: daily minimum temperature, aggs: [avg, max, min]},
+       {value: PRCP, factor: "0.1", unit: millimeters, stored: tenths of a millimeter,
+        label: daily precipitation, aggs: [sum, avg, max]}],
      lazy: "read TMAX, TMIN and PRCP as degrees C and mm", correct: "divide by 10 (tenths of degrees C, tenths of mm)"}
   - {id: ghcn.quality_flags, kind: quality_flag, table: obs, column: q_flag,
      lazy: "use every value", correct: "q_flag IS NULL (did not fail any quality assurance check)"}

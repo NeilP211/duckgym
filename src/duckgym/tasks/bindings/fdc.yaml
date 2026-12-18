@@ -34,5 +34,10 @@ lookups:
   - {table: food_category, code_column: id, name_column: description}
   - {table: food, code_column: fdc_id, name_column: description}
 traps:
-  - {id: fdc.units_per_nutrient, kind: unit_per_row, table: food_nutrient, column: amount,
-     lazy: "aggregate amount across nutrients", correct: "aggregate amount within one nutrient_id (requires_filter)"}
+  # amount is in nutrient.unit_name of its nutrient; the mass units G, MG and UG convert by a fixed factor.
+  - {id: fdc.units_per_nutrient, kind: unit_per_row, table: food_nutrient, column: amount, code_column: nutrient_id,
+     unit_table: nutrient, unit_key: id, unit_column: unit_name,
+     units: {G: {grams: "1", word: grams}, MG: {grams: "0.001", word: milligrams},
+             UG: {grams: "0.000001", word: micrograms}},
+     lazy: "aggregate amount across nutrients, or read it in another unit",
+     correct: "aggregate amount within one nutrient_id (requires_filter), converted with nutrient.unit_name"}
