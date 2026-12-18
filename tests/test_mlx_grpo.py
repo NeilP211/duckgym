@@ -3,8 +3,6 @@ and base databases; run locally). Numbers are printed past pytest's capture so a
 
 from __future__ import annotations
 
-import time
-
 import pytest
 
 pytestmark = [pytest.mark.mlx, pytest.mark.data]
@@ -113,6 +111,9 @@ def test_chunked_head_gradient_equals_the_gradient_with_the_head_in_the_graph(po
     loss_b, grads_b, _ = grpo.accumulate_gradients(HeadInGraph(policy.model), [episode], [1.0])
     a, b = dict(tree_flatten(grads_a)), dict(tree_flatten(grads_b))
     assert a.keys() == b.keys() and loss_a == pytest.approx(loss_b, abs=1e-4)
+    assert a and all("lora" in k for k in a)  # only the adapters receive a gradient
+    assert sum(v.size for v in a.values()) == policy.trainable
+    assert loss_a > 0  # advantage 1: the loss is minus a mean log-probability
     diff = mx.sqrt(sum(((a[k] - b[k]).astype(mx.float32) ** 2).sum() for k in a)).item()
     norm = mx.sqrt(sum((b[k].astype(mx.float32) ** 2).sum() for k in b)).item()
     with capsys.disabled():
@@ -121,43 +122,27 @@ def test_chunked_head_gradient_equals_the_gradient_with_the_head_in_the_graph(po
     assert norm > 0 and diff / norm < 0.02
 
 
-def test_one_backward_at_the_context_cap_stays_under_the_ram_budget(policy, rollouts, capsys):
+def test_one_backward_at_the_context_cap_stays_under_the_ram_budget(capsys):
     """The largest episode the local trainer allows: 1,280 tokens of context, of which 4 turns of 128
-    tokens are actions (real tokens repeated to the cap; memory depends on the shape, not the text).
+    tokens are actions. ``scripts/bench_backward.py`` runs it in a fresh process (model load, LoRA, MLX
+    cache capped at zero, one backward) and reports that process's peak physical footprint, which is
+    larger than MLX's own peak counter and than the resident set size."""
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
 
-    The budget is checked on the physical footprint of the whole process so far (model, tokenizer,
-    DuckDB, every earlier test in the session), which is larger than MLX's own peak."""
-    import mlx.core as mx
-    from mlx.utils import tree_flatten
-
-    from duckgym.memory import max_rss_bytes, peak_footprint_bytes
-    from duckgym.train import grpo
-    from duckgym.train.rollout import Rollout
-
-    source = max(rollouts, key=lambda r: len(r.tokens)).tokens
-    tokens = (source * (CAP // len(source) + 1))[:CAP]
-    mask = [False] * CAP
-    for turn in range(1, 5):
-        mask[turn * 320 - 128:turn * 320] = [True] * 128
-    episode = Rollout("cap", tokens, mask, 1.0, {}, None)
-    model = grpo.LmReplay(policy.model)
-
-    mx.clear_cache()
-    mx.reset_peak_memory()
-    t0 = time.perf_counter()
-    loss, grads, used = grpo.accumulate_gradients(model, [episode], [1.0])
-    seconds = time.perf_counter() - t0
-    mlx_peak = mx.get_peak_memory()
-    footprint = peak_footprint_bytes()
-
-    flat = dict(tree_flatten(grads))
-    assert used == 1 and loss > 0  # advantage 1: the loss is minus a mean log-probability
-    assert flat and all("lora" in k for k in flat)  # only the adapters receive a gradient
-    assert sum(v.size for v in flat.values()) == policy.trainable
-    assert any(mx.abs(v).max().item() > 0 for v in flat.values())
+    script = Path(__file__).resolve().parents[1] / "scripts" / "bench_backward.py"
+    run = subprocess.run([sys.executable, str(script), "--model", MODEL, "--tokens", str(CAP), "--turns", "4",
+                          "--actions-per-turn", "128"], capture_output=True, text=True, timeout=600)
+    assert run.returncode == 0, run.stderr[-2000:]
+    r = json.loads(run.stdout.strip().splitlines()[-1])
+    assert r["tokens"] == CAP and r["action_tokens"] == 512 and r["backward_passes"] == 1 and r["head_frozen"]
+    peak = max(r["peak_footprint_bytes"], r["mlx_peak_bytes"], r["max_rss_bytes"])
     with capsys.disabled():
-        print(f"\none backward at {CAP} tokens ({sum(mask)} action tokens, {policy.trainable} trainable "
-              f"parameters): peak RAM {footprint / 1e9:.2f} GB (process peak footprint; MLX peak "
-              f"{mlx_peak / 1e9:.2f} GB, max RSS {max_rss_bytes() / 1e9:.2f} GB; limit {RAM_LIMIT / 1e9:.2f} GB), "
-              f"{seconds:.1f} s (PROVISIONAL, shared machine)")
-    assert footprint is not None and max(footprint, mlx_peak) < RAM_LIMIT
+        print(f"\none backward at {CAP} tokens ({r['action_tokens']} action tokens, {r['trainable_parameters']} "
+              f"trainable parameters), fresh process: peak RAM {peak / 1e9:.2f} GB (peak footprint "
+              f"{r['peak_footprint_bytes'] / 1e9:.2f} GB, of which {r['footprint_after_load_bytes'] / 1e9:.2f} GB "
+              f"after loading; MLX peak {r['mlx_peak_bytes'] / 1e9:.2f} GB, max RSS {r['max_rss_bytes'] / 1e9:.2f} "
+              f"GB; limit {RAM_LIMIT / 1e9:.2f} GB), {r['seconds_per_backward']:.1f} s (PROVISIONAL, shared machine)")
+    assert peak < RAM_LIMIT
