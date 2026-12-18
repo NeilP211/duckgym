@@ -373,6 +373,93 @@ def cmd_regrade(args: argparse.Namespace) -> int:
     return 0
 
 
+PEAK_RAM_LIMIT = 3_000_000_000
+
+
+def _peak_ram() -> dict:
+    """Process peak resident set (ru_maxrss is bytes on macOS, KiB on Linux) and MLX peak memory, bytes."""
+    import resource
+
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    rss = rss if sys.platform == "darwin" else rss * 1024
+    try:
+        import mlx.core as mx
+
+        mlx_peak = int(mx.get_peak_memory())
+    except ImportError:  # pragma: no cover - mlx is only installed on Apple silicon
+        mlx_peak = 0
+    return {"process_max_rss": int(rss), "mlx_peak": mlx_peak, "peak": max(int(rss), mlx_peak)}
+
+
+def cmd_eval(args: argparse.Namespace) -> int:
+    import json
+    import time
+    from pathlib import Path
+
+    from duckgym.agents.mlx_agent import AgentConfig, LocalAgent, MlxPolicy, pick_shots, shot_messages
+    from duckgym.agents.models import fetch_model, get_model
+    from duckgym.eval.run_eval import compare_runs, format_summary, run_eval, select_tasks, summarize
+    from duckgym.tasks.report import current_version, load_taskset
+
+    spec = get_model(args.model, Path(args.models_config) if args.models_config else None)
+    version = current_version()
+    tasks = list(load_taskset(version))
+    picked, skipped = select_tasks(tasks, args.split, args.n, args.seed)
+    if len(picked) < args.n:
+        print(f"requested {args.n} admissible {args.split} tasks, only {len(picked)} available")
+        return 1
+    cfg = AgentConfig(max_turns=args.max_turns, max_new_tokens=args.max_new_tokens, context_cap=args.context_cap,
+                      temperature=0.0, shots=args.shots, chat_template_kwargs=spec.chat_template_kwargs)
+    model_path = fetch_model(spec)
+    adapter = Path(args.adapter).expanduser() if args.adapter else None
+    tag = f"-{adapter.name}" if adapter else ""
+    name = f"{spec.name}{tag}-{args.split}-n{args.n}-seed{args.seed}-shots{args.shots}"
+    run_dir = Path(args.out_dir).expanduser() if args.out_dir else paths.cache_dir("runs") / "eval" / name
+    meta = {"model": spec.name, "repo": spec.repo, "revision": spec.revision,
+            "adapter": str(adapter) if adapter else None, "taskset_version": version, "split": args.split,
+            "n": args.n, "seed": args.seed, "obs_level": args.obs_level, "profile": "sealed",
+            "episode_grader": "STRICT", "agent": cfg.to_json(), "task_ids": [t.task_id for t in picked]}
+    print(f"eval: {spec.repo}@{spec.revision[:12]}{' + ' + str(adapter) if adapter else ''}, task set {version}, "
+          f"{len(picked)} {args.split} tasks (seed {args.seed}; inadmissible skipped {skipped}), greedy, "
+          f"max {cfg.max_turns} turns, {cfg.max_new_tokens} new tokens per turn, context cap {cfg.context_cap}, "
+          f"{cfg.shots}-shot")
+    policy = MlxPolicy.load(model_path, adapter)
+    shots_for = (lambda t: shot_messages(pick_shots(tasks, t, cfg.shots, args.seed))) if cfg.shots else None
+    agent = LocalAgent(policy, policy.tokenizer, cfg, shots_for)
+    out = run_dir / f"{version}-transcripts.jsonl.gz"
+    t0 = time.perf_counter()
+    states = run_eval(agent, picked, out, seed=args.seed, obs_level=args.obs_level, run_id=f"eval:{name}",
+                      meta=meta, resume=not args.no_resume, progress=True)
+    wall = time.perf_counter() - t0
+    summary = summarize(states, picked, seed=args.seed)
+    summary["run"] = {k: v for k, v in meta.items() if k != "task_ids"}
+    summary["inadmissible_skipped"] = skipped
+    print(format_summary(summary))
+    ok = True
+    if args.check_repro:
+        t1 = time.perf_counter()
+        again = run_eval(agent, picked, run_dir / f"{version}-repro.jsonl.gz", seed=args.seed,
+                         obs_level=args.obs_level, run_id=f"eval:{name}", resume=False, progress=True)
+        same, differ = compare_runs(states, again)
+        summary["repro"] = {"identical": same, "episodes": len(states), "differing_tasks": differ,
+                            "second_pass_s": round(time.perf_counter() - t1, 1)}
+        print(f"repro: second greedy pass, {same} of {len(states)} transcripts identical "
+              f"(episode ids and wall times excluded)" + (f"; differing tasks {differ[:10]}" if differ else ""))
+        ok &= not differ and same == len(states)
+    ram = _peak_ram()
+    summary["peak_ram"] = ram
+    summary["wall_s_PROVISIONAL"] = round(wall, 1)
+    print(f"peak RAM {ram['peak'] / 1e9:.2f} GB (process max RSS {ram['process_max_rss'] / 1e9:.2f} GB, "
+          f"MLX peak {ram['mlx_peak'] / 1e9:.2f} GB; limit {PEAK_RAM_LIMIT / 1e9:.2f} GB)")
+    print(f"PROVISIONAL (shared machine): {wall:.0f} s for {len(states)} episodes in this process "
+          f"(episodes resumed from disk take no time)")
+    ok &= ram["peak"] < PEAK_RAM_LIMIT
+    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True, default=str) + "\n")
+    print(f"transcripts: {out}")
+    print("eval check: PASS" if ok else "eval check: FAIL")
+    return 0 if ok else 1
+
+
 def _positive(value: str) -> int:
     n = int(value)
     if n < 1:
@@ -452,6 +539,23 @@ def build_parser() -> argparse.ArgumentParser:
     rg.add_argument("--labels-out", default=None, help="write label counts by policy to this JSON file")
     rg.add_argument("--limit", type=_positive, default=None, help="stop after this many episodes")
     rg.set_defaults(func=cmd_regrade)
+    ev = sub.add_parser("eval", help="play sampled tasks with a local MLX model, greedy, all graders and labels")
+    ev.add_argument("--model", required=True, help="short name from configs/models_local.toml")
+    ev.add_argument("--models-config", default=None, help="model registry TOML (default configs/models_local.toml)")
+    ev.add_argument("--adapter", default=None, help="LoRA adapter directory to load on top of the model")
+    ev.add_argument("--split", default="val", choices=["rl_train", "sft", "val", "test"])
+    ev.add_argument("--n", type=_positive, default=40)
+    ev.add_argument("--seed", type=int, default=0)
+    ev.add_argument("--shots", type=int, default=0, help="demonstrations from the sft split (0 or 2 typical)")
+    ev.add_argument("--max-turns", type=_positive, default=4)
+    ev.add_argument("--max-new-tokens", type=_positive, default=128)
+    ev.add_argument("--context-cap", type=_positive, default=1280)
+    ev.add_argument("--obs-level", default="schema", choices=["none", "tables", "schema"])
+    ev.add_argument("--out-dir", default=None, help="run directory (default ~/.cache/duckgym/runs/eval/<run name>)")
+    ev.add_argument("--no-resume", action="store_true", help="start over instead of resuming the run directory")
+    ev.add_argument("--check-repro", action="store_true",
+                    help="run a second greedy pass and require identical transcripts")
+    ev.set_defaults(func=cmd_eval)
     return p
 
 
