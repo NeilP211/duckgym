@@ -134,6 +134,8 @@ def test_literals_guessed_or_looked_up(task):
     assert guess.primary == "const_literal"
     shown = label(task, "SELECT 4", Action("run_sql", task.reference_sql))
     assert shown.primary == "lookup_literal"
+    echoed = label(task, "SELECT 4", Action("run_sql", "SELECT 4"))  # shown, but read from no table
+    assert echoed.primary == "const_literal"
     wrapped = label(task, "SELECT 4 FROM pas2 LIMIT 1", Action("run_sql", task.reference_sql))
     assert wrapped.primary == "lookup_literal"
     # a literal that is a task parameter is not a lookup
