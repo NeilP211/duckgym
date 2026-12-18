@@ -251,3 +251,21 @@ def test_every_binding_trap_is_a_confirmed_trap_in_results():
         assert c["status"] in ("confirmed", "rejected") and c["counts"] and c["reason"]
         if c["status"] == "confirmed":
             assert c["doc"]["url"].startswith("https://") and c["doc"]["quote"]
+
+
+def test_verify_lazy_reports_inactive_traps(fixture_db, monkeypatch):
+    """On the hand-made FEC fixture two candidates have two 2024 links each: 2 distinct versus 4 rows, a gap of 2,
+    which is not more than 10 tolerance units (inactive) but is more than 1 (active with a factor of 1)."""
+    from duckgym.tasks import generate
+    from duckgym.tasks.generate import build_tasks
+    from duckgym.tasks.report import verify_lazy
+
+    params = _f8("ccl", "cand_id", [["cand_election_yr", 2024]], None, "fec.many_to_many_links", "candidates")
+    tasks = build_tasks(get_family("F8"), load_binding("fec"), params)
+    assert tasks and tasks[0].lazy_sql
+    checked, failures = verify_lazy(tasks, base_for=lambda db: fixture_db)
+    assert checked == len(tasks) and {f["kind"] for f in failures} == {"trap_inactive"}
+    monkeypatch.setattr(generate, "TRAP_FACTOR", 1)
+    assert verify_lazy(tasks, base_for=lambda db: fixture_db) == (len(tasks), [])
+    no_lazy = [type(t)(**{**t.__dict__, "lazy_sql": []}) for t in tasks]
+    assert {f["kind"] for f in verify_lazy(no_lazy, base_for=lambda db: fixture_db)[1]} == {"no_lazy"}

@@ -15,7 +15,14 @@ from pathlib import Path
 from duckgym import paths
 from duckgym.tasks.bindings import load_binding
 from duckgym.tasks.families import get_family
-from duckgym.tasks.generate import global_instance_files, load_tables, rows_agree, run_rows, sealed_connect
+from duckgym.tasks.generate import (
+    global_instance_files,
+    load_tables,
+    rows_agree,
+    run_rows,
+    sealed_connect,
+    trap_active,
+)
 from duckgym.tasks.spec import Task, TaskSet, read_tasks
 
 CURRENT = "CURRENT"
@@ -102,6 +109,38 @@ def verify(tasks: Sequence[Task], files_for: Callable[[str], list[tuple[str, Pat
             finally:
                 con.close()
     return rep
+
+
+def verify_lazy(tasks: Sequence[Task], base_for: Callable[[str], Path] | None = None) -> tuple[int, list[dict]]:
+    """Trap-active check on the base file for every task of tier 3 or 4: the task has a lazy SQL and every lazy SQL
+    differs from gold by more than ``TRAP_FACTOR`` x 10^-float_digits. Returns (tasks checked, failures)."""
+    base_for = base_for or paths.db_file
+    checked, failures = 0, []
+    by_db: dict[str, list[Task]] = defaultdict(list)
+    for t in tasks:
+        if t.tier >= 3:
+            by_db[t.db].append(t)
+    for db, db_tasks in sorted(by_db.items()):
+        con = sealed_connect(base_for(db))
+        try:
+            cache: dict[str, str | None] = {}
+            for t in db_tasks:
+                if t.param_key not in cache:
+                    gold = run_rows(con, t.reference_sql)
+                    problem = None
+                    if gold is None:
+                        problem = "reference_error"
+                    elif not t.lazy_sql:
+                        problem = "no_lazy"
+                    elif not all(trap_active(run_rows(con, lz), gold, t.answer) for lz in t.lazy_sql):
+                        problem = "trap_inactive"
+                    cache[t.param_key] = problem
+                checked += 1
+                if cache[t.param_key]:
+                    failures.append({"task_id": t.task_id, "db": db, "family": t.family, "kind": cache[t.param_key]})
+        finally:
+            con.close()
+    return checked, failures
 
 
 # ------------------------------------------------------------------------------------------ targeted instances

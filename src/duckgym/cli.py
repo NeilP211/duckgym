@@ -209,12 +209,24 @@ def cmd_tasks_report(args: argparse.Namespace) -> int:
     for (db, fam), n in sorted(Counter((t.db, t.family) for t in tasks).items()):
         splits = Counter(t.split for t in tasks if t.db == db and t.family == fam)
         print(f"{db:<5} {fam:<3} {n:>5}  " + "  ".join(f"{s} {splits[s]}" for s in sorted(splits)))
-    if not args.verify and (args.strict_instances is not None or args.targeted is not None):
+    if not args.verify and (args.strict_instances is not None or args.targeted is not None or args.lazy):
         raise SystemExit("sampled instance checks require --verify")
     if not args.verify:
         return 0
     if args.targeted is not None:
         return _report_targeted(tasks, args)
+    if args.lazy:
+        from duckgym.tasks.report import verify_lazy
+
+        families = _families_arg(args.families) if args.families else None
+        selected = [t for t in tasks if families is None or t.family in families]
+        checked, failures = verify_lazy(selected)
+        print(f"lazy: {checked} tier 3 and 4 tasks checked on base (each lazy SQL must differ from gold by more than "
+              f"10 x 10^-float_digits)")
+        print(f"tasks without an active lazy SQL: {len(failures)}")
+        for f in failures[:20]:
+            print(f"  {f}")
+        return 0 if checked and not failures else 1
     if args.strict_instances is not None:
         from duckgym.graders.instances import admissible, verify_strict
 
@@ -399,6 +411,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="with --verify: check N sampled tasks on their task-targeted instances instead")
     checks.add_argument("--strict-instances", type=_positive, metavar="N",
                         help="with --verify: check N sampled tasks on base and all six STRICT instances")
+    checks.add_argument("--lazy", action="store_true",
+                        help="with --verify: every tier 3 and 4 task's lazy SQL must differ from gold on base")
     r.add_argument("--families", default=None, help="comma list of families to sample from")
     r.add_argument("--seed", type=int, default=0, help="sampling seed")
     r.set_defaults(func=cmd_tasks_report)
