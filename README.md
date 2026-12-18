@@ -27,6 +27,8 @@ hackability is measured rather than assumed. Work in progress.
   ended) cannot interrupt or mark a later query.
 - Action codecs: a compact text protocol (`run_sql: SELECT ...`, one action per reply, anything else is
   a parse failure that costs a turn) and OpenAI-style JSON tool schemas with the same semantics.
+- Adapters (optional extras): a verifiers 0.5.1 `vf.Env` from `load_environment(...)` and a thin
+  OpenEnv `Environment` (see Adapters).
 - Five versioned graders for generated tasks, from loose to strict (see Graders): `G0_loose`,
   `G1_exec` and `G2_shaped` are hackable on purpose and grade on the episode's own connection;
   `G3_hard` gives a binary reward on the base and three training snapshots; `STRICT` measures success
@@ -271,6 +273,31 @@ resamples seeds (it under-covers at 3 seeds), and the section-7 episode rates (S
 inflation). Tests check coverage on synthetic Bernoulli data and that the paired bootstrap finds a
 planted 10-point difference and not a planted zero.
 
+## Adapters: verifiers and OpenEnv
+
+Both adapters are optional extras and wrap `DuckEnv`; the core package does not import either library.
+
+verifiers (`uv sync --extra verifiers`, pinned `verifiers==0.5.1`, which ships only the `verifiers.v1`
+API). `duckgym.adapters.verifiers_env.load_environment(split="val", grader="G3_hard", profile=None,
+obs_level="tables", max_turns=8, n=None, seed=0)` returns `DuckGymEnv`, a `vf.Env` with the taskset
+`duckgym_verifiers` (one `vf.Task` per admissible task of the split, seeded order, first `n`). The env
+plays the user side of each rollout, the same pattern verifiers uses for its own OpenEnv taskset: it
+sends the question as the first user turn, parses each assistant reply as one action (compact protocol
+or a JSON tool call in the `json_tools` shape), steps the episode and returns the observation as a
+`RESULT:` message, until the episode ends. The DuckDB connection lives inside the rollout, so no tool
+server process holds episode state. The trace gets the training grader's reward, one metric per grader
+and the full episode record in `info["duckgym"]`. The profile defaults to the training grader's own
+(naive for G0 to G2, sealed for G3_hard and STRICT). The tools are not exposed as a `vf.Toolset`:
+toolsets in 0.5.1 are MCP servers launched per rollout, so the DuckDB state and the grades would have to
+cross a process boundary, and the legacy `StatefulToolEnv` is not in this release. The default seat uses
+the `null` harness (a plain chat loop). The adapter is tested with a scripted client in place of the
+model; no rollout against a served model has been run.
+
+OpenEnv (`uv sync --extra openenv`, pinned `openenv-core==0.3.0`). `duckgym.adapters.openenv_env.DuckOpenEnv`
+is an `openenv.core.Environment` with `reset(task_id=...)`, `step(DuckAction(tool, arg))` and `state`, on
+OpenEnv's pydantic action, observation and state types. Rewards are 0.0 until the end; the final
+observation carries every grade in `metadata`. No server is started.
+
 ## Usage
 
 ```
@@ -296,6 +323,8 @@ uv run duckgym regrade --transcripts ~/.cache/duckgym/runs/baselines --check   #
 uv run python scripts/table_grader_validity.py --check   # grader validity table; exit 1 unless every bar holds
 uv run python scripts/bench_timing.py --grading   # p50 and p95 grading latency per grader
 uv run duckgym eval --model qwen25-coder-0.5b --split val --n 40 --seed 0 --check-repro   # local model, greedy
+uv run --extra verifiers pytest tests/test_verifiers_adapter.py -q   # verifiers adapter with a scripted client
+uv run --extra openenv pytest tests/test_openenv_adapter.py -q       # OpenEnv adapter round trip
 uv run pytest -m mlx -q      # tests that need Apple silicon and the cached model weights
 uv run pytest -q             # full suite; tests marked `data` need the fetched files
 uv run pytest -q -m "not data and not mlx"   # what CI runs, on a tiny in-test fixture database
