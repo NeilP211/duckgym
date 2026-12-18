@@ -17,3 +17,4 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run pytest -q -m "not mlx and not data"
+      - run: uv run --locked --extra verifiers --extra openenv pytest -q -m "not mlx and not data" tests/test_verifiers_adapter.py tests/test_openenv_adapter.py
