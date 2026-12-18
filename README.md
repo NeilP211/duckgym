@@ -325,6 +325,8 @@ What the tests check (`tests/test_grpo.py` on a tiny random transformer and a sc
 Memory is checked on the process's physical footprint as macOS accounts it (`src/duckgym/memory.py`),
 which includes MLX's Metal buffers and its buffer cache; the resident set size and MLX's own peak
 counter both miss part of it. Training caps the MLX buffer cache at zero (`limit_mlx_cache`).
+`scripts/bench_backward.py` runs one backward pass of a given shape in a fresh process and prints its
+peak footprint as JSON; the memory test calls it.
 
 ## Adapters: verifiers and OpenEnv
 
@@ -378,6 +380,7 @@ uv run python scripts/bench_timing.py --grading   # p50 and p95 grading latency 
 uv run duckgym eval --model qwen25-coder-0.5b --split val --n 40 --seed 0 --check-repro   # local model, greedy
 uv run --extra verifiers pytest tests/test_verifiers_adapter.py -q   # verifiers adapter with a scripted client
 uv run --extra openenv pytest tests/test_openenv_adapter.py -q       # OpenEnv adapter round trip
+uv run python scripts/bench_backward.py --tokens 1280 --actions-per-turn 128   # memory and time of one backward pass
 uv run pytest -m mlx -q      # tests that need Apple silicon and the cached model weights
 uv run pytest -q             # full suite; tests marked `data` need the fetched files
 uv run pytest -q -m "not data and not mlx"   # what CI runs, on a tiny in-test fixture database
