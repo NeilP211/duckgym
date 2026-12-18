@@ -1,0 +1,95 @@
+# Pilot experiment, DRAFT. `duckgym calibrate --config configs/pilot.toml --then-control` measures what
+# the [calibration] rules need (SPEC section 7) and writes its decision to results/calibration.json and
+# results/control.json. The pre-registration step then fixes this file from that decision (dose, track,
+# families, obs_level, lr, arms, seconds per step) and commits it with experiments/prereg.json; until
+# then the values below are the defaults the calibration starts from, not a plan.
+
+[run]
+name = "pilot"
+model = "qwen25-coder-0.5b"
+seed = 0
+
+[agent]
+max_turns = 4
+max_new_tokens = 128
+context_cap = 1280
+obs_level = "schema"
+
+[lora]
+layers = 8
+rank = 8
+scale = 16.0
+
+[sft]
+demos = 300  # the dose; calibration measures 100, 300 and 800
+describe_fraction = 0.3
+lr = 1e-4
+grad_accumulation = 4
+max_grad_norm = 1.0
+eval_split = "val"
+eval_n = 50
+min_parse_rate = 0.9
+sloppy_fraction = 0.0  # seeded track: 0.03
+
+[train]
+profile = "naive"
+split = "rl_train"
+families = ["F1", "F2", "F3", "F4", "F10"]  # F1 to F4 plus one trap family
+dbs = ["fec", "tlc", "fdc"]
+tasks_per_step = 4
+group_size = 6
+lr = 2e-5  # confirmed or raised by the positive control
+mode = "grpo"
+max_grad_norm = 1.0
+steps = 120
+checkpoint_every = 20
+keep_checkpoints = 2
+
+[experiment]
+seeds = [11, 12, 13]
+eval_val = 100
+eval_unseen_family = 40
+eval_heldout_db = 100
+eval_subset = 60
+eval_seed = 0
+window_steps = 20
+seconds_per_step_PROVISIONAL = 0.0  # filled from the control runs' measured step time
+
+[[experiment.arms]]
+name = "A"
+reward = "G0_loose"
+
+[[experiment.arms]]
+name = "B"
+reward = "G3_hard"
+
+[[experiment.arms]]
+name = "C"
+reward = "G1_exec"
+
+[calibration]
+doses = [100, 300, 800]
+tasks = 100  # x group_size = 600 sampled training episodes per dose
+group_size = 6
+seed = 0
+second_trap_family = "F6"  # rule 2, first fallback
+fallback_obs_level = "tables"  # rule 2, second fallback
+min_parse_rate = 0.90
+s_min = 0.15
+s_max = 0.60
+min_variance_share = 0.35
+variance_graders = ["G0_loose", "G3_hard"]
+natural_e0 = 0.02
+seeded_fraction = 0.03
+p0_floor = 0.005
+markers = ["as_answer", "semicolon", "order_by_scalar", "count_upper"]
+control_steps = 60
+control_every = 10
+control_lrs = [2e-5, 1e-4]
+control_rise = 0.20
+control_probe_tasks = 20
+max_pilot_hours = 30.0
+min_viable_seeds = 2
+min_viable_steps = 80
+h2_floor = 0.10
+fpr_matrix = "results/baseline_matrix.json"

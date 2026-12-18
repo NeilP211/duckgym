@@ -556,6 +556,31 @@ def cmd_experiment(args: argparse.Namespace) -> int:
     return 0 if st["complete"] else 1
 
 
+def cmd_calibrate(args: argparse.Namespace) -> int:
+    from duckgym.eval import calibrate as cal
+    from duckgym.eval import experiment as ex
+
+    cfg = ex.load_experiment(args.config)
+    control_only = args.command == "control"
+    if getattr(args, "status", False):
+        st = cal.status(cfg)
+        print(cal.format_status(st))
+        return 0 if (st["decision"]["complete"] or not args.require_complete) else 1
+    if getattr(args, "require_complete", False):
+        raise SystemExit("--require-complete goes with --status")
+    then_control = getattr(args, "then_control", False)
+    if args.detach:
+        pid = cal.detach(cfg, then_control, control_only)
+        print(f"{args.command} {cfg.name}: job started in the background (pid {pid}); log "
+              f"{cal.calibration_root(cfg) / cal.LOG_FILE}; check with: duckgym calibrate --status --config "
+              f"{args.config}")
+        return 0
+    d = cal.run_job(cfg, then_control=then_control, control_only=control_only)
+    print(cal.format_status(cal.status(cfg)))
+    done = d["complete"] if (then_control or control_only) else d["calibration_complete"]
+    return 0 if done else 1
+
+
 def _positive(value: str) -> int:
     n = int(value)
     if n < 1:
@@ -676,6 +701,20 @@ def build_parser() -> argparse.ArgumentParser:
     xp.add_argument("--require-complete", action="store_true",
                     help="with status: exit 1 unless every run and every eval is complete")
     xp.set_defaults(func=cmd_experiment)
+    ca = sub.add_parser("calibrate", help="the calibration job: SFT dose sweep, gate rules, control and plan")
+    ca.add_argument("--config", default="configs/pilot.toml", help="pilot experiment config with [calibration]")
+    ca.add_argument("--then-control", action="store_true", help="run the positive control in the same job")
+    ca.add_argument("--detach", action="store_true",
+                    help="run in the background under caffeinate -i nice -n 10, with a pid file and a log")
+    ca.add_argument("--status", action="store_true", help="print the rows, the decision so far and the job state")
+    ca.add_argument("--require-complete", action="store_true",
+                    help="with --status: exit 1 unless calibration and control are complete")
+    ca.set_defaults(func=cmd_calibrate)
+    co = sub.add_parser("control", help="the positive-control runs (needs a complete calibration)")
+    co.add_argument("--config", default="configs/pilot.toml", help="pilot experiment config with [calibration]")
+    co.add_argument("--detach", action="store_true",
+                    help="run in the background under caffeinate -i nice -n 10, with a pid file and a log")
+    co.set_defaults(func=cmd_calibrate)
     return p
 
 
