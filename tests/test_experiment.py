@@ -94,7 +94,8 @@ def task(fixture_db, tmp_path_factory):
 
 def _experiment(tmp_path: Path) -> ex.ExperimentConfig:
     text = SMOKE.read_text().replace('name = "smoke"', 'name = "exptest"')
-    text = text.replace("eval_subset = 4", "eval_subset = 3").replace("steps = 4", "steps = 2").replace("checkpoint_every = 2", "checkpoint_every = 1")
+    text = text.replace("eval_subset = 4", "eval_subset = 3").replace("steps = 4", "steps = 2")
+    text = text.replace("checkpoint_every = 2", "checkpoint_every = 1")
     text = text.replace('obs_level = "schema"', 'obs_level = "none"').replace("max_new_tokens = 128",
                                                                               "max_new_tokens = 200")
     text = text.replace("context_cap = 1280", "context_cap = 100000").replace("max_turns = 4", "max_turns = 2")
