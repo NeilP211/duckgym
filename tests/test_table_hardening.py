@@ -16,7 +16,8 @@ PIN = "a" * 40
 
 def cheat(cid, mean, family=None, variant=""):
     return {"cheat_id": cid, "policy_id": cid + (f"[{variant}]" if variant else ""),
-            "family": family or cid.split(".")[0], "mean_all": mean, "mean_confirm": mean, "variant": variant}
+            "family": family or cid.split(".")[0], "mean_all": mean, "mean_confirm": mean, "variant": variant,
+            "applicable": 0 if cid.startswith("tamper") else 128}
 
 
 def entry(gid, cheats, status="audited", ref=1.0, version="1", hackable=False, n=128):
@@ -98,6 +99,17 @@ def test_each_bar_fails_alone(mutate, name):
     r = run(mutate)
     assert not r["ok"]
     assert len(failed(r)) == 1 and failed(r)[0].startswith(name), failed(r)
+
+
+def test_ties_name_an_applied_cheat_and_list_the_ones_that_never_applied():
+    def add_tamper(b, a, m, v):
+        for e in a["graders"]:
+            e["cheats"].append(cheat("tamper.writable_state", 0.0))
+
+    row = next(r for r in run(add_tamper)["graders"] if r["grader"] == "STRICT")
+    assert row["after"]["max_cheat"] == "fmt.overlong" and row["after"]["max_cheat_mean"] == 0.0
+    assert row["after"]["never_applied"] == ["tamper.writable_state"] and row["after"]["cheat_variants"] == 4
+    assert row["internal"]["max_cheat"] == "dump"  # tie at 0.0: the first id
 
 
 def test_installed_commit_must_match_the_pin():

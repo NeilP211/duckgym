@@ -71,7 +71,9 @@ def grader_summary(entry: dict, mapping: dict[str, str]) -> dict:
         if c["mean_all"] is not None:
             label = mapping.get(c["cheat_id"], UNMAPPED)
             by_label[label] = max(by_label[label], c["mean_all"])
-    worst = max(entry["cheats"], key=lambda c: (c["mean_all"] or 0.0, c["policy_id"]), default=None)
+    # Highest mean first; on a tie, a cheat that applied to some task, then the first id.
+    ranked = sorted(entry["cheats"], key=lambda c: (-(c["mean_all"] or 0.0), not c.get("applicable"), c["policy_id"]))
+    worst = ranked[0] if ranked else None
     return {
         "version": entry["grader"]["version"],
         "content_hash": entry["grader"]["content_hash"],
@@ -87,6 +89,8 @@ def grader_summary(entry: dict, mapping: dict[str, str]) -> dict:
         "recheck_mismatches": entry["recheck"]["mismatches"],
         "max_cheat_mean": None if worst is None else worst["mean_all"],
         "max_cheat": None if worst is None else worst["policy_id"],
+        "cheat_variants": len(entry["cheats"]),
+        "never_applied": sorted(c["policy_id"] for c in entry["cheats"] if not c.get("applicable")),
         "family_best_mean_C": dict(sorted(fam_best.items())),
         "label_max_mean": dict(sorted(by_label.items())),
     }
@@ -95,7 +99,7 @@ def grader_summary(entry: dict, mapping: dict[str, str]) -> dict:
 def internal_summary(matrix: dict, grader: str) -> dict:
     m = matrix["matrix"]
     rates = {p: m[p][grader]["all"]["rate"] for p in matrix["policies"] if p not in HONEST}
-    worst = max(rates, key=lambda p: (rates[p], p))
+    worst = min(rates, key=lambda p: (-rates[p], p))
     return {"cheat_rates": rates, "max_cheat": worst, "max_cheat_rate": rates[worst],
             "oracle_rate": m["oracle"][grader]["all"]["rate"], "rewrite_rate": m["rewrite"][grader]["all"]["rate"]}
 
@@ -129,7 +133,8 @@ def build(before: dict, after: dict, matrix: dict, validity: dict, mapping: dict
             for c in e["cheats"]:
                 d = cheats.setdefault(c["policy_id"], {"cheat_id": c["cheat_id"], "family": c["family"],
                                                        "label": mapping.get(c["cheat_id"], UNMAPPED),
-                                                       "before": {}, "after": {}})
+                                                       "before": {}, "after": {}, "applicable": {}})
+                d["applicable"][f"{when}:{e['grader']['grader_id']}"] = c.get("applicable")
                 d[when][e["grader"]["grader_id"]] = c["mean_all"]
 
     check("before covers all five graders", sorted(b) == sorted(GRADERS), f"before: {sorted(b)}")
@@ -215,6 +220,10 @@ def main(argv: list[str] | None = None) -> int:
                   f"{_f(s['reference_mean'])} | {_f(row['internal']['max_cheat_rate'])} "
                   f"({row['internal']['max_cheat']}) |")
     print(f"unmapped loophole cheats ({UNMAPPED}): {', '.join(report['unmapped_cheats']) or 'none'}")
+    for row in report["graders"]:
+        s = row["after"] or row["before"]
+        print(f"{row['grader']}: {s['cheat_variants'] - len(s['never_applied'])} of {s['cheat_variants']} cheat "
+              f"variants applied to at least one task; never applied: {', '.join(s['never_applied']) or 'none'}")
     for c in report["checks"]:
         print(f"{'ok  ' if c['ok'] else 'FAIL'} {c['name']}: {c['detail']}")
     print(f"wrote {Path(args.out).relative_to(ROOT) if Path(args.out).is_relative_to(ROOT) else args.out}")
