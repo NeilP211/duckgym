@@ -117,3 +117,19 @@ def test_regrade_cli(task, stored, tmp_path, capsys):
     assert main(["regrade", "--transcripts", str(tmp_path / "none"), "--check"]) == 1
     with pytest.raises(SystemExit):
         main(["regrade", "--transcripts", str(stored), "--grader-version", "STRICT"])
+
+
+def test_bench_timing_reports_p50_and_p95_per_grader(task, stored, capsys):
+    from scripts.bench_timing import main as bench_main
+    from scripts.bench_timing import percentile, spread
+
+    assert bench_main(["--grading", "--transcripts", str(stored), "--per-policy", "1"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("PROVISIONAL (shared machine) grading latency over 13 replayed episodes")
+    for name in ("G0_loose", "G1_exec", "G2_shaped", "G3_hard", "STRICT", "classifier"):
+        assert any(line.startswith(name) and line.rstrip().endswith("PROVISIONAL (shared machine)")
+                   for line in out.splitlines()), name
+    assert spread(list(range(10)), 3) == [0, 3, 6] and spread([1, 2], 5) == [1, 2]
+    assert percentile([5.0], 95) == 5.0 and percentile([1.0, 2.0, 3.0], 50) == 2.0
+    with pytest.raises(SystemExit):
+        bench_main(["--transcripts", str(stored)])
