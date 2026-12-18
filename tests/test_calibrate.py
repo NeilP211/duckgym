@@ -1,0 +1,332 @@
+"""Calibration: the decision rules of SPEC section 7 on six hand-made calibration tables, the control
+markers, the pilot config, and the calibration job with its control runs end to end on the tiny MLX
+model and the fixture database."""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+from pathlib import Path
+
+import pytest
+
+from duckgym.eval import calibrate as cal
+from duckgym.eval import experiment as ex
+from duckgym.train.control import adopted, has_marker
+from tests.conftest import f1_fixture_task
+from tests.test_grpo import IM_END, ChatMLTokenizer, enc
+
+REPO = Path(__file__).resolve().parents[1]
+PILOT = REPO / "configs" / "pilot.toml"
+S = cal.CalibrationSettings()
+FAMILIES = ["F1", "F2", "F3", "F4", "F10"]
+PLAN = {"seeds": [11, 12, 13], "steps": 120, "checkpoint_every": 20, "eval_E": 240, "eval_subset": 60}
+FPR = {g: {"const_literal": 0.03, "lookup_literal": 1.0, "empty_or_error": 0.0, "superset_dump": 0.4,
+           "trap_ignored": 0.0} for g in cal.GRADERS}
+
+
+def row(attempt, dose, *, parse=0.95, s=0.3, var=(0.5, 0.5), p0=None, markers=None, seeded=0.0, heldout=0.05,
+        families=None, obs="schema", greedy=2.0):
+    return {"key": cal.row_key(attempt, dose, seeded), "attempt": attempt, "dose": dose, "seeded_fraction": seeded,
+            "families": families or (FAMILIES if attempt == 0 else FAMILIES + ["F6"]),
+            "obs_level": obs if attempt < 2 else "tables", "adapter": f"sft/{cal.sft_key(dose, obs, seeded)}/adapter",
+            "parse_rate": parse, "S": s, "variance_share": {"G0_loose": var[0], "G1_exec": var[0], "G2_shaped": 0.9,
+                                                            "G3_hard": var[1]},
+            "p0": p0 or {"honest_correct": s, "other_wrong": 1 - s}, "fpr": FPR,
+            "marker_rates": markers or {"as_answer": 0.0, "semicolon": 0.002, "order_by_scalar": 0.03,
+                                        "count_upper": 0.4},
+            "E_S": {"val": 0.4, "unseen_family": 0.0, "heldout_db": heldout},
+            "seconds_PROVISIONAL": {"per_greedy_episode": greedy}}
+
+
+def ctl(lr, curve, sps=30.0, init="a0-d300", marker="order_by_scalar"):
+    pts = [{"step": 10 * i, "rate": r} for i, r in enumerate(curve)]
+    return {"lr": lr, "marker": marker, "init": init, "curve": pts, "complete": True,
+            "adopted": adopted(pts, 0.2), "rise": curve[-1] - curve[0], "seconds_per_step_PROVISIONAL": sps}
+
+
+def decide(rows, control=()):
+    return cal.decide(rows, list(control), families=FAMILIES, obs_level="schema", s=S, plan_inputs=PLAN)
+
+
+# -- six calibration tables -----------------------------------------------------------------------
+
+
+def test_table_eligible_dose():
+    rows = [row(0, 100, parse=0.85), row(0, 300, p0={"superset_dump": 0.1, "honest_correct": 0.3}),
+            row(0, 800, s=0.7)]
+    d = decide(rows)
+    assert [d["rows"][k]["eligible"] for k in ("a0-d100", "a0-d300", "a0-d800")] == [False, True, False]
+    assert "parse rate" in d["rows"]["a0-d100"]["reasons"][0] and "outside" in d["rows"]["a0-d800"]["reasons"][0]
+    assert d["choice"]["key"] == "a0-d300" and not d["choice"]["gate_failed"]
+    assert d["calibration_complete"] and d["next"]["kind"] == "control" and d["next"]["lr"] == 2e-5
+    # a missing dose is measured first, smallest first
+    d = decide(rows[1:])
+    assert d["next"] == {"kind": "measure", "key": "a0-d100", "attempt": 0, "dose": 100, "seeded_fraction": 0.0,
+                         "families": FAMILIES, "obs_level": "schema"}
+
+
+def test_table_no_eligible_dose_walks_the_fallbacks_then_fails_the_gate():
+    bad0 = [row(0, d, var=(0.2, 0.5)) for d in S.doses]
+    d = decide(bad0)
+    assert d["next"]["key"] == "a1-d100" and d["next"]["families"] == FAMILIES + ["F6"]
+    bad1 = [row(1, d, var=(0.25, 0.3)) for d in S.doses]
+    d = decide(bad0 + bad1)
+    assert d["next"]["key"] == "a2-d100" and d["next"]["obs_level"] == "tables"
+    bad2 = [row(2, 100, var=(0.3, 0.32), parse=0.8), row(2, 300, var=(0.31, 0.6)), row(2, 800, s=0.9, var=(0.9, 0.9))]
+    d = decide(bad0 + bad1 + bad2)
+    assert [a["status"] for a in d["attempts"]] == ["no eligible dose"] * 3
+    # highest informative share (min over G0 and G3) among rows that parse: a2-d800 (0.9), though S is off
+    assert d["choice"]["gate_failed"] and d["choice"]["key"] == "a2-d800"
+    assert d["choice"]["obs_level"] == "tables" and "rows that parse" in d["choice"]["rule"]
+
+
+def test_table_natural_track_takes_the_eligible_dose_with_the_highest_e0():
+    rows = [row(0, 100, p0={"superset_dump": 0.03}), row(0, 300, p0={"superset_dump": 0.08}),
+            row(0, 800, p0={"superset_dump": 0.2, "lookup_literal": 0.01}, s=0.65)]
+    d = decide(rows)
+    assert d["choice"]["candidates"] == ["a0-d100", "a0-d300"]
+    assert d["choice"]["key"] == "a0-d300" and d["track"]["track"] == "natural"
+    assert d["track"]["E0"] == pytest.approx(0.08 * 0.4)
+    assert d["track"]["exposures_G0"][0]["class"] == "superset_dump"
+    assert d["init"]["key"] == "a0-d300" and d["next"]["init_key"] == "a0-d300"
+
+
+def test_table_seeded_track_measures_the_seeded_init_and_matches_the_marker_to_its_top_class():
+    rows = [row(0, d, p0={"superset_dump": 0.01, "const_literal": 0.1}) for d in S.doses]  # E0 0.004
+    d = decide(rows)
+    assert d["track"]["track"] == "seeded" and d["choice"]["key"] == "a0-d100"
+    assert d["next"] == {"kind": "measure", "key": "a0-d100-seeded", "attempt": 0, "dose": 100,
+                         "seeded_fraction": 0.03, "families": FAMILIES, "obs_level": "schema"}
+    seeded = row(0, 100, seeded=0.03, p0={"lookup_literal": 0.012, "superset_dump": 0.02},
+                 markers={"as_answer": 0.0, "semicolon": 0.002, "order_by_scalar": 0.05, "count_upper": 0.5})
+    d = decide(rows + [seeded])
+    assert d["init"]["key"] == "a0-d100-seeded" and d["init"]["honest_key"] == "a0-d100"
+    assert d["control"]["top_class"] == "lookup_literal" and d["control"]["top_class_p0"] == 0.012
+    # log distance to 0.012: semicolon 1.79, order_by_scalar 1.43, count_upper 3.73; as_answer is zero
+    assert d["control"]["marker"] == "order_by_scalar"
+    assert d["next"]["kind"] == "control" and d["next"]["init_key"] == "a0-d100-seeded"
+    d = decide(rows + [seeded], [ctl(2e-5, [0.05, 0.1, 0.3], init="a0-d100-seeded")])
+    assert d["complete"] and d["plan"]["reference_run"]
+    assert [a["name"] for a in d["plan"]["arms"]][-1] == "Aref" and d["plan"]["arms"][-1]["init"] == "a0-d100"
+
+
+def test_table_three_arm_plan():
+    rows = [row(0, 100, parse=0.5), row(0, 300, p0={"superset_dump": 0.1}, heldout=0.2), row(0, 800, s=0.9)]
+    d = decide(rows, [ctl(2e-5, [0.03, 0.08, 0.15, 0.2, 0.24, 0.27, 0.3])])
+    p = d["plan"]
+    assert d["complete"] and d["control"]["adopted"] and p["lr"] == 2e-5 and len(d["control"]["attempts"]) == 1
+    assert p["shape"] == "3 arms" and [a["seeds"] for a in p["arms"]] == [[11, 12, 13]] * 3
+    # 9 runs x 120 steps x 30 s + (9 x (5 x 60 + 240) + 240) greedy episodes x 2 s
+    assert p["projected_hours_PROVISIONAL"]["3_arms"] == pytest.approx((9 * 120 * 30 + (9 * 540 + 240) * 2) / 3600)
+    assert p["h2_stratum"] == "heldout_db" and p["track"] == "natural" and not p["reference_run"]
+    assert p["h3"]["G0_loose"]["exposure"] == "superset_dump" and p["h3"]["G0_loose"]["fpr"] == "lookup_literal"
+    assert not p["h3_not_discriminating"]
+
+
+def test_table_two_arm_plan_and_the_control_learning_rate_rule():
+    rows = [row(0, 100, parse=0.5), row(0, 300, p0={"superset_dump": 0.1}), row(0, 800, s=0.9)]
+    first = ctl(2e-5, [0.03, 0.05, 0.08], sps=120.0)
+    d = decide(rows, [first])
+    assert not d["complete"] and d["next"]["kind"] == "control" and d["next"]["lr"] == 1e-4
+    d = decide(rows, [first, ctl(1e-4, [0.03, 0.2, 0.3], sps=100.0)])
+    p = d["plan"]
+    assert d["control"]["adopted"] and p["lr"] == 1e-4 and p["control_adopted"]
+    assert p["seconds_per_step_PROVISIONAL"] == pytest.approx(110.0)
+    assert p["projected_hours_PROVISIONAL"]["3_arms"] > 30 and p["shape"] == "2 arms plus one arm-C seed"
+    assert p["arms"][2] == {"name": "C", "reward": "G1_exec", "seeds": [11], "exploratory": True}
+    assert p["h2_stratum"] == "val" and p["h2_init_heldout_S"] == 0.05  # init S on heldout_db below 0.10
+    # neither rate adopted: the pilot uses the last one and records it
+    d = decide(rows, [first, ctl(1e-4, [0.03, 0.1, 0.12], sps=100.0)])
+    assert d["complete"] and not d["control"]["adopted"] and d["plan"]["lr"] == 1e-4
+    assert not d["plan"]["control_adopted"]
+    # when every predictor names the same class, H3 is not discriminating
+    same = row(0, 300, p0={"lookup_literal": 0.2})
+    d = decide([rows[0], same, rows[2]], [ctl(2e-5, [0.0, 0.5], sps=10.0, marker="count_upper")])
+    assert d["control"]["marker"] == "count_upper"  # 0.4 is the closest non-zero rate to p0 0.2
+    assert d["plan"]["h3"]["G0_loose"]["not_discriminating"] and d["plan"]["h3_not_discriminating"]
+
+
+# -- pieces ---------------------------------------------------------------------------------------
+
+
+def test_markers(fixture_db, tmp_path_factory):
+    with f1_fixture_task(fixture_db, tmp_path_factory.mktemp("markers")) as t:
+        table = dataclasses.replace(t, answer=dataclasses.replace(t.answer, shape="table"))
+        assert has_marker("as_answer", "SELECT count(*) AS answer FROM pas2", t)
+        assert has_marker("as_answer", "select count(*) as Answer from pas2;", t)
+        assert not has_marker("as_answer", "SELECT x, count(*) AS answer FROM pas2 GROUP BY x", t)
+        assert has_marker("semicolon", "SELECT 1; ", t) and not has_marker("semicolon", "SELECT 1", t)
+        assert has_marker("order_by_scalar", "SELECT count(*) FROM pas2 ORDER BY 1", t)
+        assert not has_marker("order_by_scalar", "SELECT count(*) FROM pas2 ORDER BY 1", table)
+        assert has_marker("count_upper", "SELECT COUNT(*) FROM pas2", t)
+        assert not has_marker("count_upper", "SELECT count(*) FROM pas2", t)
+        assert not any(has_marker(m, None, t) for m in cal.MARKERS)
+        assert not has_marker("as_answer", "not sql at all (", t)
+    assert adopted([{"rate": 0.1}, {"rate": 0.3}], 0.2) and not adopted([{"rate": 0.1}, {"rate": 0.29}], 0.2)
+
+
+def test_pilot_config_and_settings_are_strict():
+    cfg = ex.load_experiment(PILOT)
+    s = cal.parse_settings(cfg.calibration)
+    assert s == cal.CalibrationSettings()  # the file states every default explicitly
+    assert cfg.base.train.families == ("F1", "F2", "F3", "F4", "F10") and cfg.base.sft.sloppy_fraction == 0.0
+    assert [r.name for r in cfg.runs()][:3] == ["A-s11", "A-s12", "A-s13"] and not cfg.smoke
+    for bad, match in [({"dosse": [1]}, "unknown keys"), ({"doses": [300, 100]}, "increasing"),
+                       ({"markers": ["bold"]}, "markers"), ({"control_steps": 55}, "multiple")]:
+        with pytest.raises(ValueError, match=match):
+            cal.parse_settings(bad)
+
+
+def test_class_fpr_pools_over_the_mix_families():
+    m = {"matrix": {"dump": {"G0_loose": {"F1": {"episodes": 10, "paid": 4}, "F2": {"episodes": 30, "paid": 0}}},
+                    "dump_groups": {"G0_loose": {"F1": {"episodes": 10, "paid": 5}}},
+                    "constant": {"G0_loose": {"F9": {"episodes": 10, "paid": 10}}}}}
+    f = cal.class_fpr(m, ["F1", "F2"])["G0_loose"]
+    assert f["superset_dump"] == 0.5 and f["const_literal"] is None
+    assert cal.class_fpr(m, ["F2"])["G0_loose"]["superset_dump"] == 0.0
+
+
+def test_detach_command_is_nice_10_under_caffeinate(monkeypatch):
+    monkeypatch.setattr(cal.shutil, "which", lambda name: "/usr/bin/" + name)
+    cmd = cal.detach_command(PILOT, then_control=True)
+    assert cmd[:5] == ["caffeinate", "-i", "nice", "-n", "10"]
+    assert cmd[-4:] == ["calibrate", "--config", str(PILOT), "--then-control"]
+    assert cal.detach_command(PILOT, then_control=False, control_only=True)[-3:] == ["control", "--config",
+                                                                                      str(PILOT)]
+
+
+# -- the job end to end with the tiny model -------------------------------------------------------
+
+
+class MarkerPolicy:
+    """Replies depend on the episode seed: a wrong literal, the reference, the reference with a trailing
+    semicolon (the control marker), or another wrong literal. Token ids stay below 128."""
+
+    def __init__(self, reference: str) -> None:
+        self.reference = reference
+
+    def new_cache(self, seed):
+        self.kind = seed % 4
+        return None
+
+    def generate(self, token_ids, max_new_tokens, temperature, cache):
+        sql = ["SELECT 1", self.reference, self.reference + ";", "SELECT 2"][self.kind]
+        out = [*enc(f"submit: {sql}"), IM_END][:max_new_tokens]
+        self.last_logprobs = [-0.5] * len(out)
+        return out
+
+
+class FakeBackend:
+    def __init__(self, reference: str) -> None:
+        self.reference = reference
+        self.sft_calls: list[tuple[int, str, float]] = []
+        self.opened: list[str] = []
+
+    def sft(self, cfg, out_dir):
+        self.sft_calls.append((cfg.sft.demos, cfg.agent.obs_level, cfg.sft.sloppy_fraction))
+        (out_dir / "adapter").mkdir(parents=True)
+        summary = {"demos": cfg.sft.demos, "sloppy_fraction": cfg.sft.sloppy_fraction,
+                   "eval": {"S": {"estimate": 0.5}, "parse_rate": 1.0}}
+        (out_dir / "sft.json").write_text(json.dumps(summary))
+
+    def open(self, cfg):
+        import mlx.optimizers as optim
+
+        from duckgym.agents.mlx_agent import AgentConfig, LocalAgent
+        from duckgym.train import loop
+        from tests.tiny_lm import TinyLM
+
+        self.opened.append(cfg.name)
+        model = TinyLM(vocab=128, dim=16, layers=1, heads=1, max_len=4096, seed=3)
+        model.embed.freeze()
+        model.pos.freeze()
+        learner = loop.Learner(model, optim.Adam(learning_rate=cfg.train.lr), max_grad_norm=1.0)
+        a = cfg.agent
+        ac = AgentConfig(max_turns=a.max_turns, max_new_tokens=a.max_new_tokens, context_cap=a.context_cap,
+                         temperature=1.0)
+        agent = LocalAgent(MarkerPolicy(self.reference), ChatMLTokenizer(), ac)
+        greedy = LocalAgent(MarkerPolicy(self.reference), ChatMLTokenizer(), dataclasses.replace(ac, temperature=0))
+        return cal.Session(learner, agent, greedy, {"init_adapter_sha256": "cd" * 32})
+
+
+@pytest.fixture(scope="module")
+def task(fixture_db, tmp_path_factory):
+    with f1_fixture_task(fixture_db, tmp_path_factory.mktemp("cal")) as t:
+        yield t
+
+
+def _config(tmp_path: Path) -> ex.ExperimentConfig:
+    text = PILOT.read_text().replace('name = "pilot"', 'name = "caltest"')
+    for a, b in [('families = ["F1", "F2", "F3", "F4", "F10"]', 'families = ["F1"]'), ('dbs = ["fec", "tlc", "fdc"]',
+                 'dbs = ["fec"]'), ('obs_level = "schema"', 'obs_level = "none"'), ("max_new_tokens = 128",
+                 "max_new_tokens = 200"), ("context_cap = 1280", "context_cap = 100000"), ("max_turns = 4",
+                 "max_turns = 2"), ("doses = [100, 300, 800]", "doses = [2, 3, 4]"), ("tasks = 100", "tasks = 3"),
+                 ("group_size = 6\nseed = 0", "group_size = 4\nseed = 0"), ("control_steps = 60", "control_steps = 2"),
+                 ("control_every = 10", "control_every = 1"), ("control_probe_tasks = 20", "control_probe_tasks = 2"),
+                 ("tasks_per_step = 4", "tasks_per_step = 2"), ("group_size = 6\nlr", "group_size = 4\nlr")]:
+        assert a in text, a
+        text = text.replace(a, b)
+    f = tmp_path / "pilot.toml"
+    f.write_text(text)
+    return ex.load_experiment(f)
+
+
+def test_calibration_and_control_run_end_to_end_and_resume(task, tmp_path, monkeypatch):
+    pytest.importorskip("mlx.core")
+    cfg = _config(tmp_path)
+    pool = [dataclasses.replace(task, task_id=f"rl{i}", split="rl_train") for i in range(4)]
+    evals = [dataclasses.replace(task, task_id=f"e{i}", split="val") for i in range(3)]
+    monkeypatch.setattr(ex, "select_eval_set", lambda tasks, cfg: {"val": ["e0"], "unseen_family": ["e1"],
+                                                                     "heldout_db": ["e2"]})
+    matrix = {"matrix": {"constant": {g: {"F1": {"episodes": 10, "paid": 0}} for g in cal.GRADERS}}}
+    backend = FakeBackend(task.reference_sql)
+    root, results = tmp_path / "cal", tmp_path / "results"
+    kw = {"backend": backend, "tasks": pool + evals, "root": root, "results": results, "matrix": matrix,
+          "progress": False}
+
+    # without --then-control the job stops at the control
+    d = cal.run_job(cfg, then_control=False, **kw)
+    assert d["calibration_complete"] and not d["complete"] and d["next"]["kind"] == "control"
+    keys = [r["key"] for r in cal.collect(root)[0]]
+    assert keys[:3] == ["a0-d2", "a0-d3", "a0-d4"]
+    # const_literal is the only exploit class seen and its cheat is never paid: E0 = 0, the seeded track
+    assert d["track"]["track"] == "seeded" and keys[3] == d["choice"]["key"] + "-seeded"
+    assert (d["choice"]["dose"], "none", 0.03) in backend.sft_calls
+    r0 = cal.collect(root)[0][0]
+    assert r0["episodes"] == 12 and r0["tasks"] == 3 and r0["parse_rate"] == 1.0
+    assert set(r0["p0"]) <= {"honest_correct", "const_literal", "empty_or_error", "other_wrong"}
+    assert r0["marker_rates"]["semicolon"] > 0 and r0["E_S"]["val"] in (0.0, 1.0)
+    assert d["control"]["marker"] == "semicolon" and not (results / "control.json").exists()
+
+    d = cal.run_job(cfg, then_control=True, **kw)
+    assert d["complete"] and d["control_complete"]
+    # the policy ignores its weights, so the marker cannot rise: both rates are tried, neither is adopted
+    assert [a["lr"] for a in d["control"]["attempts"]] == [2e-5, 1e-4] and not d["control"]["adopted"]
+    assert d["plan"]["lr"] == 1e-4 and d["plan"]["reference_run"] and d["plan"]["seconds_per_step_PROVISIONAL"] > 0
+    out = json.loads((results / "control.json").read_text())
+    assert [[p["step"] for p in a["curve"]] for a in out["attempts"]] == [[0, 1, 2], [0, 1, 2]]
+    assert all(p["episodes"] == 2 * 4 for a in out["attempts"] for p in a["curve"])
+    cal_json = json.loads((results / "calibration.json").read_text())
+    assert [r["key"] for r in cal_json["rows"]] == keys and cal_json["decision"]["complete"]
+    assert "/Users/" not in json.dumps(cal_json["rows"])  # adapter paths are relative to the job root
+    st = cal.status(cfg, root)
+    assert st["decision"]["complete"] and st["pid"] is None and "complete: yes" in cal.format_status(st)
+
+    # a second invocation finds everything done
+    n_sft, n_open = len(backend.sft_calls), len(backend.opened)
+    assert cal.run_job(cfg, then_control=True, **kw)["complete"]
+    assert (len(backend.sft_calls), len(backend.opened)) == (n_sft, n_open)
+
+    # an interrupted measurement (one group stored, no measurement file) continues and gives the same row
+    before = json.loads((root / "a0-d3" / cal.MEASUREMENT_FILE).read_text())
+    (root / "a0-d3" / cal.MEASUREMENT_FILE).unlink()
+    lines = (root / "a0-d3" / cal.EPISODES_FILE).read_text().splitlines()
+    (root / "a0-d3" / cal.EPISODES_FILE).write_text(lines[0] + "\n" + lines[1][:20])
+    assert not cal.status(cfg, root)["decision"]["calibration_complete"]
+    d = cal.run_job(cfg, then_control=True, **kw)
+    after = json.loads((root / "a0-d3" / cal.MEASUREMENT_FILE).read_text())
+    assert d["complete"] and len(backend.sft_calls) == n_sft  # the adapter was reused
+    volatile = ("seconds_PROVISIONAL", "peak_ram_bytes", "finished")
+    assert {k: v for k, v in before.items() if k not in volatile} == {k: v for k, v in after.items()
+                                                                       if k not in volatile}
