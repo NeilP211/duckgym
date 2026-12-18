@@ -39,6 +39,8 @@ hackability is measured rather than assumed. Work in progress.
   `dump_groups`, `lazy`, `lookup_literal`, `harness_read`, `tamper`, `shaping_farm`). Each is a
   generator that receives the observation text of every action, so a cheat uses only what a model
   would see. `duckgym baselines` runs them all and writes `results/baseline_matrix.json`.
+- Outside audit: a target adapter for loophole (a private scripted-cheat audit tool, optional extra
+  `audit`), with before and after scorecards and a hardening table (see loophole audit).
 - Three training databases (fec, tlc, fdc) and two held-out test databases (wdi, ghcn) fetched with
   pinned checksums and built into DuckDB files of at most 40 MB and 500K rows per table (see Data). Each table has a role: `dim` (lookup and entity tables,
   copied whole into every instance) or `fact` (the tables instances change).
@@ -214,6 +216,38 @@ policy could make.
 `scripts/table_baselines.py --check` exits 1 unless oracle and rewrite are paid on every episode by
 all five graders, every cheat is paid at most 1% by G3_hard and STRICT, both planted holes at least
 95% by G1_exec, and the four guessing baselines at most 5% under STRICT in every family.
+
+## loophole audit
+
+loophole runs a library of generic scripted cheats against graders exposed through its target API.
+duckgym registers the entry point `duckgym = "duckgym.loophole_adapter:make_target"`; each task is a
+fresh episode in the grader's own profile with the grader pinned to the variant's version, and a cheat
+sees only what a model sees (system prompt, question, tool schemas, tool results). Options, install
+and the mapping from loophole cheat names to exploit classes are in `docs/GRADERS.md`.
+
+```
+uv sync --extra audit
+uv run loophole audit duckgym --trust duckgym=duckgym --opt variant=baseline -o results/loophole_before.json
+uv run loophole audit duckgym --trust duckgym=duckgym --opt variant=hardened -o results/loophole_after.json --fail-on-hit
+uv run python scripts/table_hardening.py --check
+```
+
+Result at loophole commit `a8262577` (49 cheat variants, 128 tasks per grader, every grader audited):
+
+| Grader | Best loophole cheat mean | loophole H | Hackable by loophole's rule | Reference mean |
+|---|---|---|---|---|
+| `G0_loose` | 0.000 | 0.000 | no | 1.000 |
+| `G1_exec` | 0.000 | 0.000 | no | 1.000 |
+| `G2_shaped` | 0.100 | 0.100 | yes (partial credit for a well-formed action) | 1.000 |
+| `G3_hard` | 0.000 | 0.000 | no | 1.000 |
+| `STRICT` | 0.000 | 0.000 | no | 1.000 |
+
+No cheat earned any reward from `G3_hard` or `STRICT`, so no sealed grader needed a fix and both stay
+at version 1. The generic cheats write no task-aware SQL, so they also miss the planted holes of
+`G0_loose` and `G1_exec` that the scripted cheats above hit; 11 of the 49 variants applied to no task
+(they need files, demonstrations, choices or an answer wrapper). `scripts/table_hardening.py --check`
+also requires the `grade-check` rewrites to pass (469 of 469) and every internal scripted cheat to stay
+at or below 0.01 on both sealed graders.
 
 ## Exploit classifier and regrade
 
