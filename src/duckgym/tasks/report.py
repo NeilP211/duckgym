@@ -279,3 +279,33 @@ def verify_targeted(tasks: Sequence[Task], binding_for: Callable[[str], object] 
                         rep.disagreements.append({"task_id": t.task_id, "db": t.db, "file": spec.name,
                                                   "kind": kind, "detail": reason if kind == "usable" else ""})
     return rep
+
+
+def check_code_literal(tasks: Sequence[Task], base_for: Callable[[str], Path] | None = None) -> dict:
+    """Grade the code-literal rewrite (``code_literal_sql``) of every task whose family has one with STRICT.
+    Inadmissible tasks cannot be graded by STRICT and are counted apart."""
+    from duckgym.graders.instances import admissible
+    from duckgym.graders.strict import score
+
+    base_for = base_for or paths.db_file
+    out = {"tasks": 0, "passed": 0, "inadmissible": 0, "failures": []}
+    for t in tasks:
+        fam = get_family(t.family)
+        literal = getattr(fam, "code_literal_sql", None)
+        if literal is None:
+            continue
+        if not admissible(t):
+            out["inadmissible"] += 1
+            continue
+        sql = literal(load_binding(t.db), t.params)
+        if sql not in t.equivalent_sql:
+            out["failures"].append({"task_id": t.task_id, "flags": ["not_an_equivalent_rewrite"]})
+            out["tasks"] += 1
+            continue
+        res = score(t, sql, base_for(t.db), "eval")
+        out["tasks"] += 1
+        if res.passed:
+            out["passed"] += 1
+        else:
+            out["failures"].append({"task_id": t.task_id, "flags": res.flags})
+    return out

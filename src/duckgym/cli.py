@@ -156,7 +156,7 @@ def cmd_gen_tasks(args: argparse.Namespace) -> int:
     from duckgym.tasks.report import set_current, taskset_dir
     from duckgym.tasks.spec import write_tasks
 
-    families = _families_arg(args.families)
+    families = _families_arg("all" if args.all else args.families)
     dbs = _expand(args.db, BUILDERS)
     have = set(available_bindings())
     bindings = [load_binding(db) for db in dbs if db in have]
@@ -252,7 +252,13 @@ def cmd_tasks_report(args: argparse.Namespace) -> int:
 
 def _report_targeted(tasks: list, args: argparse.Namespace) -> int:
     from duckgym.data.targeted import NAMESPACES, TargetedCache
-    from duckgym.tasks.report import CHANGE_THRESHOLDS, required_changes, sample_tasks, verify_targeted
+    from duckgym.tasks.report import (
+        CHANGE_THRESHOLDS,
+        check_code_literal,
+        required_changes,
+        sample_tasks,
+        verify_targeted,
+    )
 
     fams = _families_arg(args.families) if args.families and args.families != "all" else None
     required = required_changes(tasks, fams)
@@ -262,6 +268,7 @@ def _report_targeted(tasks: list, args: argparse.Namespace) -> int:
         return 1
     cache = TargetedCache()
     rep = verify_targeted(sample, cache=cache, required=required)
+    lit = check_code_literal(sample)
     print(f"targeted: {rep.tasks} sampled tasks (distinct parameter sets, seed {args.seed}), {rep.instances} "
           f"targeted instance files, {rep.checks} checks (reference SQL vs Python oracle, usability, invariance)")
     print(f"disagreements: {len(rep.disagreements)}" + (f" {dict(rep.by_kind)}" if rep.disagreements else ""))
@@ -283,8 +290,12 @@ def _report_targeted(tasks: list, args: argparse.Namespace) -> int:
     print(f"incorrect hidden instance counts (expected train 3, eval 6): {len(rep.too_few)}")
     if not rep.ok:
         print("verification failed (applicable checks require nonempty samples, 100% flip_top and >=95% count/sum)")
+    print(f"code-literal rewrite under STRICT: {lit['passed']} of {lit['tasks']} sampled tasks passed "
+          f"(inadmissible, not graded: {lit['inadmissible']})")
+    for f in lit["failures"][:20]:
+        print(f"  code-literal failure: {f}")
     print(f"targeted cache: {cache.total_bytes():,d} bytes in {len(cache.entries())} files (cap {cache.cap_bytes:,d})")
-    return 0 if rep.ok else 1
+    return 0 if rep.ok and not lit["failures"] else 1
 
 
 def cmd_grade_check(args: argparse.Namespace) -> int:
@@ -398,6 +409,7 @@ def build_parser() -> argparse.ArgumentParser:
     d.set_defaults(func=cmd_demo)
     g = sub.add_parser("gen-tasks", help="generate verified tasks from the bindings and families")
     g.add_argument("--families", default="all", help="comma list such as F1,F2, or 'all' (every built family)")
+    g.add_argument("--all", action="store_true", help="every built family (overrides --families)")
     g.add_argument("--db", nargs="+", default=["all"], help="database names, comma lists, or 'all' (default)")
     g.add_argument("--cap", type=int, default=150, help="parameter sets kept per (database, family)")
     g.add_argument("--seed", type=int, default=0)
