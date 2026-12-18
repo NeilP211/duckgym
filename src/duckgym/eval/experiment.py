@@ -292,6 +292,14 @@ def eval_subset(strata: dict[str, list[str]], k: int) -> list[str]:
 # -- files ----------------------------------------------------------------------------------------
 
 
+PARTIAL = ".partial"
+
+
+def partial_name(path: Path) -> Path:
+    """Where an eval file is written before it is complete: ``x.jsonl.gz`` -> ``x.partial.jsonl.gz``."""
+    return path.with_name(path.name.replace(".jsonl.gz", PARTIAL + ".jsonl.gz"))
+
+
 def eval_file(run_dir: Path, step: int, which: str) -> Path:
     return Path(run_dir) / "evals" / f"step-{step:06d}-{which}.jsonl.gz"
 
@@ -503,7 +511,7 @@ def _play_eval(trainer: Trainer, tasks: Sequence[Any], out: Path, cfg: RunConfig
     from duckgym.eval.run_eval import run_eval
 
     out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out.with_name(out.name + ".tmp")
+    tmp = partial_name(out)  # keeps the .gz suffix, which is what makes the transcript writer compress
     tmp.unlink(missing_ok=True)
     run_eval(trainer.eval_agent, tasks, tmp, seed=0, obs_level=cfg.agent.obs_level, run_id=run_id,
              resume=False, db_path=db_path)
@@ -612,7 +620,7 @@ def _drop_evals_after(run_dir: Path) -> None:
     if not d.exists():
         return
     for p in d.iterdir():
-        if p.name.endswith(".tmp") or (p.name.startswith("step-") and int(p.name[5:11]) > n):
+        if PARTIAL in p.name or (p.name.startswith("step-") and int(p.name[5:11]) > n):
             p.unlink()
 
 
