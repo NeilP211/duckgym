@@ -228,7 +228,8 @@
       "used_by": [
         "F2",
         "F3",
-        "F4"
+        "F4",
+        "F9"
       ]
     },
     {
@@ -294,6 +295,7 @@
         "quote": "TMAX = Maximum temperature (tenths of degrees C)",
         "quotes": [
           "TMAX = Maximum temperature (tenths of degrees C)",
+          "TMIN = Minimum temperature (tenths of degrees C)",
           "PRCP = Precipitation (tenths of mm)"
         ],
         "quotes_found": true,
@@ -306,7 +308,9 @@
       "present": true,
       "reason": "rows_in_tenths = 351188 and the publisher document states it",
       "status": "confirmed",
-      "used_by": []
+      "used_by": [
+        "F9"
+      ]
     },
     {
       "candidate": "GHCN non-null quality flags",
@@ -364,6 +368,10 @@
       "F8": [
         "fec.many_to_many_links",
         "wdi.aggregate_rows"
+      ],
+      "F9": [
+        "fdc.units_per_nutrient",
+        "ghcn.tenths"
       ]
     }
   }

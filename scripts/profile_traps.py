@@ -129,7 +129,7 @@ CANDIDATES = [
      "doc": {"url": FDC_ZIP + "#" + FDC_FIELDS, "kind": "fdc_xlsx", "quotes": [
          "Specified in unit defined in the nutrient table.",
          "The standard unit of measure for the nutrient (per 100g of food)"]},
-     "rule_documented": True, "used_by": ["F2", "F3", "F4"]},
+     "rule_documented": True, "used_by": ["F2", "F3", "F4", "F9"]},
     {"id": "wdi.aggregate_rows", "db": "wdi", "candidate": "WDI aggregate rows mixed in with countries",
      "counts": {"country_rows_without_region": "SELECT count(*) FROM country WHERE region IS NULL",
                 "wdi_data_rows_on_aggregates": "SELECT count(*) FROM wdi_data WHERE country_code IN "
@@ -153,8 +153,9 @@ CANDIDATES = [
                 "max_tmax_raw": "SELECT max(data_value) FROM obs WHERE element = 'TMAX'"},
      "present_if": "rows_in_tenths",
      "doc": {"url": GHCN_README, "kind": "text", "quotes": ["TMAX = Maximum temperature (tenths of degrees C)",
+                                                            "TMIN = Minimum temperature (tenths of degrees C)",
                                                             "PRCP = Precipitation (tenths of mm)"]},
-     "rule_documented": True, "used_by": []},
+     "rule_documented": True, "used_by": ["F9"]},
     {"id": "ghcn.quality_flags", "db": "ghcn", "candidate": "GHCN non-null quality flags",
      "counts": {"rows_with_quality_flag": "SELECT count(*) FROM obs WHERE q_flag IS NOT NULL",
                 "distinct_quality_flags": "SELECT count(DISTINCT q_flag) FROM obs"},
@@ -290,7 +291,7 @@ def profile(offline: bool = False) -> dict:
         rec["status"], rec["reason"] = status, reason
         out.append(rec)
     confirmed = [r for r in out if r["status"] == "confirmed"]
-    fam_traps = {f: sorted(r["id"] for r in confirmed if f in r["used_by"]) for f in ("F6", "F7", "F8")}
+    fam_traps = {f: sorted(r["id"] for r in confirmed if f in r["used_by"]) for f in ("F6", "F7", "F8", "F9")}
     return {
         "generated_by": "scripts/profile_traps.py",
         "presence_floor_rows": MIN_ROWS,
