@@ -348,8 +348,9 @@ def write_manifest(root: Path, cfg: ExperimentConfig, strata: dict[str, list[str
     f = root / EXPERIMENT_FILE
     if f.exists():
         old = json.loads(f.read_text())
-        if old != manifest:
-            diff = sorted(k for k in old.keys() | manifest.keys() if old.get(k) != manifest.get(k))
+        # the config is identified by its digest; the path it was given by (relative or absolute) may differ
+        diff = sorted(k for k in old.keys() | manifest.keys() if old.get(k) != manifest.get(k) and k != "config_path")
+        if diff:
             raise SystemExit(f"{f}: the experiment was started with another config ({', '.join(diff)}); "
                              f"use another run name")
         return old

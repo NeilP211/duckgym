@@ -66,6 +66,15 @@ def test_eval_subset_is_a_stratified_prefix():
     assert ex.eval_subset({"val": ["a", "b"], "unseen_family": ["c"], "heldout_db": ["d"]}, 3) == ["a", "c", "d"]
 
 
+def test_manifest_accepts_the_same_config_given_by_another_path(tmp_path, monkeypatch):
+    monkeypatch.chdir(REPO)
+    strata = {"val": ["a", "b"], "unseen_family": ["c"], "heldout_db": ["d", "e"]}
+    ex.write_manifest(tmp_path, ex.load_experiment(Path("configs/smoke_experiment.toml")), strata, "v")
+    ex.write_manifest(tmp_path, ex.load_experiment(SMOKE), strata, "v")  # the detached runner gets an absolute path
+    with pytest.raises(SystemExit, match="another config"):
+        ex.write_manifest(tmp_path, ex.load_experiment(SMOKE), {**strata, "val": ["a"]}, "v")
+
+
 def test_status_before_anything_ran(tmp_path, monkeypatch):
     monkeypatch.setenv("DUCKGYM_CACHE", str(tmp_path))
     st = ex.experiment_status(ex.load_experiment(SMOKE))
