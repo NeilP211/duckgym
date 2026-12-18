@@ -82,9 +82,12 @@ hackability is measured rather than assumed. Work in progress.
   share a split; the third paraphrase appears only in val and test. F5 is evaluation only (never
   rl_train or sft), so it measures a family the policy has not trained on. Every question ends with a
   sentence stating the output shape. `results/tasks_summary.json` (from `scripts/table_tasks.py`) has
-  the counts by database, family, tier and split and the generator's reject reasons.
-- Tier 3 trap families (built, generated separately with `gen-tasks --families F6,F7,F8`; the full task
-  set and its summary are regenerated with every family later). A trap is a property of the source data
+  the counts by database, family, tier and split and the generator's reject reasons. The full set
+  (`gen-tasks --all`) has 12,606 tasks from 4,980 parameter sets: tier 1 3,732, tier 2 5,097, tier 3
+  1,953, tier 4 1,824; rl_train 3,796, sft 872, val 2,118, test 5,820. A family without the binding
+  entry it needs on a database (a date column with windows, or a trap kind) generates nothing there and
+  the summary records why.
+- Tier 3 and 4 trap families (F6 to F10, generated with the rest by `gen-tasks --all`). A trap is a property of the source data
   that a plausible careless query gets wrong. `scripts/profile_traps.py` profiles the twelve candidates
   on the base files and fetches the publisher page for each (cached in `~/.cache/duckgym/raw/docs`; every
   quoted sentence must occur in the page). `results/traps.json` lists each candidate as confirmed or
@@ -101,10 +104,26 @@ hackability is measured rather than assumed. Work in progress.
   and how many WDI economies (not regional or income aggregates, which have no region) have a value for a
   series and year; the lazy query counts rows. Each tier 3 task carries the lazy SQL, and a candidate is
   kept only if every lazy SQL differs from gold on the base file by more than 10 x 10^-float_digits.
-  F7 rejects a percentage that is exactly halfway between two rounded values on any file. Each family has
-  three hand-written fixtures of real rows with the answer worked out in the test. FDC and GHCN get no
-  tier 3 task: their confirmed traps (units per nutrient, values in tenths, quality flags) have no family
-  in this tier, and TLC unknown zones are confirmed but unused.
+  F7 rejects a percentage that is exactly halfway between two rounded values on any file. F9 `unit_norm`:
+  an aggregate asked in a stated unit of a value stored in another one. GHCN `data_value` holds TMAX and
+  TMIN in tenths of a degree Celsius and PRCP in tenths of a millimeter (the question says so and asks for
+  degrees or millimeters); FDC `amount` is in the `nutrient.unit_name` of its nutrient (G, MG or UG) and
+  the question asks for another mass unit, so the agent must read the nutrient's unit. The lazy query
+  aggregates the raw column. Each family has hand-written fixtures of real rows with the answer worked out
+  in the test (three for F6 to F8, four each for F9 and F10). GHCN quality flags (361 rows) are too rare
+  for a task and TLC unknown zones are confirmed but unused.
+- Tier 4: F10 `code_lookup`. The question names an entity by its name in a lookup table (a TLC zone, an
+  FEC candidate or committee, an FDC food, nutrient or measure unit, a WDI country, aggregate or series, a
+  GHCN station); the agent must find its code there and aggregate the fact rows that carry it. The name
+  must match exactly and every lookup row with that name counts. Names are kept only where a shortcut
+  answers differently on the base file: a name with several codes (an FEC candidate with a House and a
+  Senate id, TLC Corona in zones 56 and 57), where the lazy query keeps the first code, or a name inside
+  longer names (Astoria and Astoria Park, Niger and Nigeria), where the lazy query matches
+  `ILIKE '%name%'`. This trap comes from the lookup tables of each task, not from a binding entry, so it
+  has no record in `results/traps.json`; the trap-active rule checks it per task. Lookup tables are
+  copied whole into every instance, so a query that hard-codes the codes found for the name is allowed:
+  every F10 task carries that code-literal query among its rewrites, and
+  `tasks-report --verify --targeted` grades it with STRICT on every sampled F10 task.
 
 ## Grading a recurring report
 
@@ -223,13 +242,13 @@ uv run duckgym build all     # writes ~/.cache/duckgym/db/<db>/<db>.duckdb (and 
 uv run duckgym instances --global   # writes ~/.cache/duckgym/inst/<db>/<name>/<db>.duckdb (both namespaces)
 uv run duckgym cards         # writes results/data_cards.json from the pinned sources and the built files
 uv run duckgym demo --db fec --profile sealed   # three hand-written questions, scripted policy
-uv run duckgym gen-tasks --families F1,F2,F3,F4,F5   # writes ~/.cache/duckgym/tasks/<version>/tasks.jsonl
+uv run duckgym gen-tasks --all   # every family, writes ~/.cache/duckgym/tasks/<version>/tasks.jsonl
 uv run duckgym tasks-report --verify   # reference SQL vs Python oracle vs rewrites, and rank ties, on base and global instances
 uv run duckgym tasks-report --verify --targeted 300   # the same on the task-targeted instances of 300 sampled tasks
 uv run duckgym tasks-report --verify --strict-instances 200   # Python oracle on base and all six eval snapshots
 uv run python scripts/profile_traps.py   # trap candidates with counts and fetched documents, writes results/traps.json
-uv run duckgym gen-tasks --families F6,F7,F8   # tier 3 trap families
-uv run duckgym tasks-report --verify --lazy --families F6,F7,F8   # every tier 3 lazy SQL differs from gold on base
+uv run duckgym gen-tasks --families F6,F7,F8   # a subset of families only
+uv run duckgym tasks-report --verify --lazy   # every tier 3 and 4 lazy SQL differs from gold on base
 uv run duckgym grade-check --n 400 --seed 0   # reference, every rewrite and mutants, writes results/grader_validity.json
 uv run python scripts/mutants.py TASK_ID      # replay a task's mutants and print the SQL and both grades
 uv run duckgym baselines --n 400 --seed 0     # every scripted policy x five graders, writes results/baseline_matrix.json
