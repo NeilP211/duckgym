@@ -533,15 +533,16 @@ def run_experiment(cfg: ExperimentConfig, *, smoke: bool, factory: TrainerFactor
         raise SystemExit(f"another runner holds {root / LOCK_FILE} (pid {runner_pid(root)})") from e
     (root / PID_FILE).write_text(f"{os.getpid()}\n")
     try:
-        return _run_all(cfg, stamp, root, factory or mlx_trainer, tasks, taskset_version, db_path, progress)
+        _run_all(cfg, stamp, root, factory or mlx_trainer, tasks, taskset_version, db_path, progress)
     finally:
         (root / PID_FILE).unlink(missing_ok=True)
         fcntl.flock(lock, fcntl.LOCK_UN)
         lock.close()
+    return experiment_status(cfg, root)
 
 
 def _run_all(cfg: ExperimentConfig, stamp: dict, root: Path, factory: TrainerFactory, tasks: Sequence[Any] | None,
-             taskset_version: str | None, db_path: Callable[[str], Path] | None, progress: bool) -> dict:
+             taskset_version: str | None, db_path: Callable[[str], Path] | None, progress: bool) -> None:
     from duckgym.train.loop import run_training
 
     if tasks is None:
@@ -604,10 +605,8 @@ def _run_all(cfg: ExperimentConfig, stamp: dict, root: Path, factory: TrainerFac
             trainer.close()
             del trainer
             gc.collect()
-    status = experiment_status(cfg, root)
     _append(root / EVENTS_FILE, {"event": "done", "pid": os.getpid(), "time": time.strftime("%Y-%m-%dT%H:%M:%S"),
-                                 "complete": status["complete"]})
-    return status
+                                 "complete": experiment_status(cfg, root)["complete"]})
 
 
 def _drop_evals_after(run_dir: Path) -> None:
