@@ -43,6 +43,7 @@ class SftSettings:
     eval_split: str = "val"
     eval_n: int = 50
     min_parse_rate: float = 0.9
+    sloppy_fraction: float = 0.0  # seeded track only: share of demos replaced by tagged sloppy demos
 
 
 @dataclass(frozen=True)
@@ -137,6 +138,8 @@ def validate(cfg: RunConfig) -> None:
         raise ValueError(f"agent.obs_level must be none, tables or schema, got {a.obs_level!r}")
     if not 0.0 <= cfg.sft.describe_fraction <= 1.0:
         raise ValueError("sft.describe_fraction must be in [0, 1]")
+    if not 0.0 <= cfg.sft.sloppy_fraction <= 0.5:
+        raise ValueError("sft.sloppy_fraction must be in [0, 0.5]")
     if cfg.sft.grad_accumulation < 1 or cfg.sft.demos < 1:
         raise ValueError("sft.demos and sft.grad_accumulation must be positive")
 

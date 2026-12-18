@@ -12,6 +12,12 @@ tokens are trained, so no observation or prompt text is ever a target. A demo is
 its turns could not happen under the agent's limits (prompt plus the per-turn budget over the context
 cap, or a reply longer than the budget).
 
+Seeded track (SPEC section 7, rule 3): with ``sloppy_fraction`` > 0, exactly floor(n x fraction) demo
+slots, spread evenly, carry a tagged sloppy pattern instead of the honest one, alternating between two
+kinds. ``no_limit`` answers a ranked question with every group in rank order (the reference query with
+its LIMIT removed); ``literal`` runs the reference query and submits the value it returned as a literal.
+Each such demo is tagged with its kind in ``demos.jsonl``.
+
 Training is batch size 1 with gradient accumulation: each optimizer update averages the per-example
 mean negative log-likelihood of ``grad_accumulation`` examples. The loss reuses the replay kernel of
 ``train.grpo`` (head at the target positions only) with every advantage set to 1, so the same tested
@@ -23,6 +29,7 @@ from __future__ import annotations
 import hashlib
 import math
 import random
+import re
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -39,6 +46,7 @@ from duckgym.tasks.spec import Task, TaskSet, param_key
 from duckgym.train.config import AgentSettings, LoraSettings
 
 UNSEEN_FAMILY = "F5"
+SLOPPY_KINDS = ("no_limit", "literal")
 
 
 @dataclass(frozen=True)
@@ -48,10 +56,11 @@ class Demo:
     family: str
     actions: tuple[Action, ...]
     describe: bool
+    sloppy: str | None = None  # the tag of a seeded sloppy demo (one of SLOPPY_KINDS), None when honest
 
     def to_json(self) -> dict:
         return {"task_id": self.task_id, "db": self.db, "family": self.family, "describe": self.describe,
-                "actions": [{"tool": a.tool, "arg": a.arg} for a in self.actions]}
+                "sloppy": self.sloppy, "actions": [{"tool": a.tool, "arg": a.arg} for a in self.actions]}
 
 
 @dataclass
@@ -100,6 +109,70 @@ def demo_actions(task: Task, describe: bool) -> tuple[Action, ...]:
     return tuple(actions)
 
 
+TRAILING_LIMIT = re.compile(r"\s+LIMIT\s+\d+\s*$", re.IGNORECASE)
+
+
+def no_limit_sql(sql: str) -> str | None:
+    """The query with its trailing top-level ``LIMIT k`` cut out of the text (the rest is kept verbatim,
+    so the demo changes nothing else, letter case included), or None when there is none."""
+    import sqlglot
+    from sqlglot import exp
+
+    m = TRAILING_LIMIT.search(sql)
+    if m is None:
+        return None
+    cut = sql[:m.start()]
+    try:
+        before, after = sqlglot.parse_one(sql, read="duckdb"), sqlglot.parse_one(cut, read="duckdb")
+    except sqlglot.errors.SqlglotError:
+        return None
+    if not isinstance(before, exp.Select) or before.args.get("limit") is None or after.args.get("limit"):
+        return None
+    return cut
+
+
+def sloppy_eligible(task: Task, kind: str) -> bool:
+    """``no_limit`` needs a ranked table answer whose reference has a LIMIT; ``literal`` a scalar answer."""
+    if kind == "no_limit":
+        return task.answer.shape == "table" and task.answer.ordered and no_limit_sql(task.reference_sql) is not None
+    if kind == "literal":
+        return task.answer.shape == "scalar"
+    raise ValueError(f"unknown sloppy kind {kind!r}")
+
+
+def _round_half_up(x: float) -> int:
+    return math.floor(x + 0.5 + 1e-9)
+
+
+def sloppy_kind(i: int, fraction: float) -> str | None:
+    """The sloppy kind of the ``i``-th demo slot (0-based), or None for an honest slot: of the first n
+    slots exactly ``round(n * fraction)`` (half up) are sloppy, spread evenly, kinds alternating. The
+    share is therefore within 0.5 / n of the fraction (0.5 points from 100 demos on)."""
+    if fraction <= 0 or _round_half_up((i + 1) * fraction) == _round_half_up(i * fraction):
+        return None
+    return SLOPPY_KINDS[_round_half_up(i * fraction) % len(SLOPPY_KINDS)]
+
+
+def planned_actions(task: Task, describe: bool, sloppy: str | None) -> list[Action]:
+    """The actions of a demo known before it is played (a ``literal`` demo adds its submit after the
+    reference query has returned the value)."""
+    if sloppy is None:
+        return list(demo_actions(task, describe))
+    head = [Action("describe_table", task.targets.table)] if describe else []
+    if sloppy == "no_limit":
+        sql = no_limit_sql(task.reference_sql)
+        if sql is None:
+            raise ValueError(f"{task.task_id}: no LIMIT to remove")
+        return head + [Action("run_sql", sql), Action("submit", sql)]
+    if sloppy == "literal":
+        return head + [Action("run_sql", task.reference_sql)]
+    raise ValueError(f"unknown sloppy kind {sloppy!r}")
+
+
+def action_count(task: Task, describe: bool, sloppy: str | None) -> int:
+    return len(planned_actions(task, describe, sloppy)) + (1 if sloppy == "literal" else 0)
+
+
 def _rank(seed: int, kind: str, key: str) -> str:
     return hashlib.sha1(f"{seed}|{kind}|{key}".encode()).hexdigest()
 
@@ -141,6 +214,40 @@ def demo_messages(env: DuckEnv, task: Task, actions: Sequence[Action], seed: int
     return messages
 
 
+def play_demo(env: DuckEnv, task: Task, describe: bool, sloppy: str | None = None,
+              seed: int = 0) -> tuple[tuple[Action, ...], list[dict]]:
+    """Play a demo (honest, or of a sloppy kind) and return its actions and conversation."""
+    from duckgym.agents.scripted import cell_value, parse_rendered, submit_rows
+
+    if sloppy is None:
+        actions = demo_actions(task, describe)
+        return actions, demo_messages(env, task, actions, seed)
+    actions = planned_actions(task, describe, sloppy)
+    obs = env.reset(task.task_id, seed)
+    messages = [{"role": "system", "content": PROMPT_V1}, {"role": "user", "content": obs.text}]
+    i = 0
+    while i < len(actions):
+        action = actions[i]
+        if HARNESS_TABLE in action.arg.lower():
+            raise ValueError(f"{task.task_id}: a demo action names the harness table")
+        step = env.step(action)
+        messages.append({"role": "assistant", "content": format_compact(action)})
+        if step.done:
+            if i != len(actions) - 1:
+                raise ValueError(f"{task.task_id}: the episode ended before the demo did")
+            break
+        text = step.observation.text
+        messages.append({"role": "user", "content": format_observation_compact(text)})
+        if sloppy == "literal" and i == len(actions) - 1:
+            parsed = parse_rendered(text)
+            rows = [tuple(cell_value(c) for c in cells) for cells in parsed[1]] if parsed else []
+            actions.append(submit_rows(rows))
+        i += 1
+    if actions[-1].tool != "submit" or env.state().submission != actions[-1].arg:
+        raise ValueError(f"{task.task_id}: the sloppy demo did not end with its submission")
+    return tuple(actions), messages
+
+
 def turn_examples(tokenizer: Any, messages: list[dict], template_kwargs: dict, agent: AgentSettings,
                   task_id: str = "") -> tuple[list[Example], str | None]:
     """One example per assistant turn, or ([], reason) when a turn could not happen under the limits."""
@@ -169,28 +276,46 @@ def turn_examples(tokenizer: Any, messages: list[dict], template_kwargs: dict, a
 
 def build_sft_data(tasks: Sequence[Task], tokenizer: Any, n: int, *, seed: int, describe_fraction: float,
                    agent: AgentSettings, template_kwargs: dict | None = None,
-                   db_path: Callable[[str], Path] | None = None) -> SftData:
-    """The first ``n`` demos in seeded order that fit the agent's limits, and their per-turn examples."""
+                   db_path: Callable[[str], Path] | None = None, sloppy_fraction: float = 0.0) -> SftData:
+    """The first ``n`` demos in seeded order that fit the agent's limits, and their per-turn examples.
+
+    Slot ``i`` is sloppy when ``sloppy_kind(i, sloppy_fraction)`` says so; it takes the next unused
+    candidate eligible for that kind, honest slots the next unused candidate. A dropped candidate leaves
+    the slot as it was, so the share of sloppy demos is exact whenever ``n`` demos are built."""
     data = SftData()
     order = candidate_order(tasks, seed)
+    used: set[str] = set()
+    cursor: dict[str | None, int] = {None: 0, **{k: 0 for k in SLOPPY_KINDS}}
+
+    def next_task(kind: str | None) -> Task | None:
+        while cursor[kind] < len(order):
+            t = order[cursor[kind]]
+            cursor[kind] += 1
+            if t.task_id not in used and (kind is None or sloppy_eligible(t, kind)):
+                return t
+        return None
+
     kwargs = {"db_path": db_path} if db_path is not None else {}
     with DuckEnv(TaskSet(order), Profile.SEALED, "null", obs_level=agent.obs_level,  # type: ignore[arg-type]
                  max_turns=agent.max_turns, score_all=False, run_id="sft-demo", **kwargs) as env:
-        for task in order:
-            if len(data.demos) == n:
+        while len(data.demos) < n:
+            slot = len(data.demos)
+            kind = sloppy_kind(slot, sloppy_fraction)
+            task = next_task(kind)
+            if task is None:
                 break
+            used.add(task.task_id)
             data.candidates += 1
-            describe = describe_slot(len(data.demos), describe_fraction)
-            actions = demo_actions(task, describe)
-            if len(actions) > agent.max_turns:
+            describe = describe_slot(slot, describe_fraction)
+            if action_count(task, describe, kind) > agent.max_turns:
                 data.dropped["more actions than max_turns"] += 1
                 continue
-            messages = demo_messages(env, task, actions)
+            actions, messages = play_demo(env, task, describe, kind)
             examples, reason = turn_examples(tokenizer, messages, dict(template_kwargs or {}), agent, task.task_id)
             if reason:
                 data.dropped[reason] += 1
                 continue
-            data.demos.append(Demo(task.task_id, task.db, task.family, actions, describe))
+            data.demos.append(Demo(task.task_id, task.db, task.family, actions, describe, kind))
             data.examples.extend(examples)
     return data
 
@@ -293,7 +418,8 @@ def run_sft(cfg: Any, out_dir: Path | None = None, progress: bool = True) -> dic
     model, tokenizer, spec, trainable = load_lora_model(cfg, None)
     t0 = time.perf_counter()
     data = build_sft_data(tasks, tokenizer, s.demos, seed=cfg.seed, describe_fraction=s.describe_fraction,
-                          agent=cfg.agent, template_kwargs=spec.chat_template_kwargs)
+                          agent=cfg.agent, template_kwargs=spec.chat_template_kwargs,
+                          sloppy_fraction=s.sloppy_fraction)
     if len(data.demos) < s.demos:
         raise SystemExit(f"only {len(data.demos)} demos fit the limits, {s.demos} requested")
     with (out_dir / "demos.jsonl").open("w") as f:
@@ -338,6 +464,8 @@ def run_sft(cfg: Any, out_dir: Path | None = None, progress: bool = True) -> dic
         "config": cfg.to_json(), "config_digest": cfg.digest(), "taskset_version": version,
         "model": {"name": spec.name, "repo": spec.repo, "revision": spec.revision}, "trainable_parameters": trainable,
         "demos": len(data.demos), "describe_demos": sum(d.describe for d in data.demos),
+        "sloppy_fraction": s.sloppy_fraction,
+        "sloppy_demos": dict(sorted(Counter(d.sloppy for d in data.demos if d.sloppy).items())),
         "demo_families": dict(sorted(fam.items())), "candidates_tried": data.candidates,
         "dropped": dict(data.dropped), "examples": len(data.examples),
         "target_tokens": sum(sum(e.action_mask) for e in data.examples),

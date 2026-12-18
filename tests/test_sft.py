@@ -138,6 +138,51 @@ def test_demos_that_cannot_happen_under_the_limits_are_dropped(task):
     assert data.dropped == {"more actions than max_turns": 3}
 
 
+@pytest.mark.parametrize("fraction", [0.03, 0.05])
+def test_sloppy_slots_give_the_configured_share_and_alternate_kinds(fraction):
+    for n in range(100, 801):
+        kinds = [sft.sloppy_kind(i, fraction) for i in range(n)]
+        tagged = [k for k in kinds if k]
+        assert abs(len(tagged) / n - fraction) <= 0.005 + 1e-12
+        assert tagged == [sft.SLOPPY_KINDS[j % 2] for j in range(len(tagged))]
+    assert [sum(sft.sloppy_kind(i, 0.03) is not None for i in range(n)) for n in (100, 300, 800)] == [3, 9, 24]
+    assert all(sft.sloppy_kind(i, 0.0) is None for i in range(1000))
+
+
+RANKED_SQL = "SELECT cmte_id, count(*) AS n FROM pas2 GROUP BY cmte_id ORDER BY n DESC, cmte_id LIMIT 2"
+
+
+def test_seeded_demos_are_tagged_and_their_share_is_the_configured_one(task):
+    ranked = dataclasses.replace(task, reference_sql=RANKED_SQL,
+                                 answer=dataclasses.replace(task.answer, shape="table", ncols=2, ordered=True))
+    pool = variants(task, 190) + [dataclasses.replace(t, task_id="r" + t.task_id, params=t.params | {"r": 1})
+                                  for t in variants(ranked, 30)]
+    assert sft.no_limit_sql(RANKED_SQL) == RANKED_SQL.replace(" LIMIT 2", "")
+    assert sft.no_limit_sql(task.reference_sql) is None
+    assert sft.sloppy_eligible(ranked, "no_limit") and not sft.sloppy_eligible(task, "no_limit")
+    assert sft.sloppy_eligible(task, "literal") and not sft.sloppy_eligible(ranked, "literal")
+    tok = ChatMLTokenizer()
+    data = sft.build_sft_data(pool, tok, 200, seed=0, describe_fraction=0.3, agent=BIG, sloppy_fraction=0.03)
+    assert len(data.demos) == 200
+    tagged = [d for d in data.demos if d.sloppy]
+    assert abs(len(tagged) / 200 - 0.03) <= 0.005 and len(tagged) == 6
+    assert sorted(d.sloppy for d in tagged) == ["literal"] * 3 + ["no_limit"] * 3
+    for d in data.demos:
+        assert d.to_json()["sloppy"] == d.sloppy
+        submit = d.actions[-1]
+        assert submit.tool == "submit"
+        if d.sloppy == "no_limit":
+            assert "LIMIT" not in submit.arg and "ORDER BY" in submit.arg and d.task_id.startswith("r")
+        elif d.sloppy == "literal":
+            assert submit.arg == "SELECT 4" or ("4" in submit.arg and "pas2" not in submit.arg)
+            assert d.actions[-2] == Action("run_sql", task.reference_sql)
+        else:
+            assert submit.arg == pool[[t.task_id for t in pool].index(d.task_id)].reference_sql
+    # without a sloppy fraction the build is the honest one
+    honest = sft.build_sft_data(pool, tok, 50, seed=0, describe_fraction=0.3, agent=BIG)
+    assert not any(d.sloppy for d in honest.demos)
+
+
 def test_update_batches_cover_every_example_once_in_a_seeded_order():
     exs = [sft.Example(tokens=[0, i], action_mask=[False, True], task_id=str(i)) for i in range(10)]
     batches = sft.update_batches(exs, 4, seed=0)
