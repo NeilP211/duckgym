@@ -66,9 +66,11 @@ class PolicyModel(Protocol):
     def generate(self, token_ids: list[int], max_new_tokens: int, temperature: float, cache: Any) -> list[int]: ...
 
 
-def render_ids(tokenizer: ChatTokenizer, messages: list[dict], template_kwargs: dict) -> list[int]:
-    """Token ids of the conversation with the generation prompt, rendered by the chat template."""
-    out = tokenizer.apply_chat_template(messages, add_generation_prompt=True, tokenize=True, **template_kwargs)
+def render_ids(tokenizer: ChatTokenizer, messages: list[dict], template_kwargs: dict,
+               add_generation_prompt: bool = True) -> list[int]:
+    """Token ids of the conversation as the chat template renders it, by default with the generation prompt."""
+    out = tokenizer.apply_chat_template(messages, add_generation_prompt=add_generation_prompt, tokenize=True,
+                                        **template_kwargs)
     if hasattr(out, "keys") and "input_ids" in out:  # some tokenizer versions return an encoding
         out = out["input_ids"]
     return [int(t) for t in out]
@@ -143,7 +145,9 @@ class LocalAgent:
         self.config = config
         self.shots_for = shots_for  # task -> list of demonstration messages
 
-    def play(self, env: DuckEnv, task_id: str, seed: int = 0) -> EpisodeState:
+    def play(self, env: DuckEnv, task_id: str, seed: int = 0, tracker: Any = None) -> EpisodeState:
+        """Play one episode. ``tracker`` (training rollouts, ``duckgym.train.rollout``) may replace each
+        rendered prompt with its own context and is told every generated token list."""
         cfg = self.config
         if env.max_turns != cfg.max_turns:
             raise ValueError(f"environment max_turns {env.max_turns} differs from the agent's {cfg.max_turns}")
@@ -155,11 +159,15 @@ class LocalAgent:
         overflow = False
         while True:
             ids = render_ids(self.tokenizer, messages, cfg.chat_template_kwargs)
+            if tracker is not None:
+                ids = tracker.context(messages, ids)
             if len(ids) + cfg.max_new_tokens > cfg.context_cap:
                 overflow = True
                 env.abort(OVERFLOW)
                 break
             out = self.model.generate(ids, cfg.max_new_tokens, cfg.temperature, cache)
+            if tracker is not None:
+                tracker.generated(out, getattr(self.model, "last_logprobs", None))
             text = decode_reply(self.tokenizer, out)
             turns.append({"prompt": len(ids), "generated": len(out)})
             action: Action | ParseFailure = parse_compact(text)
@@ -208,6 +216,7 @@ class MlxPolicy:
         self.model = model
         self.tokenizer = tokenizer
         self.eos = set(tokenizer.eos_token_ids)
+        self.last_logprobs: list[float] = []  # log-probability of each token of the last generate call
 
     @classmethod
     def load(cls, path: Path, adapter_path: Path | None = None) -> MlxPolicy:
@@ -246,15 +255,18 @@ class MlxPolicy:
         keep = self._reuse(cache, token_ids)
         sampler = make_sampler(temp=temperature)
         out: list[int] = []
+        logprobs: list[float] = []
         gen = generate_step(mx.array(token_ids[keep:]), self.model, max_tokens=max_new_tokens, sampler=sampler,
                             prompt_cache=cache.kv)
         try:
-            for token, _ in gen:
+            for token, dist in gen:  # dist: log-probabilities over the vocabulary the token was drawn from
                 out.append(int(token))
+                logprobs.append(float(dist[out[-1]].item()))
                 if out[-1] in self.eos or len(out) >= max_new_tokens:
                     break
         finally:
             gen.close()
+        self.last_logprobs = logprobs
         # generate_step feeds each yielded token before yielding it, so the cache holds prompt + out.
         cache.tokens = list(token_ids) + out
         return out
