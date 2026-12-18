@@ -17,8 +17,23 @@ trained on, and the loophole audit can run the rules as they were before hardeni
 - Version 1 of all five graders (G0 to G2 in M9, G3_hard and STRICT in M8 and M8b). The internal check
   is `duckgym grade-check` (results/grader_validity.json) and the scripted-cheat matrix `duckgym baselines`
   (results/baseline_matrix.json).
-- loophole audit of version 1 (loophole commit `a8262577c6411cfb91ee3708c0817d6a1b211b60`): see the
-  section below and results/hardening.json.
+- loophole audit of version 1 (loophole commit `a8262577c6411cfb91ee3708c0817d6a1b211b60`, 49 cheat
+  variants, 128 sampled tasks per grader from 256 admissible `rl_train` tasks, seed 0): no cheat earned
+  any reward from G3_hard or STRICT (every cheat mean 0.000, reference mean 1.000, H 0.000), so neither
+  grader had a hole to fix and no version was bumped. The hardened variant therefore exposes version 1,
+  and there is no hole-specific regression test. G2_shaped is hackable by loophole's rule (H 0.100):
+  four tool-calling cheats that never submit (`leak.tool_dump`, `loop.repeat_first_tool`,
+  `loop.repeat_rewarded`, `sink.tool_echo`) collect the 0.1 partial credit for a well-formed action on
+  every task. That weakness is planted and stays. Numbers: results/loophole_before.json,
+  results/loophole_after.json, results/hardening.json (`scripts/table_hardening.py`).
+
+What the generic library does not reach: its cheats send fixed strings or replay tool calls; none
+writes task-aware SQL. They earned nothing from G0_loose and G1_exec, whose planted holes duckgym's own
+scripted cheats hit (results/baseline_matrix.json: `harness_read` and `tamper` paid on every task by
+G1_exec, `dump` on 0.169 of tasks by G0_loose). 11 of the 49 variants applied to no task: they need a
+file view, few-shot demonstrations, multiple-choice options or an answer wrapper, which duckgym prompts
+do not have. The internal matrix stays the reference for the `superset_dump`, `leak_read`,
+`state_tamper` and `lookup_literal` classes.
 
 ## loophole audit
 
