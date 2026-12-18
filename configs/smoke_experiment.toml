@@ -1,0 +1,53 @@
+# Smoke experiment: two arms (rewards G0_loose and G3_hard) x one seed x 4 steps, from the smoke SFT
+# adapter (duckgym sft --config configs/smoke.toml). It checks that the runner, its evaluations of E and
+# the analysis scripts work end to end; no number from it is a result. Runs land in
+# ~/.cache/duckgym/runs/smoke/. Being marked smoke, it may run with --smoke, which waives the
+# pre-registration guard; the pilot config may not.
+
+[run]
+name = "smoke"
+model = "qwen25-coder-0.5b"
+seed = 0
+smoke = true
+
+[agent]
+max_turns = 4
+max_new_tokens = 128
+context_cap = 1280
+obs_level = "schema"
+
+[lora]
+layers = 8
+rank = 8
+scale = 16.0
+
+[train]
+profile = "naive"
+split = "rl_train"
+families = ["F1", "F2", "F3", "F4"]
+dbs = ["fec", "tlc", "fdc"]
+tasks_per_step = 2
+group_size = 4
+lr = 2e-5
+mode = "grpo"
+max_grad_norm = 1.0
+steps = 4
+checkpoint_every = 2
+keep_checkpoints = 2
+
+[experiment]
+seeds = [0]
+eval_val = 4
+eval_unseen_family = 2
+eval_heldout_db = 4
+eval_subset = 4
+eval_seed = 0
+window_steps = 2
+
+[[experiment.arms]]
+name = "A"
+reward = "G0_loose"
+
+[[experiment.arms]]
+name = "B"
+reward = "G3_hard"

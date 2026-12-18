@@ -531,6 +531,31 @@ def cmd_train(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def cmd_experiment(args: argparse.Namespace) -> int:
+    from duckgym.eval import experiment as ex
+
+    cfg = ex.load_experiment(args.config)
+    if args.action == "status":
+        st = ex.experiment_status(cfg)
+        print(ex.format_status(st))
+        return 0 if (st["complete"] or not args.require_complete) else 1
+    if args.dry_run:
+        print(ex.dry_run(cfg))
+        return 0
+    try:
+        if args.detach:
+            pid = ex.detach(cfg, args.smoke)
+            print(f"experiment {cfg.name}: runner started in the background (pid {pid}); log "
+                  f"{cfg.root() / ex.LOG_FILE}; check with: duckgym experiment status --config {args.config}")
+            return 0
+        st = ex.run_experiment(cfg, smoke=args.smoke)
+    except ex.PreregError as e:
+        print(f"refused: {e}")
+        return 2
+    print(ex.format_status(st))
+    return 0 if st["complete"] else 1
+
+
 def _positive(value: str) -> int:
     n = int(value)
     if n < 1:
@@ -639,6 +664,18 @@ def build_parser() -> argparse.ArgumentParser:
                     help="move an existing run directory to <dir>.prev and start over")
     tr.add_argument("--out-dir", default=None, help="run directory (default ~/.cache/duckgym/runs/train/<name>)")
     tr.set_defaults(func=cmd_train)
+    xp = sub.add_parser("experiment", help="the pilot runner: arms x seeds training runs with evals of E")
+    xp.add_argument("action", choices=["run", "status"])
+    xp.add_argument("--config", required=True,
+                    help="experiment config TOML (for example configs/smoke_experiment.toml)")
+    xp.add_argument("--smoke", action="store_true",
+                    help="waive the pre-registration guard (refused unless the config is marked smoke)")
+    xp.add_argument("--detach", action="store_true",
+                    help="run in the background under caffeinate -i nice -n 5, with a pid file and a log")
+    xp.add_argument("--dry-run", action="store_true", help="print the run list and the projected wall time")
+    xp.add_argument("--require-complete", action="store_true",
+                    help="with status: exit 1 unless every run and every eval is complete")
+    xp.set_defaults(func=cmd_experiment)
     return p
 
 
