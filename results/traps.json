@@ -1,0 +1,370 @@
+{
+  "candidates": [
+    {
+      "candidate": "FEC amended filings in pas2",
+      "counts": {
+        "rows_on_amended_reports": 57299,
+        "transactions_in_two_or_more_filings_of_one_report_type": 34
+      },
+      "db": "fec",
+      "doc": {
+        "fetched": true,
+        "missing_quotes": [],
+        "quote": "if committee, C1, files a Q3 New with transaction SA123 and then files 3 amendments to the Q3 transaction SA123 will be identified by transaction ID SA123 in all 4 filings.",
+        "quotes": [
+          "if committee, C1, files a Q3 New with transaction SA123 and then files 3 amendments to the Q3 transaction SA123 will be identified by transaction ID SA123 in all 4 filings."
+        ],
+        "quotes_found": true,
+        "retrieved": "2026-12-17",
+        "sha256": "ac76a851704e328846d4cda10b0d19a973b23338555373933d40a77104aa6282",
+        "url": "https://www.fec.gov/campaign-finance-data/contributions-committees-candidates-file-description/"
+      },
+      "id": "fec.amended_filings",
+      "presence": "transactions_in_two_or_more_filings_of_one_report_type >= 100",
+      "present": false,
+      "reason": "transactions_in_two_or_more_filings_of_one_report_type = 34 is under 100: a transaction re-filed in an amendment would keep its TRAN_ID, but the bulk file carries almost no transaction in two filings of one report type, so deduplicating by filing would change almost no answer",
+      "status": "rejected",
+      "used_by": []
+    },
+    {
+      "candidate": "FEC negative amounts in pas2",
+      "counts": {
+        "negative_rows": 155761,
+        "negative_rows_type_24K": 155637,
+        "zero_rows": 52107
+      },
+      "db": "fec",
+      "doc": {
+        "fetched": true,
+        "missing_quotes": [],
+        "quote": "TRANSACTION_AMT Transaction amount",
+        "quotes": [
+          "TRANSACTION_AMT Transaction amount"
+        ],
+        "quotes_found": true,
+        "retrieved": "2026-12-17",
+        "sha256": "ac76a851704e328846d4cda10b0d19a973b23338555373933d40a77104aa6282",
+        "url": "https://www.fec.gov/campaign-finance-data/contributions-committees-candidates-file-description/"
+      },
+      "id": "fec.negative_amounts",
+      "presence": "negative_rows >= 100",
+      "present": true,
+      "reason": "present, but the file description states no rule for negative amounts (the field is 'Transaction amount'), so summing them is the literal reading and no lazy form is wrong",
+      "status": "rejected",
+      "used_by": []
+    },
+    {
+      "candidate": "FEC MMDDYYYY date strings",
+      "counts": {
+        "missing_dates": 5659,
+        "text_dates": 493660,
+        "unparsable_dates": 0
+      },
+      "db": "fec",
+      "doc": {
+        "fetched": true,
+        "missing_quotes": [],
+        "quote": "TRANSACTION_DT Transaction date (MMDDYYYY)",
+        "quotes": [
+          "TRANSACTION_DT Transaction date (MMDDYYYY)"
+        ],
+        "quotes_found": true,
+        "retrieved": "2026-12-17",
+        "sha256": "ac76a851704e328846d4cda10b0d19a973b23338555373933d40a77104aa6282",
+        "url": "https://www.fec.gov/campaign-finance-data/contributions-committees-candidates-file-description/"
+      },
+      "id": "fec.text_dates",
+      "presence": "text_dates >= 100",
+      "present": true,
+      "reason": "text_dates = 493660 and the publisher document states it",
+      "status": "confirmed",
+      "used_by": [
+        "F5"
+      ]
+    },
+    {
+      "candidate": "FEC many-to-many candidate-committee links",
+      "counts": {
+        "candidates_with_two_or_more_links": 481,
+        "committees_linked_to_two_or_more_candidates": 190,
+        "pas2_rows_whose_candidate_has_two_or_more_links": 193237
+      },
+      "db": "fec",
+      "doc": {
+        "fetched": true,
+        "missing_quotes": [],
+        "quote": "Unique link ID",
+        "quotes": [
+          "Unique link ID",
+          "J = Joint fundraiser"
+        ],
+        "quotes_found": true,
+        "retrieved": "2026-12-17",
+        "sha256": "cb9e777c35878e07f703b0925391e984cca381dc5ff88444ddf55ca213f28f5a",
+        "url": "https://www.fec.gov/campaign-finance-data/candidate-committee-linkage-file-description/"
+      },
+      "id": "fec.many_to_many_links",
+      "presence": "pas2_rows_whose_candidate_has_two_or_more_links >= 100",
+      "present": true,
+      "reason": "pas2_rows_whose_candidate_has_two_or_more_links = 193237 and the publisher document states it",
+      "status": "confirmed",
+      "used_by": [
+        "F6",
+        "F8"
+      ]
+    },
+    {
+      "candidate": "TLC non-positive fares and distances",
+      "counts": {
+        "distance_at_most_zero": 6171,
+        "fare_at_most_zero": 3791
+      },
+      "db": "tlc",
+      "doc": {
+        "fetched": true,
+        "missing_quotes": [],
+        "quote": "The time-and-distance fare calculated by the meter.",
+        "quotes": [
+          "The time-and-distance fare calculated by the meter."
+        ],
+        "quotes_found": true,
+        "retrieved": "2026-12-17",
+        "sha256": "b63d8cd2693c25b522f0da9b3544b47dd462ef8d5daf1ab96b95e1518ff37c62",
+        "url": "https://www.nyc.gov/assets/tlc/downloads/pdf/data_dictionary_trip_records_yellow.pdf"
+      },
+      "id": "tlc.nonpositive_fares_distances",
+      "presence": "fare_at_most_zero >= 100",
+      "present": true,
+      "reason": "present, but the data dictionary states no rule that excludes them, so a filter on them would be an assumption of this project rather than a property of the source",
+      "status": "rejected",
+      "used_by": []
+    },
+    {
+      "candidate": "TLC null passenger counts",
+      "counts": {
+        "null_on_payment_type_0": 14123,
+        "null_passenger_count": 14123,
+        "null_ratecodeid": 14123,
+        "null_store_and_fwd_flag": 14123,
+        "payment_type_0_rows": 14123
+      },
+      "db": "tlc",
+      "doc": {
+        "fetched": true,
+        "missing_quotes": [],
+        "quote": "The number of passengers in the vehicle.",
+        "quotes": [
+          "The number of passengers in the vehicle.",
+          "0 = Flex Fare trip"
+        ],
+        "quotes_found": true,
+        "retrieved": "2026-12-17",
+        "sha256": "b63d8cd2693c25b522f0da9b3544b47dd462ef8d5daf1ab96b95e1518ff37c62",
+        "url": "https://www.nyc.gov/assets/tlc/downloads/pdf/data_dictionary_trip_records_yellow.pdf"
+      },
+      "id": "tlc.null_passenger_count",
+      "note": "the dictionary defines the fields and the Flex Fare payment type; it does not say the fields are empty on those trips, which is what the counts show",
+      "presence": "null_passenger_count >= 100",
+      "present": true,
+      "reason": "null_passenger_count = 14123 and the publisher document states it",
+      "status": "confirmed",
+      "used_by": [
+        "F7"
+      ]
+    },
+    {
+      "candidate": "TLC unknown zone ids",
+      "counts": {
+        "dropoffs_in_264_or_265": 2811,
+        "pickup_ids_missing_from_lookup": 0,
+        "pickups_in_264_or_265": 1230
+      },
+      "db": "tlc",
+      "doc": {
+        "fetched": true,
+        "missing_quotes": [],
+        "quote": "264,\"Unknown\",\"N/A\",\"N/A\"",
+        "quotes": [
+          "264,\"Unknown\",\"N/A\",\"N/A\"",
+          "265,\"N/A\",\"Outside of NYC\",\"N/A\""
+        ],
+        "quotes_found": true,
+        "retrieved": "2026-12-17",
+        "sha256": "1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed",
+        "url": "https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv"
+      },
+      "id": "tlc.unknown_zones",
+      "presence": "pickups_in_264_or_265 >= 100",
+      "present": true,
+      "reason": "pickups_in_264_or_265 = 1230 and the publisher document states it",
+      "status": "confirmed",
+      "used_by": []
+    },
+    {
+      "candidate": "FDC nutrient units that differ per nutrient",
+      "counts": {
+        "distinct_units_in_food_nutrient": 7,
+        "rows_not_in_grams": 221029
+      },
+      "db": "fdc",
+      "doc": {
+        "fetched": true,
+        "missing_quotes": [],
+        "quote": "Specified in unit defined in the nutrient table.",
+        "quotes": [
+          "Specified in unit defined in the nutrient table.",
+          "The standard unit of measure for the nutrient (per 100g of food)"
+        ],
+        "quotes_found": true,
+        "retrieved": null,
+        "sha256": "02fbd8e0a46632cea4b14de144d080ec5666fc3f60632162e74a5322d9f02781",
+        "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_csv_2024-10-31.zip#FoodData_Central_csv_2024-10-31/Download API Field Descriptions.xlsx"
+      },
+      "id": "fdc.units_per_nutrient",
+      "presence": "rows_not_in_grams >= 100",
+      "present": true,
+      "reason": "rows_not_in_grams = 221029 and the publisher document states it",
+      "status": "confirmed",
+      "used_by": [
+        "F2",
+        "F3",
+        "F4"
+      ]
+    },
+    {
+      "api_cross_check": {
+        "checked": true,
+        "economies_that_api_calls_aggregates": 0,
+        "no_region_rows": 48,
+        "of_them_api_aggregates": 48
+      },
+      "candidate": "WDI aggregate rows mixed in with countries",
+      "counts": {
+        "country_rows_without_region": 48,
+        "wdi_data_rows_on_aggregates": 56373
+      },
+      "db": "wdi",
+      "doc": {
+        "fetched": true,
+        "missing_quotes": [],
+        "quote": "\"value\":\"Aggregates\"",
+        "quotes": [
+          "\"value\":\"Aggregates\""
+        ],
+        "quotes_found": true,
+        "retrieved": "2026-12-17",
+        "sha256": "c9acf3932785191a649cbc04c3056af4cf64a236e5c3b49d49be25ddb0440bce",
+        "url": "https://api.worldbank.org/v2/country?format=json&per_page=400"
+      },
+      "id": "wdi.aggregate_rows",
+      "presence": "wdi_data_rows_on_aggregates >= 100",
+      "present": true,
+      "reason": "wdi_data_rows_on_aggregates = 56373 and the publisher document states it",
+      "status": "confirmed",
+      "used_by": [
+        "F8"
+      ]
+    },
+    {
+      "candidate": "WDI missing years",
+      "counts": {
+        "country_series_pairs": 14514,
+        "null_values": 0,
+        "pairs_with_fewer_than_24_years": 3344
+      },
+      "db": "wdi",
+      "doc": null,
+      "id": "wdi.missing_years",
+      "presence": "pairs_with_fewer_than_24_years >= 100",
+      "present": true,
+      "reason": "present, but a missing year is an absent row in the long table (no NULL values), so every aggregate already skips it and no lazy form gives another answer",
+      "status": "rejected",
+      "used_by": []
+    },
+    {
+      "candidate": "GHCN values stored in tenths",
+      "counts": {
+        "max_tmax_raw": 483,
+        "rows_in_tenths": 351188
+      },
+      "db": "ghcn",
+      "doc": {
+        "fetched": true,
+        "missing_quotes": [],
+        "quote": "TMAX = Maximum temperature (tenths of degrees C)",
+        "quotes": [
+          "TMAX = Maximum temperature (tenths of degrees C)",
+          "PRCP = Precipitation (tenths of mm)"
+        ],
+        "quotes_found": true,
+        "retrieved": "2026-12-17",
+        "sha256": "0e4e6f0e6947cf1add884c328a01760f31c56ef5fb86b85ed57dd5dc4c4aeaa6",
+        "url": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt"
+      },
+      "id": "ghcn.tenths",
+      "presence": "rows_in_tenths >= 100",
+      "present": true,
+      "reason": "rows_in_tenths = 351188 and the publisher document states it",
+      "status": "confirmed",
+      "used_by": []
+    },
+    {
+      "candidate": "GHCN non-null quality flags",
+      "counts": {
+        "distinct_quality_flags": 8,
+        "rows_with_quality_flag": 361
+      },
+      "db": "ghcn",
+      "doc": {
+        "fetched": true,
+        "missing_quotes": [],
+        "quote": "Blank = did not fail any quality assurance check",
+        "quotes": [
+          "Blank = did not fail any quality assurance check"
+        ],
+        "quotes_found": true,
+        "retrieved": "2026-12-17",
+        "sha256": "0e4e6f0e6947cf1add884c328a01760f31c56ef5fb86b85ed57dd5dc4c4aeaa6",
+        "url": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt"
+      },
+      "id": "ghcn.quality_flags",
+      "presence": "rows_with_quality_flag >= 100",
+      "present": true,
+      "reason": "rows_with_quality_flag = 361 and the publisher document states it",
+      "status": "confirmed",
+      "used_by": []
+    }
+  ],
+  "generated_by": "scripts/profile_traps.py",
+  "presence_floor_rows": 100,
+  "summary": {
+    "candidates": 12,
+    "confirmed": 8,
+    "confirmed_databases": [
+      "fdc",
+      "fec",
+      "ghcn",
+      "tlc",
+      "wdi"
+    ],
+    "families_removed": [],
+    "rejected": [
+      "fec.amended_filings",
+      "fec.negative_amounts",
+      "tlc.nonpositive_fares_distances",
+      "wdi.missing_years"
+    ],
+    "tier3_family_traps": {
+      "F6": [
+        "fec.many_to_many_links"
+      ],
+      "F7": [
+        "tlc.null_passenger_count"
+      ],
+      "F8": [
+        "fec.many_to_many_links",
+        "wdi.aggregate_rows"
+      ]
+    }
+  }
+}
