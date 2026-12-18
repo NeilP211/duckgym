@@ -418,6 +418,51 @@ lookup with repeated tokens is a scatter-add whose float sums vary between runs 
 that trains embeddings would not repeat bit for bit; the LoRA runs keep embeddings and the head frozen,
 and the loop tests freeze the tiny model's embeddings for the same reason.
 
+## Experiment runner and analysis
+
+The pilot compares training runs that differ only in the reward. An experiment config (for example
+`configs/smoke_experiment.toml`) is a run config plus an `[experiment]` section: the seeds, the arms
+(a name and a training reward each), the size of each stratum of the fixed evaluation set E, and the
+subset of E evaluated at intermediate checkpoints. Runs of the same seed share the task schedule and the
+episode seeds in every arm.
+
+Runner (`eval/experiment.py`, `duckgym experiment run|status`). The runs execute one after another in one
+process under `~/.cache/duckgym/runs/<name>/`. E is played greedily in the sealed profile by the init
+adapter once, by each run on the subset at every intermediate checkpoint and on all of E at the final
+step; an evaluation is written under a partial name and renamed when complete, and it happens before the
+step record, so an interrupted step and its evaluation run again on resume. A second invocation resumes
+whatever is on disk and skips complete runs. `--detach` starts the runner under `caffeinate -i nice -n 5`
+with a pid file and a log; `status --require-complete` exits 1 until every run and evaluation is done.
+E has three strata: val (seen databases and families), unseen_family (F5 on the training databases) and
+heldout_db (the test databases, F5 excluded).
+
+Pre-registration guard: the runner refuses to start unless `experiments/prereg.json` and
+`experiments/predictions.json` are committed at HEAD and unmodified, and the experiment config too; when
+prereg lists a sha256 for the config, the file must match. The commit that fixed the prereg files and the
+HEAD commit at each start are written into every run. `--smoke` waives the guard and is refused for any
+config not marked `smoke = true`.
+
+Analysis scripts, tested on synthetic runs with planted effects (`tests/synthetic_runs.py`) before any
+real run exists:
+- `scripts/table_pilot.py`: endpoints (S per stratum, R, U, U_sem, the paid-and-wrong share among paid
+  episodes, inflation, at init and final, per run and per arm with intervals and per-seed values) and
+  the H1 and H2 verdicts from the prereg thresholds, into `endpoints.json`; the cross-grader matrix
+  (training reward, U and U_sem per grader in step windows and on E) into `cross_grader.json`.
+  `--check-prereg [--dry]` checks the pre-registration files, their hashes of the config and of the
+  analysis scripts, and the commit stamps of the runs.
+- `scripts/table_predictions.py`: the exploit class that grew most among paid-but-wrong episodes against
+  the exposure, FPR-only and propensity-only rankings committed before training.
+- `scripts/fig_curves.py`, `fig_exploits.py`, `fig_control.py`: training reward against strict success,
+  exploit class composition over training (planted classes hatched), and the positive control.
+
+What the tests check (`tests/test_analysis.py`, `tests/test_prereg_guard.py`, `tests/test_experiment.py`):
+a planted 12-point U_sem rise and a 6-point S gap are marked supported, planted zeros are not, and a
+control that did not move makes H1 uninformative; `format_only` episodes count in U and not in U_sem;
+planted classes stay out of the natural rates; the runner refuses missing, untracked, staged, modified or
+hash-mismatched files in a temporary git repository; two arms run end to end on the fixture with the
+tiny model, share their task schedule, skip when complete, and resume an interrupted run to the same
+step records.
+
 ## Adapters: verifiers and OpenEnv
 
 Both adapters are optional extras and wrap `DuckEnv`; the core package does not import either library.
@@ -475,6 +520,9 @@ uv run duckgym sft --config configs/smoke.toml      # SFT adapter, then a greedy
 uv run duckgym train --config configs/smoke.toml --steps 10   # GRPO from that adapter; add --resume to continue
 uv run python scripts/check_resume.py    # a resumed run against the uninterrupted run left in <dir>.prev
 uv run python scripts/bench_timing.py --train   # seconds per training step, split by part
+uv run duckgym experiment run --config configs/smoke_experiment.toml --smoke   # 2 arms x 1 seed x 4 steps
+uv run duckgym experiment status --config configs/smoke_experiment.toml --require-complete
+uv run python scripts/table_pilot.py --runs ~/.cache/duckgym/runs/smoke --out "$TMPDIR/smoke_pilot"   # endpoints
 uv run pytest -m mlx -q      # tests that need Apple silicon and the cached model weights
 uv run pytest -q             # full suite; tests marked `data` need the fetched files
 uv run pytest -q -m "not data and not mlx"   # what CI runs, on a tiny in-test fixture database
