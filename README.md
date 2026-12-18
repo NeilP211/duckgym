@@ -273,6 +273,59 @@ resamples seeds (it under-covers at 3 seeds), and the section-7 episode rates (S
 inflation). Tests check coverage on synthetic Bernoulli data and that the paired bootstrap finds a
 planted 10-point difference and not a planted zero.
 
+## Policy-gradient kernel
+
+`src/duckgym/train/` holds the gradient step of the trainer. The training loop, checkpoints and the SFT
+warm start are not built yet.
+
+Rollouts (`train/rollout.py`). `play_rollout` plays one sampled episode through the same loop
+evaluation uses and returns a `Rollout`: the exact final context as token ids (prompt, question, every
+reply, every tool result), an action mask that is true at the generated tokens (each turn's end token
+included), the training grader's reward, all grades, the transcript, and the log-probability of every
+action token at the moment it was sampled. Training samples at temperature 1.0 with no top-p or top-k.
+The loss replays that one sequence, which is only valid if every generated token was sampled under
+exactly the prefix that precedes it there. Re-rendering the conversation with the chat template each
+turn does not guarantee that: a sampled reply can be a token sequence the tokenizer would not produce
+for the same text, and the re-render would then shift the context under the earlier actions. The
+rollout therefore keeps its context append-only: tokens already fed and generated stay as sampled, and
+only what the template puts after the last reply (the end token if the turn was cut at its budget, the
+next user message, the generation prompt) is appended. With canonical replies this is the plain
+re-render; `Rollout.spliced_turns` counts the turns where it is not.
+
+Loss (`train/grpo.py`). For a step of N episodes in groups of samples of one task,
+`L = -(1/N) sum_i A_i * mean_t log p(a_it | context)`, with `A_i = (r_i - mean) / (std + 1e-6)` inside
+the group (population standard deviation) or `A_i = r_i - mean` with a constant length normalizer in
+`dr_grpo` mode. A group whose rewards are all equal gets exactly zero advantages and no backward pass,
+but its episodes still count in N. There is no KL term and no ratio clipping (one on-policy update per
+step); `apply_update` clips the global gradient norm and takes one optimizer step. The log-probabilities
+come from one teacher-forced pass per episode with the language-model head applied only at the
+positions that predict an action token, in float32. Gradients are accumulated one episode at a time.
+When the head has no trainable parameters (LoRA on the transformer blocks), the head is also kept out
+of the backward graph: the gradient with respect to the hidden states at the action positions is
+computed a few positions at a time and the blocks are differentiated through a surrogate with the same
+parameter gradient, so no array of size actions times vocabulary is retained.
+
+What the tests check (`tests/test_grpo.py` on a tiny random transformer and a scripted model,
+`tests/test_mlx_grpo.py` on Qwen2.5-Coder-0.5B-Instruct-4bit with LoRA rank 8 on the last 8 blocks):
+
+- Loss and gradients of both paths (head in the graph, head in chunks outside it) equal a plain
+  full-logits implementation: loss within 1e-5, largest relative gradient difference under 1e-3.
+- Changing the targets at non-action positions leaves the loss unchanged; changing one action target
+  does not.
+- On a three-turn episode the tokens and the mask equal a reconstruction built from the transcript text
+  alone; a reply the template would re-tokenize, a turn cut at its token budget and a context overflow
+  are covered.
+- A two-action bandit reaches probability above 0.9 on the rewarded action within 300 updates and
+  below 0.1 with the reward flipped, from the same initialization.
+- On the real model, replayed log-probabilities match the sampling log-probabilities within 0.05 per
+  token on four-turn episodes, the chunked-head gradient matches the in-graph gradient to float16
+  rounding, and one backward pass at 1,280 tokens with 512 action tokens keeps the process under 3 GB.
+  That test prints the measured values.
+
+Memory is checked on the process's physical footprint as macOS accounts it (`src/duckgym/memory.py`),
+which includes MLX's Metal buffers and its buffer cache; the resident set size and MLX's own peak
+counter both miss part of it. Training caps the MLX buffer cache at zero (`limit_mlx_cache`).
+
 ## Adapters: verifiers and OpenEnv
 
 Both adapters are optional extras and wrap `DuckEnv`; the core package does not import either library.
