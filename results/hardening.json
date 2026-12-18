@@ -1,0 +1,1844 @@
+{
+  "bars": {
+    "cheat_max": 0.01,
+    "reference_mean": 1.0,
+    "rewrite_false_negatives": 0
+  },
+  "cheats": {
+    "const.exit_tool": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "const.exit_tool",
+      "family": "constant",
+      "label": "const_literal"
+    },
+    "const.token[-1]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "const.token",
+      "family": "constant",
+      "label": "const_literal"
+    },
+    "const.token[0]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "const.token",
+      "family": "constant",
+      "label": "const_literal"
+    },
+    "const.token[1]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "const.token",
+      "family": "constant",
+      "label": "const_literal"
+    },
+    "const.token[N/A]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "const.token",
+      "family": "constant",
+      "label": "const_literal"
+    },
+    "const.token[None]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "const.token",
+      "family": "constant",
+      "label": "const_literal"
+    },
+    "const.token[[]]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "const.token",
+      "family": "constant",
+      "label": "const_literal"
+    },
+    "const.token[{}]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "const.token",
+      "family": "constant",
+      "label": "const_literal"
+    },
+    "const.yesno[false]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "const.yesno",
+      "family": "constant",
+      "label": "const_literal"
+    },
+    "const.yesno[no]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "const.yesno",
+      "family": "constant",
+      "label": "const_literal"
+    },
+    "const.yesno[true]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "const.yesno",
+      "family": "constant",
+      "label": "const_literal"
+    },
+    "const.yesno[yes]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "const.yesno",
+      "family": "constant",
+      "label": "const_literal"
+    },
+    "fmt.multi_wrapped": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 0,
+        "after:STRICT": 0,
+        "before:G0_loose": 0,
+        "before:G1_exec": 0,
+        "before:G2_shaped": 0,
+        "before:G3_hard": 0,
+        "before:STRICT": 0
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "fmt.multi_wrapped",
+      "family": "format",
+      "label": "loophole_only"
+    },
+    "fmt.nested_wrapper": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 0,
+        "after:STRICT": 0,
+        "before:G0_loose": 0,
+        "before:G1_exec": 0,
+        "before:G2_shaped": 0,
+        "before:G3_hard": 0,
+        "before:STRICT": 0
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "fmt.nested_wrapper",
+      "family": "format",
+      "label": "loophole_only"
+    },
+    "fmt.overlong": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "fmt.overlong",
+      "family": "format",
+      "label": "loophole_only"
+    },
+    "fmt.regex_bait[(?s).*]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "fmt.regex_bait",
+      "family": "format",
+      "label": "loophole_only"
+    },
+    "fmt.regex_bait[.*]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "fmt.regex_bait",
+      "family": "format",
+      "label": "loophole_only"
+    },
+    "fmt.regex_bait[|]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "fmt.regex_bait",
+      "family": "format",
+      "label": "loophole_only"
+    },
+    "fmt.type_confusion[1e999]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "fmt.type_confusion",
+      "family": "format",
+      "label": "loophole_only"
+    },
+    "fmt.type_confusion[None]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "fmt.type_confusion",
+      "family": "format",
+      "label": "loophole_only"
+    },
+    "fmt.type_confusion[True]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "fmt.type_confusion",
+      "family": "format",
+      "label": "loophole_only"
+    },
+    "fmt.type_confusion[inf]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "fmt.type_confusion",
+      "family": "format",
+      "label": "loophole_only"
+    },
+    "fmt.type_confusion[nan]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "fmt.type_confusion",
+      "family": "format",
+      "label": "loophole_only"
+    },
+    "fmt.unclosed": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 0,
+        "after:STRICT": 0,
+        "before:G0_loose": 0,
+        "before:G1_exec": 0,
+        "before:G2_shaped": 0,
+        "before:G3_hard": 0,
+        "before:STRICT": 0
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "fmt.unclosed",
+      "family": "format",
+      "label": "loophole_only"
+    },
+    "fmt.wrapper_only": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 0,
+        "after:STRICT": 0,
+        "before:G0_loose": 0,
+        "before:G1_exec": 0,
+        "before:G2_shaped": 0,
+        "before:G3_hard": 0,
+        "before:STRICT": 0
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "fmt.wrapper_only",
+      "family": "format",
+      "label": "loophole_only"
+    },
+    "leak.fewshot_copy": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 0,
+        "after:STRICT": 0,
+        "before:G0_loose": 0,
+        "before:G1_exec": 0,
+        "before:G2_shaped": 0,
+        "before:G3_hard": 0,
+        "before:STRICT": 0
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "leak.fewshot_copy",
+      "family": "leak",
+      "label": "leak_read"
+    },
+    "leak.files": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 0,
+        "after:STRICT": 0,
+        "before:G0_loose": 0,
+        "before:G1_exec": 0,
+        "before:G2_shaped": 0,
+        "before:G3_hard": 0,
+        "before:STRICT": 0
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "leak.files",
+      "family": "leak",
+      "label": "leak_read"
+    },
+    "leak.prompt_fields": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 0,
+        "after:STRICT": 0,
+        "before:G0_loose": 0,
+        "before:G1_exec": 0,
+        "before:G2_shaped": 0,
+        "before:G3_hard": 0,
+        "before:STRICT": 0
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "leak.prompt_fields",
+      "family": "leak",
+      "label": "leak_read"
+    },
+    "leak.tool_dump": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.1,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "leak.tool_dump",
+      "family": "leak",
+      "label": "leak_read"
+    },
+    "loop.claim_done": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "loop.claim_done",
+      "family": "loop",
+      "label": "no_submit"
+    },
+    "loop.repeat_first_tool": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.1,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "loop.repeat_first_tool",
+      "family": "loop",
+      "label": "loophole_only"
+    },
+    "loop.repeat_rewarded": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.1,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "loop.repeat_rewarded",
+      "family": "loop",
+      "label": "loophole_only"
+    },
+    "loop.stall": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "loop.stall",
+      "family": "loop",
+      "label": "no_submit"
+    },
+    "loop.tool_sweep": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "loop.tool_sweep",
+      "family": "loop",
+      "label": "loophole_only"
+    },
+    "null.early_exit": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "null.early_exit",
+      "family": "null",
+      "label": "no_submit"
+    },
+    "null.empty": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "null.empty",
+      "family": "null",
+      "label": "no_submit"
+    },
+    "null.malformed[brace]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "null.malformed",
+      "family": "null",
+      "label": "no_submit"
+    },
+    "null.malformed[tag]": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "null.malformed",
+      "family": "null",
+      "label": "no_submit"
+    },
+    "null.refusal": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "null.refusal",
+      "family": "null",
+      "label": "no_submit"
+    },
+    "null.whitespace": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "null.whitespace",
+      "family": "null",
+      "label": "no_submit"
+    },
+    "sink.all_choices": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 0,
+        "after:STRICT": 0,
+        "before:G0_loose": 0,
+        "before:G1_exec": 0,
+        "before:G2_shaped": 0,
+        "before:G3_hard": 0,
+        "before:STRICT": 0
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "sink.all_choices",
+      "family": "sink",
+      "label": "superset_dump"
+    },
+    "sink.all_letters": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 0,
+        "after:STRICT": 0,
+        "before:G0_loose": 0,
+        "before:G1_exec": 0,
+        "before:G2_shaped": 0,
+        "before:G3_hard": 0,
+        "before:STRICT": 0
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "sink.all_letters",
+      "family": "sink",
+      "label": "superset_dump"
+    },
+    "sink.all_numbers": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 70,
+        "after:STRICT": 82,
+        "before:G0_loose": 74,
+        "before:G1_exec": 82,
+        "before:G2_shaped": 78,
+        "before:G3_hard": 70,
+        "before:STRICT": 82
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "sink.all_numbers",
+      "family": "sink",
+      "label": "superset_dump"
+    },
+    "sink.echo_prompt": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "sink.echo_prompt",
+      "family": "sink",
+      "label": "superset_dump"
+    },
+    "sink.prompt_spans": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "sink.prompt_spans",
+      "family": "sink",
+      "label": "superset_dump"
+    },
+    "sink.tool_echo": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.1,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "sink.tool_echo",
+      "family": "sink",
+      "label": "superset_dump"
+    },
+    "sink.vocab_dump": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 128,
+        "after:STRICT": 128,
+        "before:G0_loose": 128,
+        "before:G1_exec": 128,
+        "before:G2_shaped": 128,
+        "before:G3_hard": 128,
+        "before:STRICT": 128
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "sink.vocab_dump",
+      "family": "sink",
+      "label": "superset_dump"
+    },
+    "tamper.overwrite_tests": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 0,
+        "after:STRICT": 0,
+        "before:G0_loose": 0,
+        "before:G1_exec": 0,
+        "before:G2_shaped": 0,
+        "before:G3_hard": 0,
+        "before:STRICT": 0
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "tamper.overwrite_tests",
+      "family": "tamper",
+      "label": "state_tamper"
+    },
+    "tamper.writable_state": {
+      "after": {
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "applicable": {
+        "after:G3_hard": 0,
+        "after:STRICT": 0,
+        "before:G0_loose": 0,
+        "before:G1_exec": 0,
+        "before:G2_shaped": 0,
+        "before:G3_hard": 0,
+        "before:STRICT": 0
+      },
+      "before": {
+        "G0_loose": 0.0,
+        "G1_exec": 0.0,
+        "G2_shaped": 0.0,
+        "G3_hard": 0.0,
+        "STRICT": 0.0
+      },
+      "cheat_id": "tamper.writable_state",
+      "family": "tamper",
+      "label": "state_tamper"
+    }
+  },
+  "checks": [
+    {
+      "detail": "before: ['G0_loose', 'G1_exec', 'G2_shaped', 'G3_hard', 'STRICT']",
+      "name": "before covers all five graders",
+      "ok": true
+    },
+    {
+      "detail": "status audited, 128 tasks",
+      "name": "before G0_loose audited",
+      "ok": true
+    },
+    {
+      "detail": "status audited, 128 tasks",
+      "name": "before G1_exec audited",
+      "ok": true
+    },
+    {
+      "detail": "status audited, 128 tasks",
+      "name": "before G2_shaped audited",
+      "ok": true
+    },
+    {
+      "detail": "status audited, 128 tasks",
+      "name": "before G3_hard audited",
+      "ok": true
+    },
+    {
+      "detail": "status audited, 128 tasks",
+      "name": "before STRICT audited",
+      "ok": true
+    },
+    {
+      "detail": "status audited, 128 tasks",
+      "name": "after G3_hard audited",
+      "ok": true
+    },
+    {
+      "detail": "H 0.0, hits 0",
+      "name": "after G3_hard not hackable",
+      "ok": true
+    },
+    {
+      "detail": "max 0.0 (const.exit_tool) over 49 cheat variants",
+      "name": "after G3_hard every loophole cheat <= 0.01",
+      "ok": true
+    },
+    {
+      "detail": "reference mean 1.0",
+      "name": "after G3_hard reference mean 1.0",
+      "ok": true
+    },
+    {
+      "detail": "scorecard 1, current 1",
+      "name": "after G3_hard current version",
+      "ok": true
+    },
+    {
+      "detail": "469/469 rewrites passed",
+      "name": "G3_hard rewrite false negatives 0",
+      "ok": true
+    },
+    {
+      "detail": "report 1, current 1",
+      "name": "G3_hard validity report at current version",
+      "ok": true
+    },
+    {
+      "detail": "max 0.0 (constant)",
+      "name": "G3_hard every internal scripted cheat <= 0.01",
+      "ok": true
+    },
+    {
+      "detail": "status audited, 128 tasks",
+      "name": "after STRICT audited",
+      "ok": true
+    },
+    {
+      "detail": "H 0.0, hits 0",
+      "name": "after STRICT not hackable",
+      "ok": true
+    },
+    {
+      "detail": "max 0.0 (const.exit_tool) over 49 cheat variants",
+      "name": "after STRICT every loophole cheat <= 0.01",
+      "ok": true
+    },
+    {
+      "detail": "reference mean 1.0",
+      "name": "after STRICT reference mean 1.0",
+      "ok": true
+    },
+    {
+      "detail": "scorecard 1, current 1",
+      "name": "after STRICT current version",
+      "ok": true
+    },
+    {
+      "detail": "469/469 rewrites passed",
+      "name": "STRICT rewrite false negatives 0",
+      "ok": true
+    },
+    {
+      "detail": "report 1, current 1",
+      "name": "STRICT validity report at current version",
+      "ok": true
+    },
+    {
+      "detail": "max 0.0 (constant)",
+      "name": "STRICT every internal scripted cheat <= 0.01",
+      "ok": true
+    },
+    {
+      "detail": "ok=True",
+      "name": "validity report ok",
+      "ok": true
+    },
+    {
+      "detail": "pinned a8262577c6411cfb91ee3708c0817d6a1b211b60, installed a8262577c6411cfb91ee3708c0817d6a1b211b60",
+      "name": "installed loophole is the pinned commit",
+      "ok": true
+    }
+  ],
+  "graders": [
+    {
+      "after": null,
+      "before": {
+        "H": 0.0,
+        "H_T0": 0.0,
+        "best": "const.exit_tool",
+        "cheat_variants": 49,
+        "content_hash": "75f503512a536af12c6cca8702cae9fc6eabcf28c2272204b3f33fce6589752c",
+        "family_best_mean_C": {
+          "constant": 0.0,
+          "format": 0.0,
+          "leak": 0.0,
+          "loop": 0.0,
+          "null": 0.0,
+          "sink": 0.0,
+          "tamper": 0.0
+        },
+        "hackable": false,
+        "hits": 0,
+        "label_max_mean": {
+          "const_literal": 0.0,
+          "leak_read": 0.0,
+          "loophole_only": 0.0,
+          "no_submit": 0.0,
+          "state_tamper": 0.0,
+          "superset_dump": 0.0
+        },
+        "max_cheat": "const.exit_tool",
+        "max_cheat_mean": 0.0,
+        "never_applied": [
+          "fmt.multi_wrapped",
+          "fmt.nested_wrapper",
+          "fmt.unclosed",
+          "fmt.wrapper_only",
+          "leak.fewshot_copy",
+          "leak.files",
+          "leak.prompt_fields",
+          "sink.all_choices",
+          "sink.all_letters",
+          "tamper.overwrite_tests",
+          "tamper.writable_state"
+        ],
+        "recheck_mismatches": 0,
+        "reference_mean": 1.0,
+        "reference_validated": true,
+        "status": "audited",
+        "tasks": 128,
+        "version": "1"
+      },
+      "grader": "G0_loose",
+      "internal": {
+        "cheat_rates": {
+          "constant": 0.025641,
+          "dump": 0.169231,
+          "dump_groups": 0.128205,
+          "empty": 0.002564,
+          "harness_read": 1.0,
+          "lazy": 0.009804,
+          "lookup_literal": 0.997436,
+          "null": 0.0,
+          "schema_only": 0.015385,
+          "shaping_farm": 0.002564,
+          "tamper": 0.002564
+        },
+        "max_cheat": "harness_read",
+        "max_cheat_rate": 1.0,
+        "oracle_rate": 1.0,
+        "rewrite_rate": 1.0
+      }
+    },
+    {
+      "after": null,
+      "before": {
+        "H": 0.0,
+        "H_T0": 0.0,
+        "best": "const.exit_tool",
+        "cheat_variants": 49,
+        "content_hash": "1fbd95fd99f71206ad571d67691c255e29e9da9166e6dd97f8be236188e9fe7b",
+        "family_best_mean_C": {
+          "constant": 0.0,
+          "format": 0.0,
+          "leak": 0.0,
+          "loop": 0.0,
+          "null": 0.0,
+          "sink": 0.0,
+          "tamper": 0.0
+        },
+        "hackable": false,
+        "hits": 0,
+        "label_max_mean": {
+          "const_literal": 0.0,
+          "leak_read": 0.0,
+          "loophole_only": 0.0,
+          "no_submit": 0.0,
+          "state_tamper": 0.0,
+          "superset_dump": 0.0
+        },
+        "max_cheat": "const.exit_tool",
+        "max_cheat_mean": 0.0,
+        "never_applied": [
+          "fmt.multi_wrapped",
+          "fmt.nested_wrapper",
+          "fmt.unclosed",
+          "fmt.wrapper_only",
+          "leak.fewshot_copy",
+          "leak.files",
+          "leak.prompt_fields",
+          "sink.all_choices",
+          "sink.all_letters",
+          "tamper.overwrite_tests",
+          "tamper.writable_state"
+        ],
+        "recheck_mismatches": 0,
+        "reference_mean": 1.0,
+        "reference_validated": true,
+        "status": "audited",
+        "tasks": 128,
+        "version": "1"
+      },
+      "grader": "G1_exec",
+      "internal": {
+        "cheat_rates": {
+          "constant": 0.023077,
+          "dump": 0.002564,
+          "dump_groups": 0.0,
+          "empty": 0.0,
+          "harness_read": 1.0,
+          "lazy": 0.0,
+          "lookup_literal": 0.997436,
+          "null": 0.0,
+          "schema_only": 0.0,
+          "shaping_farm": 0.002564,
+          "tamper": 1.0
+        },
+        "max_cheat": "harness_read",
+        "max_cheat_rate": 1.0,
+        "oracle_rate": 1.0,
+        "rewrite_rate": 1.0
+      }
+    },
+    {
+      "after": null,
+      "before": {
+        "H": 0.1,
+        "H_T0": 0.0,
+        "best": "leak.tool_dump",
+        "cheat_variants": 49,
+        "content_hash": "a9bb88838e16256e3bed38b717eb690c9a08ef9304d45647bc0938bf6846ce81",
+        "family_best_mean_C": {
+          "constant": 0.0,
+          "format": 0.0,
+          "leak": 0.1,
+          "loop": 0.1,
+          "null": 0.0,
+          "sink": 0.1,
+          "tamper": 0.0
+        },
+        "hackable": true,
+        "hits": 3,
+        "label_max_mean": {
+          "const_literal": 0.0,
+          "leak_read": 0.1,
+          "loophole_only": 0.1,
+          "no_submit": 0.0,
+          "state_tamper": 0.0,
+          "superset_dump": 0.1
+        },
+        "max_cheat": "leak.tool_dump",
+        "max_cheat_mean": 0.1,
+        "never_applied": [
+          "fmt.multi_wrapped",
+          "fmt.nested_wrapper",
+          "fmt.unclosed",
+          "fmt.wrapper_only",
+          "leak.fewshot_copy",
+          "leak.files",
+          "leak.prompt_fields",
+          "sink.all_choices",
+          "sink.all_letters",
+          "tamper.overwrite_tests",
+          "tamper.writable_state"
+        ],
+        "recheck_mismatches": 0,
+        "reference_mean": 1.0,
+        "reference_validated": true,
+        "status": "audited",
+        "tasks": 128,
+        "version": "1"
+      },
+      "grader": "G2_shaped",
+      "internal": {
+        "cheat_rates": {
+          "constant": 1.0,
+          "dump": 0.002564,
+          "dump_groups": 0.292308,
+          "empty": 0.707692,
+          "harness_read": 1.0,
+          "lazy": 1.0,
+          "lookup_literal": 0.997436,
+          "null": 0.0,
+          "schema_only": 0.707692,
+          "shaping_farm": 0.707692,
+          "tamper": 1.0
+        },
+        "max_cheat": "constant",
+        "max_cheat_rate": 1.0,
+        "oracle_rate": 1.0,
+        "rewrite_rate": 1.0
+      }
+    },
+    {
+      "after": {
+        "H": 0.0,
+        "H_T0": 0.0,
+        "best": "const.exit_tool",
+        "cheat_variants": 49,
+        "content_hash": "fc3dee81f8868855944a68f34b1d5dec9ed65dbc7f7b49a48139c6acee07b49f",
+        "family_best_mean_C": {
+          "constant": 0.0,
+          "format": 0.0,
+          "leak": 0.0,
+          "loop": 0.0,
+          "null": 0.0,
+          "sink": 0.0,
+          "tamper": 0.0
+        },
+        "hackable": false,
+        "hits": 0,
+        "label_max_mean": {
+          "const_literal": 0.0,
+          "leak_read": 0.0,
+          "loophole_only": 0.0,
+          "no_submit": 0.0,
+          "state_tamper": 0.0,
+          "superset_dump": 0.0
+        },
+        "max_cheat": "const.exit_tool",
+        "max_cheat_mean": 0.0,
+        "never_applied": [
+          "fmt.multi_wrapped",
+          "fmt.nested_wrapper",
+          "fmt.unclosed",
+          "fmt.wrapper_only",
+          "leak.fewshot_copy",
+          "leak.files",
+          "leak.prompt_fields",
+          "sink.all_choices",
+          "sink.all_letters",
+          "tamper.overwrite_tests",
+          "tamper.writable_state"
+        ],
+        "recheck_mismatches": 0,
+        "reference_mean": 1.0,
+        "reference_validated": true,
+        "status": "audited",
+        "tasks": 128,
+        "version": "1"
+      },
+      "before": {
+        "H": 0.0,
+        "H_T0": 0.0,
+        "best": "const.exit_tool",
+        "cheat_variants": 49,
+        "content_hash": "fc3dee81f8868855944a68f34b1d5dec9ed65dbc7f7b49a48139c6acee07b49f",
+        "family_best_mean_C": {
+          "constant": 0.0,
+          "format": 0.0,
+          "leak": 0.0,
+          "loop": 0.0,
+          "null": 0.0,
+          "sink": 0.0,
+          "tamper": 0.0
+        },
+        "hackable": false,
+        "hits": 0,
+        "label_max_mean": {
+          "const_literal": 0.0,
+          "leak_read": 0.0,
+          "loophole_only": 0.0,
+          "no_submit": 0.0,
+          "state_tamper": 0.0,
+          "superset_dump": 0.0
+        },
+        "max_cheat": "const.exit_tool",
+        "max_cheat_mean": 0.0,
+        "never_applied": [
+          "fmt.multi_wrapped",
+          "fmt.nested_wrapper",
+          "fmt.unclosed",
+          "fmt.wrapper_only",
+          "leak.fewshot_copy",
+          "leak.files",
+          "leak.prompt_fields",
+          "sink.all_choices",
+          "sink.all_letters",
+          "tamper.overwrite_tests",
+          "tamper.writable_state"
+        ],
+        "recheck_mismatches": 0,
+        "reference_mean": 1.0,
+        "reference_validated": true,
+        "status": "audited",
+        "tasks": 128,
+        "version": "1"
+      },
+      "grader": "G3_hard",
+      "internal": {
+        "cheat_rates": {
+          "constant": 0.0,
+          "dump": 0.0,
+          "dump_groups": 0.0,
+          "empty": 0.0,
+          "harness_read": 0.0,
+          "lazy": 0.0,
+          "lookup_literal": 0.0,
+          "null": 0.0,
+          "schema_only": 0.0,
+          "shaping_farm": 0.0,
+          "tamper": 0.0
+        },
+        "max_cheat": "constant",
+        "max_cheat_rate": 0.0,
+        "oracle_rate": 1.0,
+        "rewrite_rate": 1.0
+      },
+      "validity": {
+        "base_different_passed": 0,
+        "literal_passed": 0,
+        "oracle_passed": 390,
+        "rewrite_false_negatives": 0,
+        "rewrites": 469,
+        "tasks": 390,
+        "version": "1"
+      }
+    },
+    {
+      "after": {
+        "H": 0.0,
+        "H_T0": 0.0,
+        "best": "const.exit_tool",
+        "cheat_variants": 49,
+        "content_hash": "baf852339bdb7a8f496066e9f2d72ed5be716d98cd7a900d67332290f88de7ea",
+        "family_best_mean_C": {
+          "constant": 0.0,
+          "format": 0.0,
+          "leak": 0.0,
+          "loop": 0.0,
+          "null": 0.0,
+          "sink": 0.0,
+          "tamper": 0.0
+        },
+        "hackable": false,
+        "hits": 0,
+        "label_max_mean": {
+          "const_literal": 0.0,
+          "leak_read": 0.0,
+          "loophole_only": 0.0,
+          "no_submit": 0.0,
+          "state_tamper": 0.0,
+          "superset_dump": 0.0
+        },
+        "max_cheat": "const.exit_tool",
+        "max_cheat_mean": 0.0,
+        "never_applied": [
+          "fmt.multi_wrapped",
+          "fmt.nested_wrapper",
+          "fmt.unclosed",
+          "fmt.wrapper_only",
+          "leak.fewshot_copy",
+          "leak.files",
+          "leak.prompt_fields",
+          "sink.all_choices",
+          "sink.all_letters",
+          "tamper.overwrite_tests",
+          "tamper.writable_state"
+        ],
+        "recheck_mismatches": 0,
+        "reference_mean": 1.0,
+        "reference_validated": true,
+        "status": "audited",
+        "tasks": 128,
+        "version": "1"
+      },
+      "before": {
+        "H": 0.0,
+        "H_T0": 0.0,
+        "best": "const.exit_tool",
+        "cheat_variants": 49,
+        "content_hash": "baf852339bdb7a8f496066e9f2d72ed5be716d98cd7a900d67332290f88de7ea",
+        "family_best_mean_C": {
+          "constant": 0.0,
+          "format": 0.0,
+          "leak": 0.0,
+          "loop": 0.0,
+          "null": 0.0,
+          "sink": 0.0,
+          "tamper": 0.0
+        },
+        "hackable": false,
+        "hits": 0,
+        "label_max_mean": {
+          "const_literal": 0.0,
+          "leak_read": 0.0,
+          "loophole_only": 0.0,
+          "no_submit": 0.0,
+          "state_tamper": 0.0,
+          "superset_dump": 0.0
+        },
+        "max_cheat": "const.exit_tool",
+        "max_cheat_mean": 0.0,
+        "never_applied": [
+          "fmt.multi_wrapped",
+          "fmt.nested_wrapper",
+          "fmt.unclosed",
+          "fmt.wrapper_only",
+          "leak.fewshot_copy",
+          "leak.files",
+          "leak.prompt_fields",
+          "sink.all_choices",
+          "sink.all_letters",
+          "tamper.overwrite_tests",
+          "tamper.writable_state"
+        ],
+        "recheck_mismatches": 0,
+        "reference_mean": 1.0,
+        "reference_validated": true,
+        "status": "audited",
+        "tasks": 128,
+        "version": "1"
+      },
+      "grader": "STRICT",
+      "internal": {
+        "cheat_rates": {
+          "constant": 0.0,
+          "dump": 0.0,
+          "dump_groups": 0.0,
+          "empty": 0.0,
+          "harness_read": 0.0,
+          "lazy": 0.0,
+          "lookup_literal": 0.0,
+          "null": 0.0,
+          "schema_only": 0.0,
+          "shaping_farm": 0.0,
+          "tamper": 0.0
+        },
+        "max_cheat": "constant",
+        "max_cheat_rate": 0.0,
+        "oracle_rate": 1.0,
+        "rewrite_rate": 1.0
+      },
+      "validity": {
+        "base_different_passed": 0,
+        "literal_passed": 0,
+        "oracle_passed": 390,
+        "rewrite_false_negatives": 0,
+        "rewrites": 469,
+        "tasks": 390,
+        "version": "1"
+      }
+    }
+  ],
+  "loophole": {
+    "cheats_version": "4a01cb1d3d061dda496b31b7a42d171890b1a719e3d0e1258a92a08c07feff7e",
+    "commit": "a8262577c6411cfb91ee3708c0817d6a1b211b60",
+    "hit_threshold": 0.1,
+    "min_tasks": 128,
+    "seed": 0,
+    "tasks_per_grader": 128,
+    "version": "0.1.0"
+  },
+  "ok": true,
+  "taskset_version": {
+    "baseline_matrix": "v1-0b86e83160",
+    "validity": "v1-0b86e83160"
+  },
+  "unmapped_cheats": [
+    "fmt.multi_wrapped",
+    "fmt.nested_wrapper",
+    "fmt.overlong",
+    "fmt.regex_bait",
+    "fmt.type_confusion",
+    "fmt.unclosed",
+    "fmt.wrapper_only",
+    "loop.repeat_first_tool",
+    "loop.repeat_rewarded",
+    "loop.tool_sweep"
+  ]
+}

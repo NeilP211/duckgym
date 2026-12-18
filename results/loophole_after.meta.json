@@ -1,0 +1,18 @@
+{
+  "cache": {
+    "enabled": true,
+    "hits": 12800,
+    "misses": 0,
+    "writes": 0
+  },
+  "grader_seconds": {
+    "G3_hard": 9.87,
+    "STRICT": 10.063
+  },
+  "host": {
+    "platform": "macOS-26.5.1-arm64-arm-64bit",
+    "python": "3.12.2"
+  },
+  "label": "PROVISIONAL: wall-clock and host details, not part of the result",
+  "wall_seconds": 19.938
+}
