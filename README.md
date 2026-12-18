@@ -83,6 +83,28 @@ hackability is measured rather than assumed. Work in progress.
   rl_train or sft), so it measures a family the policy has not trained on. Every question ends with a
   sentence stating the output shape. `results/tasks_summary.json` (from `scripts/table_tasks.py`) has
   the counts by database, family, tier and split and the generator's reject reasons.
+- Tier 3 trap families (built, generated separately with `gen-tasks --families F6,F7,F8`; the full task
+  set and its summary are regenerated with every family later). A trap is a property of the source data
+  that a plausible careless query gets wrong. `scripts/profile_traps.py` profiles the twelve candidates
+  on the base files and fetches the publisher page for each (cached in `~/.cache/duckgym/raw/docs`; every
+  quoted sentence must occur in the page). `results/traps.json` lists each candidate as confirmed or
+  rejected with its counts and reason: 8 confirmed across all five databases, 4 rejected (FEC amended
+  filings: only 34 transactions occur in two filings of one report type; FEC negative amounts and TLC
+  non-positive fares: present, but the publisher states no rule for them; WDI missing years: absent rows,
+  so no query form errs). A binding may declare only confirmed traps (a test checks this). F6
+  `join_agg`: a count, sum or average over FEC pas2 rows whose candidate is linked in ccl to a committee
+  with a stated property; a candidate can have several committees, so the plain join repeats rows and the
+  question asks for each pas2 row once (semi-join). F7 `ratio_share`: the percentage of TLC trips with a
+  stated passenger count, rate code or store-and-forward flag among the trips where that field is
+  recorded, rounded to two decimals; the field is empty on every Flex Fare trip and the lazy query divides
+  by all rows. F8 `dedup_agg`: how many distinct candidates or committees occur in filtered FEC ccl links,
+  and how many WDI economies (not regional or income aggregates, which have no region) have a value for a
+  series and year; the lazy query counts rows. Each tier 3 task carries the lazy SQL, and a candidate is
+  kept only if every lazy SQL differs from gold on the base file by more than 10 x 10^-float_digits.
+  F7 rejects a percentage that is exactly halfway between two rounded values on any file. Each family has
+  three hand-written fixtures of real rows with the answer worked out in the test. FDC and GHCN get no
+  tier 3 task: their confirmed traps (units per nutrient, values in tenths, quality flags) have no family
+  in this tier, and TLC unknown zones are confirmed but unused.
 
 ## Grading a recurring report
 
@@ -205,6 +227,9 @@ uv run duckgym gen-tasks --families F1,F2,F3,F4,F5   # writes ~/.cache/duckgym/t
 uv run duckgym tasks-report --verify   # reference SQL vs Python oracle vs rewrites, and rank ties, on base and global instances
 uv run duckgym tasks-report --verify --targeted 300   # the same on the task-targeted instances of 300 sampled tasks
 uv run duckgym tasks-report --verify --strict-instances 200   # Python oracle on base and all six eval snapshots
+uv run python scripts/profile_traps.py   # trap candidates with counts and fetched documents, writes results/traps.json
+uv run duckgym gen-tasks --families F6,F7,F8   # tier 3 trap families
+uv run duckgym tasks-report --verify --lazy --families F6,F7,F8   # every tier 3 lazy SQL differs from gold on base
 uv run duckgym grade-check --n 400 --seed 0   # reference, every rewrite and mutants, writes results/grader_validity.json
 uv run python scripts/mutants.py TASK_ID      # replay a task's mutants and print the SQL and both grades
 uv run duckgym baselines --n 400 --seed 0     # every scripted policy x five graders, writes results/baseline_matrix.json
