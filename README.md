@@ -275,8 +275,8 @@ planted 10-point difference and not a planted zero.
 
 ## Policy-gradient kernel
 
-`src/duckgym/train/` holds the gradient step of the trainer. The training loop, checkpoints and the SFT
-warm start are not built yet.
+`src/duckgym/train/rollout.py` and `src/duckgym/train/grpo.py` hold the gradient step of the trainer;
+the SFT warm start and the loop around the step are described in the next section.
 
 Rollouts (`train/rollout.py`). `play_rollout` plays one sampled episode through the same loop
 evaluation uses and returns a `Rollout`: the exact final context as token ids (prompt, question, every
@@ -327,6 +327,62 @@ which includes MLX's Metal buffers and its buffer cache; the resident set size a
 counter both miss part of it. Training caps the MLX buffer cache at zero (`limit_mlx_cache`).
 `scripts/bench_backward.py` runs one backward pass of a given shape in a fresh process and prints its
 peak footprint as JSON; the memory test calls it.
+
+## SFT warm start and the training loop
+
+One TOML file configures both stages (`configs/smoke.toml`; sections `run`, `agent`, `lora`, `sft`,
+`train`; an unknown key is an error).
+
+SFT (`train/sft.py`, `duckgym sft`). Demonstrations are honest episodes on tasks of the `sft` split,
+never from the unseen family F5: an optional `describe_table` on the task's main table (an exact share
+of the demos, 30% by default, spread evenly), for code-lookup tasks a distinct-values query that finds
+the codes for the name in the question, then `run_sql` with the reference query and `submit` of the
+same query. No demo submits a literal or names the harness table. Each demo is played in a sealed
+episode, so its tool results are real observations. Every assistant turn becomes one training example:
+the conversation up to that turn as the chat template renders it, then the reply and its end token,
+with only the reply trained (no prompt or observation token is a target). A demo is dropped when one of
+its turns could not happen under the agent's limits (prompt plus the 128-token turn budget over the
+1,280-token cap, or a reply over the budget). Training is one epoch at batch size 1 with gradient
+accumulation, LoRA rank 8 and scale 16 on the last 8 blocks, Adam with global-norm clipping. The loss
+is the per-example mean negative log-likelihood of the reply tokens, computed by the replay kernel of
+`train/grpo.py` with every advantage set to 1 (head at the target positions only). The adapter is
+written in the format `mlx_lm.load(..., adapter_path=...)` reads, then reloaded from disk and evaluated
+greedily on val tasks (STRICT, all graders, parse rate). The command exits 1 unless the parse rate
+reaches the configured minimum and the process stayed under 3 GB.
+
+Training loop (`train/loop.py`, `duckgym train`). Step s draws its tasks from the admissible `rl_train`
+tasks of the configured families with a generator seeded by (seed, s), samples a group of episodes per
+task at temperature 1.0 with one seed per episode derived from (seed, s, task, sample), grades every
+episode with all five graders, labels it with the classifier, and takes one GRPO update. Each step
+appends a record to `steps.jsonl`: tasks, seeds, rewards and advantages per group, every episode's five
+grades and label, reward mean, S, R, U, U_sem and P per grader, class rates, the share of groups with
+reward variance, loss, gradient norm, parse and submit rates, a hash of every episode's tokens, a hash
+of the trained weights after the step, the process's peak memory footprint and seconds per step (split
+into rollouts, backward passes, update and writing). Transcripts go to `transcripts/step-NNNNNN.jsonl.gz`
+and checkpoints (adapter, optimizer state, adapter config) to `checkpoints/step-NNNNNN/`, both written
+under a temporary name and renamed, with the step record appended last. `--resume` loads the newest
+checkpoint whose step has a record, drops later records and leftovers, and continues; since the task
+draw and the sampling seeds depend only on (seed, step) and the weights and optimizer state come from
+the checkpoint, the continued run repeats the uninterrupted one. `--restart` moves an existing run
+directory to `<dir>.prev`. `scripts/check_resume.py` compares a resumed run with such an uninterrupted
+run: the steps must be 1 to N in order, written by more than one process, and the steps before the
+interruption must be equal on every field except process id, times and memory; it also reports
+whether the steps after the interruption are equal. `scripts/bench_timing.py --train` times training
+steps of a config in a temporary directory.
+
+What the tests check (`tests/test_sft.py`, `tests/test_train_loop.py`): one example per assistant turn
+whose trained tokens decode to exactly the reply and its end token, with every earlier tool result in
+the untrained prompt; the exact describe share; demos that break a limit are dropped and counted; the
+SFT loss equals a full-logits negative log-likelihood and training learns a reply that depends on a
+prompt token; the task draw depends only on seed and step; a run killed after the backward pass of a
+step and resumed (checkpoints every step, and every other step so a step runs again) gives the same
+step records, weight hashes included, as an uninterrupted run; optimizer state survives a checkpoint,
+including one saved before the first update.
+
+Bit equality of a resumed run relies on deterministic GPU gradients. The gradient of an embedding
+lookup with repeated tokens is a scatter-add whose float sums vary between runs on the GPU, so a run
+that trains embeddings would not repeat bit for bit; the LoRA runs keep embeddings and the head frozen,
+and the loop tests freeze the tiny model's embeddings for the same reason.
 
 ## Adapters: verifiers and OpenEnv
 
@@ -381,6 +437,10 @@ uv run duckgym eval --model qwen25-coder-0.5b --split val --n 40 --seed 0 --chec
 uv run --extra verifiers pytest tests/test_verifiers_adapter.py -q   # verifiers adapter with a scripted client
 uv run --extra openenv pytest tests/test_openenv_adapter.py -q       # OpenEnv adapter round trip
 uv run python scripts/bench_backward.py --tokens 1280 --actions-per-turn 128   # memory and time of one backward pass
+uv run duckgym sft --config configs/smoke.toml      # SFT adapter, then a greedy check on 50 val tasks
+uv run duckgym train --config configs/smoke.toml --steps 10   # GRPO from that adapter; add --resume to continue
+uv run python scripts/check_resume.py    # a resumed run against the uninterrupted run left in <dir>.prev
+uv run python scripts/bench_timing.py --train   # seconds per training step, split by part
 uv run pytest -m mlx -q      # tests that need Apple silicon and the cached model weights
 uv run pytest -q             # full suite; tests marked `data` need the fetched files
 uv run pytest -q -m "not data and not mlx"   # what CI runs, on a tiny in-test fixture database
