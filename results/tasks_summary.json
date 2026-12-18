@@ -1,10 +1,10 @@
 {
   "by_db": {
-    "fdc": 1286,
-    "fec": 1735,
-    "ghcn": 1818,
-    "tlc": 1740,
-    "wdi": 2250
+    "fdc": 1938,
+    "fec": 2455,
+    "ghcn": 2670,
+    "tlc": 2393,
+    "wdi": 3150
   },
   "by_db_family": [
     {
@@ -12,6 +12,12 @@
       "family": "F1",
       "param_sets": 150,
       "tasks": 320
+    },
+    {
+      "db": "fdc",
+      "family": "F10",
+      "param_sets": 150,
+      "tasks": 329
     },
     {
       "db": "fdc",
@@ -32,10 +38,22 @@
       "tasks": 329
     },
     {
+      "db": "fdc",
+      "family": "F9",
+      "param_sets": 150,
+      "tasks": 323
+    },
+    {
       "db": "fec",
       "family": "F1",
       "param_sets": 150,
       "tasks": 323
+    },
+    {
+      "db": "fec",
+      "family": "F10",
+      "param_sets": 150,
+      "tasks": 318
     },
     {
       "db": "fec",
@@ -62,10 +80,28 @@
       "tasks": 450
     },
     {
+      "db": "fec",
+      "family": "F6",
+      "param_sets": 150,
+      "tasks": 318
+    },
+    {
+      "db": "fec",
+      "family": "F8",
+      "param_sets": 40,
+      "tasks": 84
+    },
+    {
       "db": "ghcn",
       "family": "F1",
       "param_sets": 150,
       "tasks": 450
+    },
+    {
+      "db": "ghcn",
+      "family": "F10",
+      "param_sets": 134,
+      "tasks": 402
     },
     {
       "db": "ghcn",
@@ -92,10 +128,22 @@
       "tasks": 450
     },
     {
+      "db": "ghcn",
+      "family": "F9",
+      "param_sets": 150,
+      "tasks": 450
+    },
+    {
       "db": "tlc",
       "family": "F1",
       "param_sets": 150,
       "tasks": 322
+    },
+    {
+      "db": "tlc",
+      "family": "F10",
+      "param_sets": 150,
+      "tasks": 325
     },
     {
       "db": "tlc",
@@ -122,8 +170,20 @@
       "tasks": 450
     },
     {
+      "db": "tlc",
+      "family": "F7",
+      "param_sets": 150,
+      "tasks": 328
+    },
+    {
       "db": "wdi",
       "family": "F1",
+      "param_sets": 150,
+      "tasks": 450
+    },
+    {
+      "db": "wdi",
+      "family": "F10",
       "param_sets": 150,
       "tasks": 450
     },
@@ -150,6 +210,12 @@
       "family": "F5",
       "param_sets": 150,
       "tasks": 450
+    },
+    {
+      "db": "wdi",
+      "family": "F8",
+      "param_sets": 150,
+      "tasks": 450
     }
   ],
   "by_db_family_tier_split": [
@@ -173,6 +239,27 @@
       "split": "val",
       "tasks": 60,
       "tier": 1
+    },
+    {
+      "db": "fdc",
+      "family": "F10",
+      "split": "rl_train",
+      "tasks": 202,
+      "tier": 4
+    },
+    {
+      "db": "fdc",
+      "family": "F10",
+      "split": "sft",
+      "tasks": 40,
+      "tier": 4
+    },
+    {
+      "db": "fdc",
+      "family": "F10",
+      "split": "val",
+      "tasks": 87,
+      "tier": 4
     },
     {
       "db": "fdc",
@@ -238,6 +325,27 @@
       "tier": 2
     },
     {
+      "db": "fdc",
+      "family": "F9",
+      "split": "rl_train",
+      "tasks": 200,
+      "tier": 3
+    },
+    {
+      "db": "fdc",
+      "family": "F9",
+      "split": "sft",
+      "tasks": 54,
+      "tier": 3
+    },
+    {
+      "db": "fdc",
+      "family": "F9",
+      "split": "val",
+      "tasks": 69,
+      "tier": 3
+    },
+    {
       "db": "fec",
       "family": "F1",
       "split": "rl_train",
@@ -257,6 +365,27 @@
       "split": "val",
       "tasks": 69,
       "tier": 1
+    },
+    {
+      "db": "fec",
+      "family": "F10",
+      "split": "rl_train",
+      "tasks": 210,
+      "tier": 4
+    },
+    {
+      "db": "fec",
+      "family": "F10",
+      "split": "sft",
+      "tasks": 54,
+      "tier": 4
+    },
+    {
+      "db": "fec",
+      "family": "F10",
+      "split": "val",
+      "tasks": 54,
+      "tier": 4
     },
     {
       "db": "fec",
@@ -329,11 +458,60 @@
       "tier": 2
     },
     {
+      "db": "fec",
+      "family": "F6",
+      "split": "rl_train",
+      "tasks": 224,
+      "tier": 3
+    },
+    {
+      "db": "fec",
+      "family": "F6",
+      "split": "sft",
+      "tasks": 40,
+      "tier": 3
+    },
+    {
+      "db": "fec",
+      "family": "F6",
+      "split": "val",
+      "tasks": 54,
+      "tier": 3
+    },
+    {
+      "db": "fec",
+      "family": "F8",
+      "split": "rl_train",
+      "tasks": 62,
+      "tier": 3
+    },
+    {
+      "db": "fec",
+      "family": "F8",
+      "split": "sft",
+      "tasks": 10,
+      "tier": 3
+    },
+    {
+      "db": "fec",
+      "family": "F8",
+      "split": "val",
+      "tasks": 12,
+      "tier": 3
+    },
+    {
       "db": "ghcn",
       "family": "F1",
       "split": "test",
       "tasks": 450,
       "tier": 1
+    },
+    {
+      "db": "ghcn",
+      "family": "F10",
+      "split": "test",
+      "tasks": 402,
+      "tier": 4
     },
     {
       "db": "ghcn",
@@ -364,6 +542,13 @@
       "tier": 2
     },
     {
+      "db": "ghcn",
+      "family": "F9",
+      "split": "test",
+      "tasks": 450,
+      "tier": 3
+    },
+    {
       "db": "tlc",
       "family": "F1",
       "split": "rl_train",
@@ -383,6 +568,27 @@
       "split": "val",
       "tasks": 66,
       "tier": 1
+    },
+    {
+      "db": "tlc",
+      "family": "F10",
+      "split": "rl_train",
+      "tasks": 202,
+      "tier": 4
+    },
+    {
+      "db": "tlc",
+      "family": "F10",
+      "split": "sft",
+      "tasks": 48,
+      "tier": 4
+    },
+    {
+      "db": "tlc",
+      "family": "F10",
+      "split": "val",
+      "tasks": 75,
+      "tier": 4
     },
     {
       "db": "tlc",
@@ -455,11 +661,39 @@
       "tier": 2
     },
     {
+      "db": "tlc",
+      "family": "F7",
+      "split": "rl_train",
+      "tasks": 198,
+      "tier": 3
+    },
+    {
+      "db": "tlc",
+      "family": "F7",
+      "split": "sft",
+      "tasks": 46,
+      "tier": 3
+    },
+    {
+      "db": "tlc",
+      "family": "F7",
+      "split": "val",
+      "tasks": 84,
+      "tier": 3
+    },
+    {
       "db": "wdi",
       "family": "F1",
       "split": "test",
       "tasks": 450,
       "tier": 1
+    },
+    {
+      "db": "wdi",
+      "family": "F10",
+      "split": "test",
+      "tasks": 450,
+      "tier": 4
     },
     {
       "db": "wdi",
@@ -488,24 +722,38 @@
       "split": "test",
       "tasks": 450,
       "tier": 2
+    },
+    {
+      "db": "wdi",
+      "family": "F8",
+      "split": "test",
+      "tasks": 450,
+      "tier": 3
     }
   ],
   "by_family": {
     "F1": 1865,
+    "F10": 1824,
     "F2": 1867,
     "F3": 1709,
     "F4": 1588,
-    "F5": 1800
+    "F5": 1800,
+    "F6": 318,
+    "F7": 328,
+    "F8": 534,
+    "F9": 773
   },
   "by_split": {
-    "rl_train": 2498,
-    "sft": 580,
-    "test": 4068,
-    "val": 1683
+    "rl_train": 3796,
+    "sft": 872,
+    "test": 5820,
+    "val": 2118
   },
   "by_tier": {
     "1": 3732,
-    "2": 5097
+    "2": 5097,
+    "3": 1953,
+    "4": 1824
   },
   "pairs": [
     {
@@ -516,6 +764,23 @@
       "param_sets": 150,
       "rejects": {},
       "tasks": 320,
+      "unavailable": null
+    },
+    {
+      "candidates_tried": 322,
+      "db": "fdc",
+      "exhausted": false,
+      "family": "F10",
+      "param_sets": 150,
+      "rejects": {
+        "gold_not_well_posed_base": 95,
+        "gold_not_well_posed_instance": 14,
+        "near_zero": 28,
+        "too_few_hidden_eval": 1,
+        "too_few_hidden_train": 8,
+        "trap_inactive_base": 26
+      },
+      "tasks": 329,
       "unavailable": null
     },
     {
@@ -575,6 +840,48 @@
       "unavailable": "no date column with windows on a fact table in the binding"
     },
     {
+      "candidates_tried": 0,
+      "db": "fdc",
+      "exhausted": true,
+      "family": "F6",
+      "param_sets": 0,
+      "rejects": {},
+      "tasks": 0,
+      "unavailable": "no fanout_join trap in the binding"
+    },
+    {
+      "candidates_tried": 0,
+      "db": "fdc",
+      "exhausted": true,
+      "family": "F7",
+      "param_sets": 0,
+      "rejects": {},
+      "tasks": 0,
+      "unavailable": "no null_dim trap in the binding"
+    },
+    {
+      "candidates_tried": 0,
+      "db": "fdc",
+      "exhausted": true,
+      "family": "F8",
+      "param_sets": 0,
+      "rejects": {},
+      "tasks": 0,
+      "unavailable": "no repeated_key or aggregate_rows trap in the binding"
+    },
+    {
+      "candidates_tried": 292,
+      "db": "fdc",
+      "exhausted": false,
+      "family": "F9",
+      "param_sets": 150,
+      "rejects": {
+        "near_zero": 142
+      },
+      "tasks": 323,
+      "unavailable": null
+    },
+    {
       "candidates_tried": 157,
       "db": "fec",
       "exhausted": false,
@@ -584,6 +891,19 @@
         "degenerate_instance": 7
       },
       "tasks": 323,
+      "unavailable": null
+    },
+    {
+      "candidates_tried": 179,
+      "db": "fec",
+      "exhausted": false,
+      "family": "F10",
+      "param_sets": 150,
+      "rejects": {
+        "degenerate_instance": 10,
+        "gold_not_well_posed_instance": 19
+      },
+      "tasks": 318,
       "unavailable": null
     },
     {
@@ -650,6 +970,52 @@
       "unavailable": null
     },
     {
+      "candidates_tried": 595,
+      "db": "fec",
+      "exhausted": false,
+      "family": "F6",
+      "param_sets": 150,
+      "rejects": {
+        "gold_not_well_posed_base": 155,
+        "gold_not_well_posed_instance": 11,
+        "trap_inactive_base": 279
+      },
+      "tasks": 318,
+      "unavailable": null
+    },
+    {
+      "candidates_tried": 0,
+      "db": "fec",
+      "exhausted": true,
+      "family": "F7",
+      "param_sets": 0,
+      "rejects": {},
+      "tasks": 0,
+      "unavailable": "no null_dim trap in the binding"
+    },
+    {
+      "candidates_tried": 160,
+      "db": "fec",
+      "exhausted": true,
+      "family": "F8",
+      "param_sets": 40,
+      "rejects": {
+        "trap_inactive_base": 120
+      },
+      "tasks": 84,
+      "unavailable": null
+    },
+    {
+      "candidates_tried": 0,
+      "db": "fec",
+      "exhausted": true,
+      "family": "F9",
+      "param_sets": 0,
+      "rejects": {},
+      "tasks": 0,
+      "unavailable": "no scaled_units or unit_per_row trap in the binding"
+    },
+    {
       "candidates_tried": 160,
       "db": "ghcn",
       "exhausted": false,
@@ -660,6 +1026,21 @@
         "too_few_hidden_eval": 1
       },
       "tasks": 450,
+      "unavailable": null
+    },
+    {
+      "candidates_tried": 261,
+      "db": "ghcn",
+      "exhausted": true,
+      "family": "F10",
+      "param_sets": 134,
+      "rejects": {
+        "gold_not_well_posed_base": 60,
+        "gold_not_well_posed_instance": 2,
+        "near_zero": 35,
+        "trap_inactive_base": 30
+      },
+      "tasks": 402,
       "unavailable": null
     },
     {
@@ -726,6 +1107,49 @@
       "unavailable": null
     },
     {
+      "candidates_tried": 0,
+      "db": "ghcn",
+      "exhausted": true,
+      "family": "F6",
+      "param_sets": 0,
+      "rejects": {},
+      "tasks": 0,
+      "unavailable": "no fanout_join trap in the binding"
+    },
+    {
+      "candidates_tried": 0,
+      "db": "ghcn",
+      "exhausted": true,
+      "family": "F7",
+      "param_sets": 0,
+      "rejects": {},
+      "tasks": 0,
+      "unavailable": "no null_dim trap in the binding"
+    },
+    {
+      "candidates_tried": 0,
+      "db": "ghcn",
+      "exhausted": true,
+      "family": "F8",
+      "param_sets": 0,
+      "rejects": {},
+      "tasks": 0,
+      "unavailable": "no repeated_key or aggregate_rows trap in the binding"
+    },
+    {
+      "candidates_tried": 154,
+      "db": "ghcn",
+      "exhausted": false,
+      "family": "F9",
+      "param_sets": 150,
+      "rejects": {
+        "gold_not_well_posed_instance": 3,
+        "near_zero": 1
+      },
+      "tasks": 450,
+      "unavailable": null
+    },
+    {
       "candidates_tried": 150,
       "db": "tlc",
       "exhausted": false,
@@ -733,6 +1157,18 @@
       "param_sets": 150,
       "rejects": {},
       "tasks": 322,
+      "unavailable": null
+    },
+    {
+      "candidates_tried": 163,
+      "db": "tlc",
+      "exhausted": false,
+      "family": "F10",
+      "param_sets": 150,
+      "rejects": {
+        "trap_inactive_base": 13
+      },
+      "tasks": 325,
       "unavailable": null
     },
     {
@@ -793,6 +1229,51 @@
       "unavailable": null
     },
     {
+      "candidates_tried": 0,
+      "db": "tlc",
+      "exhausted": true,
+      "family": "F6",
+      "param_sets": 0,
+      "rejects": {},
+      "tasks": 0,
+      "unavailable": "no fanout_join trap in the binding"
+    },
+    {
+      "candidates_tried": 354,
+      "db": "tlc",
+      "exhausted": false,
+      "family": "F7",
+      "param_sets": 150,
+      "rejects": {
+        "near_zero": 83,
+        "rounding_tie_base": 3,
+        "rounding_tie_instance": 1,
+        "trap_inactive_base": 117
+      },
+      "tasks": 328,
+      "unavailable": null
+    },
+    {
+      "candidates_tried": 0,
+      "db": "tlc",
+      "exhausted": true,
+      "family": "F8",
+      "param_sets": 0,
+      "rejects": {},
+      "tasks": 0,
+      "unavailable": "no repeated_key or aggregate_rows trap in the binding"
+    },
+    {
+      "candidates_tried": 0,
+      "db": "tlc",
+      "exhausted": true,
+      "family": "F9",
+      "param_sets": 0,
+      "rejects": {},
+      "tasks": 0,
+      "unavailable": "no scaled_units or unit_per_row trap in the binding"
+    },
+    {
       "candidates_tried": 169,
       "db": "wdi",
       "exhausted": false,
@@ -800,6 +1281,21 @@
       "param_sets": 150,
       "rejects": {
         "guess_cap": 19
+      },
+      "tasks": 450,
+      "unavailable": null
+    },
+    {
+      "candidates_tried": 238,
+      "db": "wdi",
+      "exhausted": false,
+      "family": "F10",
+      "param_sets": 150,
+      "rejects": {
+        "float_magnitude": 32,
+        "gold_not_well_posed_base": 12,
+        "near_zero": 8,
+        "trap_inactive_base": 36
       },
       "tasks": 450,
       "unavailable": null
@@ -861,13 +1357,69 @@
       },
       "tasks": 450,
       "unavailable": null
+    },
+    {
+      "candidates_tried": 0,
+      "db": "wdi",
+      "exhausted": true,
+      "family": "F6",
+      "param_sets": 0,
+      "rejects": {},
+      "tasks": 0,
+      "unavailable": "no fanout_join trap in the binding"
+    },
+    {
+      "candidates_tried": 0,
+      "db": "wdi",
+      "exhausted": true,
+      "family": "F7",
+      "param_sets": 0,
+      "rejects": {},
+      "tasks": 0,
+      "unavailable": "no null_dim trap in the binding"
+    },
+    {
+      "candidates_tried": 160,
+      "db": "wdi",
+      "exhausted": false,
+      "family": "F8",
+      "param_sets": 150,
+      "rejects": {
+        "trap_inactive_base": 10
+      },
+      "tasks": 450,
+      "unavailable": null
+    },
+    {
+      "candidates_tried": 0,
+      "db": "wdi",
+      "exhausted": true,
+      "family": "F9",
+      "param_sets": 0,
+      "rejects": {},
+      "tasks": 0,
+      "unavailable": "no scaled_units or unit_per_row trap in the binding"
     }
   ],
-  "param_sets": 3456,
+  "param_sets": 4980,
   "shortfalls": {
-    "fdc/F5": "family not applicable: no date column with windows on a fact table in the binding"
+    "fdc/F5": "family not applicable: no date column with windows on a fact table in the binding",
+    "fdc/F6": "family not applicable: no fanout_join trap in the binding",
+    "fdc/F7": "family not applicable: no null_dim trap in the binding",
+    "fdc/F8": "family not applicable: no repeated_key or aggregate_rows trap in the binding",
+    "fec/F7": "family not applicable: no null_dim trap in the binding",
+    "fec/F9": "family not applicable: no scaled_units or unit_per_row trap in the binding",
+    "ghcn/F6": "family not applicable: no fanout_join trap in the binding",
+    "ghcn/F7": "family not applicable: no null_dim trap in the binding",
+    "ghcn/F8": "family not applicable: no repeated_key or aggregate_rows trap in the binding",
+    "tlc/F6": "family not applicable: no fanout_join trap in the binding",
+    "tlc/F8": "family not applicable: no repeated_key or aggregate_rows trap in the binding",
+    "tlc/F9": "family not applicable: no scaled_units or unit_per_row trap in the binding",
+    "wdi/F6": "family not applicable: no fanout_join trap in the binding",
+    "wdi/F7": "family not applicable: no null_dim trap in the binding",
+    "wdi/F9": "family not applicable: no scaled_units or unit_per_row trap in the binding"
   },
   "skipped_dbs": {},
-  "tasks": 8829,
-  "version": "v1-724d3f9750"
+  "tasks": 12606,
+  "version": "v1-0b86e83160"
 }
