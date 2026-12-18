@@ -4,7 +4,9 @@ reported number comes from it."""
 
 from __future__ import annotations
 
+import shutil
 import zipfile
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -63,3 +65,37 @@ def fixture_db(tmp_path_factory, fixture_raw) -> Path:
     out = tmp_path_factory.mktemp("db") / "fec" / "fec.duckdb"
     build_fec(fixture_raw, out)
     return out
+
+
+@contextmanager
+def f1_fixture_task(fixture_db: Path, cache: Path):
+    """A generated F1 task (pas2 rows with amndt_ind 'N', gold 4) with its hidden plan, in a private cache."""
+    from duckgym import paths
+    from duckgym.data.instances import build_global, namespace_specs
+    from duckgym.data.targeted import NAMESPACES, HiddenPlanner
+    from duckgym.tasks.bindings import load_binding
+    from duckgym.tasks.families import get_family
+    from duckgym.tasks.generate import build_tasks
+    from duckgym.tasks.report import set_current, taskset_dir
+    from duckgym.tasks.spec import param_key, write_tasks
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("DUCKGYM_CACHE", str(cache))
+        base = paths.db_file("fec")
+        base.parent.mkdir(parents=True)
+        shutil.copyfile(fixture_db, base)
+        build_global("fec")
+        b = load_binding("fec")
+        fam = get_family("F1")
+        params = {"table": "pas2", "filters": [["amndt_ind", "N"]]}
+        names = {ns: [s.name for s in namespace_specs("fec", ns)] for ns in NAMESPACES}
+        planner = HiddenPlanner("fec", base, b.fact_tables(), names)
+        try:
+            reason, plan = planner.plan(fam, b, params, param_key("fec", "F1", params))
+        finally:
+            planner.close()
+        assert reason is None
+        tasks = build_tasks(fam, b, params, plan)
+        write_tasks(taskset_dir("fixture") / "tasks.jsonl", tasks)
+        set_current("fixture")
+        yield tasks[0]

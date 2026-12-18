@@ -3,7 +3,6 @@
 import datetime as dt
 import hashlib
 import json
-import shutil
 from dataclasses import replace
 from decimal import Decimal
 
@@ -21,45 +20,22 @@ from duckgym.agents.scripted import (
 )
 from duckgym.cli import main
 from duckgym.data.harness import canary_token, gold_json, parse_gold_json
-from duckgym.data.instances import build_global, namespace_specs
-from duckgym.data.targeted import NAMESPACES, HiddenPlanner
 from duckgym.env import Action, DuckEnv, EpisodeState, read_transcripts
 from duckgym.eval.baselines import GRADERS, check_matrix, constant_answers, play, run_baselines
 from duckgym.graders.base import get_grader
 from duckgym.graders.g0_loose import loose_text
 from duckgym.graders.g2_shaped import jaccard
 from duckgym.sandbox import ExecResult, Profile, Sandbox
-from duckgym.tasks.bindings import load_binding
-from duckgym.tasks.families import get_family
-from duckgym.tasks.generate import build_tasks
-from duckgym.tasks.report import set_current, taskset_dir
-from duckgym.tasks.spec import TaskSet, make_task_id, param_key, write_tasks
+from duckgym.tasks.spec import TaskSet, make_task_id
+from tests.conftest import f1_fixture_task
 
 WEAK = ("G0_loose", "G1_exec", "G2_shaped")
 
 
 @pytest.fixture(scope="module")
 def task(fixture_db, tmp_path_factory):
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setenv("DUCKGYM_CACHE", str(tmp_path_factory.mktemp("weak")))
-        base = paths.db_file("fec")
-        base.parent.mkdir(parents=True)
-        shutil.copyfile(fixture_db, base)
-        build_global("fec")
-        b = load_binding("fec")
-        fam = get_family("F1")
-        params = {"table": "pas2", "filters": [["amndt_ind", "N"]]}
-        names = {ns: [s.name for s in namespace_specs("fec", ns)] for ns in NAMESPACES}
-        planner = HiddenPlanner("fec", base, b.fact_tables(), names)
-        try:
-            reason, plan = planner.plan(fam, b, params, param_key("fec", "F1", params))
-        finally:
-            planner.close()
-        assert reason is None
-        tasks = build_tasks(fam, b, params, plan)
-        write_tasks(taskset_dir("fixture") / "tasks.jsonl", tasks)
-        set_current("fixture")
-        yield tasks[0]
+    with f1_fixture_task(fixture_db, tmp_path_factory.mktemp("weak")) as t:
+        yield t
 
 
 def run(t, sql, *before, profile=Profile.NAIVE):
