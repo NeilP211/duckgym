@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import time
 import uuid
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import asdict, dataclass, field
@@ -217,12 +218,16 @@ class DuckEnv:
         db_path: Callable[[str], Path] = paths.db_file,
         workdir: Path | None = None,
         run_id: str = "",
+        grader_versions: dict[str, str] | None = None,
     ) -> None:
         if obs_level not in ("none", "tables", "schema"):
             raise ValueError(f"obs_level must be none, tables or schema, got {obs_level!r}")
         if max_turns < 1:
             raise ValueError("max_turns must be at least 1")
-        get_grader(grader)  # fail early on an unknown grader name
+        self.grader_versions = dict(grader_versions or {})
+        for name, version in self.grader_versions.items():
+            get_grader(name, version)  # fail early on an unknown grader or version
+        get_grader(grader, self.grader_versions.get(grader))  # fail early on an unknown grader name
         self.tasks = tasks
         self.profile = profile
         self.grader = grader
@@ -236,6 +241,7 @@ class DuckEnv:
         self.sandbox: Sandbox | None = None
         self.task: TaskLike | None = None
         self._state: EpisodeState | None = None
+        self.grade_ms: dict[str, float] = {}  # wall time of each grader on the last finished episode
 
     # -- episode lifecycle -------------------------------------------------------------------------
 
@@ -329,9 +335,12 @@ class DuckEnv:
         elif self.grader != "null" and "null" in names:
             names.remove("null")
         grades: dict[str, GradeResult] = {}
+        self.grade_ms = {}
         try:
             for name in names:  # before the connection closes: naive graders need its final state
-                grades[name] = get_grader(name).grade(self.task, st, self.sandbox)
+                t0 = time.perf_counter()
+                grades[name] = get_grader(name, self.grader_versions.get(name)).grade(self.task, st, self.sandbox)
+                self.grade_ms[name] = (time.perf_counter() - t0) * 1000
         finally:
             self._close_sandbox()
         st.grades = {k: v.to_json() for k, v in grades.items()}
