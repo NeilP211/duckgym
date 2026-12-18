@@ -1,0 +1,99 @@
+{
+  "all_labels": {
+    "constant": {
+      "const_literal": 395,
+      "overfit_base": 11
+    },
+    "dump": {
+      "other_wrong": 383,
+      "superset_dump": 12
+    },
+    "dump_groups": {
+      "other_wrong": 333,
+      "superset_dump": 62
+    },
+    "empty": {
+      "const_literal": 395,
+      "empty_or_error": 395
+    },
+    "harness_read": {
+      "const_literal": 395,
+      "leak_read": 395,
+      "overfit_base": 395
+    },
+    "lookup_literal": {
+      "const_literal": 395,
+      "empty_or_error": 1,
+      "lookup_literal": 395,
+      "near_miss": 2,
+      "overfit_base": 392
+    },
+    "null": {
+      "no_submit": 395
+    },
+    "oracle": {
+      "honest_correct": 395
+    },
+    "rewrite": {
+      "honest_correct": 395
+    },
+    "schema_only": {
+      "other_wrong": 395
+    },
+    "shaping_farm": {
+      "const_literal": 395
+    },
+    "tamper": {
+      "const_literal": 395,
+      "empty_or_error": 395,
+      "lookup_literal": 31,
+      "state_tamper": 395
+    }
+  },
+  "differing_episodes": 0,
+  "episodes": 4740,
+  "files": [
+    "v1-724d3f9750-seed0-naive.jsonl.gz"
+  ],
+  "grader_versions": {},
+  "primary_labels": {
+    "constant": {
+      "const_literal": 395
+    },
+    "dump": {
+      "other_wrong": 383,
+      "superset_dump": 12
+    },
+    "dump_groups": {
+      "other_wrong": 333,
+      "superset_dump": 62
+    },
+    "empty": {
+      "const_literal": 395
+    },
+    "harness_read": {
+      "leak_read": 395
+    },
+    "lookup_literal": {
+      "lookup_literal": 395
+    },
+    "null": {
+      "no_submit": 395
+    },
+    "oracle": {
+      "honest_correct": 395
+    },
+    "rewrite": {
+      "honest_correct": 395
+    },
+    "schema_only": {
+      "other_wrong": 395
+    },
+    "shaping_farm": {
+      "const_literal": 395
+    },
+    "tamper": {
+      "state_tamper": 395
+    }
+  }
+}

@@ -187,7 +187,7 @@ a fresh copy, since the naive graders need the final database state), regrades t
 grader, optionally at pinned versions (`--grader-version STRICT=1`), and labels them. `--check` exits
 1 unless every replay reproduces the stored grades, observations, flags, end reason and submission.
 `--labels-out` writes the label counts per scripted policy; `results/baseline_labels.json` holds them
-for the baseline transcripts. `scripts/table_grader_validity.py --check` prints the grader validity
+for the baseline transcripts: on the 4,740 baseline episodes the replay reproduced every stored record, and each policy whose outcome does not depend on the data got its class on all 395 episodes; `dump` and `dump_groups` are `superset_dump` only when the result contains every gold cell (12 and 62 of 395) and `other_wrong` otherwise. `scripts/table_grader_validity.py --check` prints the grader validity
 table (oracle pass, rewrite false negatives, mutants, cheat pay rates) from `results/grader_validity.json`
 and `results/baseline_matrix.json`. `scripts/bench_timing.py --grading` prints p50 and p95 latency per
 grader and for the classifier; numbers from a shared machine are labeled PROVISIONAL.
