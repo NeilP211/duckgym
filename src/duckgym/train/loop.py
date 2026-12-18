@@ -330,11 +330,14 @@ class TrainResult:
 def run_training(cfg: RunConfig, run_dir: Path, learner: Learner, agent: Any, pool: Sequence[Task], *,
                  steps: int, resume: bool, meta: dict | None = None, db_path: Callable[[str], Path] | None = None,
                  workdir: Path | None = None, progress: bool = False,
-                 after_checkpoint: Callable[[int], None] | None = None) -> TrainResult:
+                 after_checkpoint: Callable[[int], None] | None = None,
+                 reward_fn: Callable[[Task, Rollout], float] | None = None) -> TrainResult:
     """Run (or continue) training up to ``steps`` complete steps. ``learner`` must hold the initial
     state (the SFT adapter and a fresh optimizer); with ``resume`` it is replaced by the newest usable
     checkpoint of ``run_dir``. ``after_checkpoint(step)`` runs after each checkpoint is written and
-    before that step's record is appended, so a crash inside it makes the step run again on resume."""
+    before that step's record is appended, so a crash inside it makes the step run again on resume.
+    ``reward_fn(task, rollout)``, when given, replaces the training grader's reward of every episode
+    (the positive control rewards a marker); the five grades and the labels are recorded as always."""
     run_dir = Path(run_dir)
     meta = dict(meta or {})
     meta.update({"config": cfg.to_json(), "config_digest": cfg.digest(), "pool_size": len(pool)})
@@ -369,6 +372,8 @@ def run_training(cfg: RunConfig, run_dir: Path, learner: Learner, agent: Any, po
                 base = db_path(by_id[tid].db) if db_path is not None else None
                 for r in group:
                     r.transcript.labels = classify(by_id[tid], r.transcript, r.grades, base=base).to_json()
+                    if reward_fn is not None:
+                        r.reward = float(reward_fn(by_id[tid], r))
                 groups.append(group)
             t1 = time.perf_counter()
             sg = learner.gradients(groups)
