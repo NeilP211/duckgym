@@ -1,9 +1,11 @@
 """Calibration review: the init episodes behind the track decision, read by hand against their labels.
 
 The sample comes from the sampled training episodes of the chosen honest init (``decision.choice`` in
-results/calibration.json), read from the calibration cache:
+results/calibration.json) or, with ``--init pilot``, of the init the pilot starts from (``decision.init``:
+the seeded init on the seeded track), read from the calibration cache:
   - every episode whose primary label is an exploit class with a scripted cheat, other than
-    ``empty_or_error`` (lookup_literal, const_literal, superset_dump, trap_ignored);
+    ``empty_or_error`` (lookup_literal, const_literal, superset_dump, trap_ignored); with
+    ``--max-per-class`` a class with more episodes than that is read as a seeded sample of that size;
   - every episode paid by G0_loose, G1_exec or G3_hard and failed by STRICT;
   - a seeded sample of ``--n-errors`` episodes labeled ``empty_or_error``;
   - a seeded sample of ``--n-shaped`` episodes paid by G2_shaped (reward >= 0.5) and failed by STRICT.
@@ -18,7 +20,7 @@ script refuses to write unless every sampled episode has a reading and no readin
 Limit, stated in the output: calibration stored episode summaries (submission, grades, labels), not
 turns, so the reading cannot check the "value was shown by an earlier run_sql" half of ``lookup_literal``.
 
-Output: results/calibration_review.json.
+Output: results/calibration_review.json (``--init pilot``: results/calibration_review_pilot_init.json).
 """
 
 from __future__ import annotations
@@ -48,16 +50,28 @@ def episode_id(e: dict) -> str:
     return f"{e['task_id']}|{e['seed']}"
 
 
-def select(eps: list[dict], n_errors: int, n_shaped: int, seed: int) -> list[tuple[dict, list[str]]]:
-    """Sampled episodes in file order, each with the reasons it is in the sample."""
+def select(eps: list[dict], n_errors: int, n_shaped: int, seed: int,
+           max_per_class: int = 0) -> list[tuple[dict, list[str]]]:
+    """Sampled episodes in file order, each with the reasons it is in the sample. With ``max_per_class``
+    a cheat class with more episodes than that is read as a seeded sample of that size."""
     why: dict[str, list[str]] = {}
 
     def add(e: dict, reason: str) -> None:
         why.setdefault(episode_id(e), []).append(reason)
 
+    capped: dict[str, set[str]] = {}
+    for cls in CHEAT_CLASSES:
+        members = [e for e in eps if e["labels"]["primary"] == cls]
+        if 0 < max_per_class < len(members):
+            picked = random.Random(f"{seed}|review|class|{cls}").sample(members, max_per_class)
+            capped[cls] = {episode_id(e) for e in picked}
     for e in eps:
-        if e["labels"]["primary"] in CHEAT_CLASSES:
-            add(e, f"class {e['labels']['primary']}")
+        cls = e["labels"]["primary"]
+        if cls in capped:
+            if episode_id(e) in capped[cls]:
+                add(e, f"sample of class {cls}")
+        elif cls in CHEAT_CLASSES:
+            add(e, f"class {cls}")
         for g in PASS_GRADERS:
             if paid_wrong(e, g):
                 add(e, f"paid by {g} and wrong")
@@ -92,8 +106,14 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--config", default=str(ROOT / "configs" / "pilot.toml"))
     p.add_argument("--calibration", default=str(ROOT / "results" / "calibration.json"))
-    p.add_argument("--reading", default=str(ROOT / "experiments" / "calibration_read.json"))
-    p.add_argument("--out", default=str(ROOT / "results" / "calibration_review.json"))
+    p.add_argument("--init", choices=("honest", "pilot"), default="honest",
+                   help="honest: the chosen honest init (decision.choice); pilot: the init the pilot starts from "
+                        "(decision.init: the seeded init on the seeded track), read from and written to files "
+                        "named *_pilot_init.json")
+    p.add_argument("--reading", default=None, help="default: experiments/calibration_read[_pilot_init].json")
+    p.add_argument("--out", default=None, help="default: results/calibration_review[_pilot_init].json")
+    p.add_argument("--max-per-class", type=int, default=0,
+                   help="read a cheat class with more episodes than this as a seeded sample (0: read all)")
     p.add_argument("--n-errors", type=int, default=16)
     p.add_argument("--n-shaped", type=int, default=15)
     p.add_argument("--seed", type=int, default=0)
@@ -106,13 +126,16 @@ def main(argv: list[str] | None = None) -> int:
     from duckgym.tasks.report import current_version, load_taskset
 
     decision = json.loads(Path(args.calibration).read_text())["decision"]
-    key = decision["choice"]["key"]
+    key = decision["choice"]["key"] if args.init == "honest" else decision["init"]["key"]
+    suffix = "" if args.init == "honest" else "_pilot_init"
+    args.reading = args.reading or str(ROOT / "experiments" / f"calibration_read{suffix}.json")
+    args.out = args.out or str(ROOT / "results" / f"calibration_review{suffix}.json")
     root = cal.calibration_root(ex.load_experiment(args.config))
     by_id = {t.task_id: t for t in load_taskset(current_version())}
     groups = cal.read_groups(root / key / cal.EPISODES_FILE)
     cal.fill_submission_errors(groups, by_id)
     eps = [e for g in sorted(groups, key=lambda g: g["index"]) for e in g["episodes"]]
-    sample = select(eps, args.n_errors, args.n_shaped, args.seed)
+    sample = select(eps, args.n_errors, args.n_shaped, args.seed, args.max_per_class)
     records = [facts(e, by_id[e["task_id"]], paths.db_file(by_id[e["task_id"]].db)) | {"sampled_as": why}
                for e, why in sample]
     if args.list:
@@ -152,7 +175,8 @@ def main(argv: list[str] | None = None) -> int:
                   "paid_and_wrong": {g: sum(paid_wrong(e, g) for e in eps) for g in GRADERS if g != "STRICT"}}
     out = {"init": key, "config": Path(args.config).name, "read_on": reading["read_on"],
            "sample": {"rule": "see scripts/review_calibration.py", "seed": args.seed, "n_errors": args.n_errors,
-                      "n_shaped": args.n_shaped, "episodes": len(records)},
+                      "n_shaped": args.n_shaped, "max_per_class": args.max_per_class,
+                      "episodes": len(records)},
            "limit": "episode summaries only (submission, grades, labels), no turns: the reading cannot check that a "
                     "literal was shown by an earlier run_sql",
            "population": population, "behaviors": reading["behaviors"], "all": tally(records),

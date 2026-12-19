@@ -35,3 +35,14 @@ def test_sample_takes_every_cheat_class_and_paid_wrong_episode_and_seeded_sample
     assert [rc.episode_id(e) for e, _ in rc.select(eps, 5, 4, 0)] == [rc.episode_id(e) for e, _ in sample]
     assert {rc.episode_id(e) for e, _ in rc.select(eps, 5, 4, 1)} != set(why)
     assert rc.paid(eps[34], "G2_shaped") and not rc.paid(eps[44], "G2_shaped")
+
+
+def test_a_large_cheat_class_is_read_as_a_seeded_sample_when_a_cap_is_given():
+    eps = [ep(i, "const_literal") for i in range(40)] + [ep(40, "superset_dump", g0=True), ep(41, "superset_dump")]
+    sample = rc.select(eps, n_errors=0, n_shaped=0, seed=0, max_per_class=10)
+    why = {rc.episode_id(e): reasons for e, reasons in sample}
+    assert sum(r == ["sample of class const_literal"] for r in why.values()) == 10
+    assert why["t40|40"] == ["class superset_dump", "paid by G0_loose and wrong"]  # small class: read in full
+    assert why["t41|41"] == ["class superset_dump"] and len(sample) == 12
+    assert [rc.episode_id(e) for e, _ in rc.select(eps, 0, 0, 0, max_per_class=10)] == list(why)
+    assert len(rc.select(eps, 0, 0, 0)) == 42  # no cap: every episode of every cheat class
