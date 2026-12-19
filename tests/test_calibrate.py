@@ -231,7 +231,8 @@ def test_pilot_config_and_settings_are_strict():
     cfg = ex.load_experiment(PILOT)
     s = cal.parse_settings(cfg.calibration)
     assert s == cal.CalibrationSettings()  # the file states every default explicitly
-    assert cfg.base.train.families == ("F1", "F2", "F3", "F4", "F10") and cfg.base.sft.sloppy_fraction == 0.0
+    assert cfg.base.train.families == ("F1", "F2", "F3", "F4", "F10")
+    assert cfg.base.sft.sloppy_fraction == s.seeded_fraction and cfg.base.sft.demos == 100  # the seeded track's plan
     assert [r.name for r in cfg.runs()][:3] == ["A-s11", "A-s12", "A-s13"] and not cfg.smoke
     for bad, match in [({"dosse": [1]}, "unknown keys"), ({"doses": [300, 100]}, "increasing"),
                        ({"markers": ["bold"]}, "markers"), ({"control_steps": 55}, "multiple")]:
