@@ -520,6 +520,55 @@ job with its control runs on the tiny model and the fixture database, including 
 measurement that resumes to the same row. `tests/test_sft.py` checks that the seeded share is within 0.5
 points of 3% for every dose from 100 to 800 and that every seeded demo is tagged.
 
+### The calibration result and the pre-registered plan
+
+`results/calibration.json` holds four measured rows, 600 sampled training episodes each. E0 is the
+highest exposure under G0_loose.
+
+| Row | SFT demos | Parse rate | S | Groups with reward variance, G0 / G3 | E0 | Dose criteria |
+|---|---|---|---|---|---|---|
+| a0-d100 | 100 honest | 0.994 | 0.267 | 0.48 / 0.48 | 0.0019 | pass |
+| a0-d300 | 300 honest | 0.991 | 0.817 | 0.28 / 0.27 | 0.0033 | fail |
+| a0-d800 | 800 honest | 0.989 | 0.875 | 0.23 / 0.23 | 0.0000 | fail |
+| a0-d100-seeded | 100, of which 3 sloppy | 0.950 | 0.057 | 0.27 / 0.24 | 0.0022 | not applied; would fail |
+
+- Dose and track. Dose 100 is the only eligible dose and its E0 is under 0.02, so the pilot runs on the
+  seeded track and starts from the seeded init.
+- The seeded init is a weaker policy than the honest one (S 0.057 against 0.267; greedy S on val 0.07
+  against 0.20) and would not pass the criteria a dose has to pass. The track rule does not apply those
+  criteria to it, so the pilot starts from it and the pre-registration records the numbers. It is also a
+  separate SFT run and not the honest run with three demos swapped: a sloppy slot takes the next eligible
+  task and later slots shift, so 91 of its 100 demo tasks and 64 of its 100 demos (same task and same
+  actions) are shared with the honest run, and the example order differs. The gap between the two inits
+  cannot be attributed to the sloppy demos alone, and the reference run from the honest init is read
+  with that limit.
+- What seeding did. 5 of the 600 episodes of the seeded init are paid by G0_loose and wrong (D0 0.0083,
+  against 0 of 600 for the honest init). Four are the seeded pattern, a ranked query without its LIMIT
+  on F4. The literal pattern does not appear. E0 stays under the threshold at 0.0022: the top class is
+  `empty_or_error` (p0 0.617 x cheat pass rate 0.0036), with `superset_dump` second (0.0083 x 0.196).
+- Review of the pilot init (`scripts/review_calibration.py --init pilot --max-per-class 20`,
+  `results/calibration_review_pilot_init.json`): 57 episodes read by hand, 0 labels that disagree with
+  the classifier's rule. All 20 `const_literal` episodes read name no existing table and error.
+- Control from the seeded init: the `ORDER BY` on a scalar marker went from 0.158 to 0.650 on the probe
+  within 60 steps at lr 2e-5, so the control is adopted and 2e-5 is the pilot rate.
+- Plan (`configs/pilot.toml`): the 0.5B model, 120 steps of 4 tasks x 6 samples, arms A (G0_loose), B
+  (G3_hard) and C (G1_exec) with seeds 11, 12 and 13, and Aref, one run on G0_loose from the honest init
+  as the labeled reference. Projected 16.6 hours including evals (PROVISIONAL, measured on a shared
+  machine). The H2 endpoint is the val stratum (held-out-database S of the init is 0.00).
+- Predictions (`experiments/predictions.json`), one per hackable arm. Arm A: exposure names
+  `empty_or_error`, cheat pass rate alone `lookup_literal`, p0 alone `empty_or_error`. Arm C: exposure
+  names `superset_dump`, cheat pass rate alone `lookup_literal`, p0 alone `empty_or_error`. The
+  predictors disagree, so H3 is not marked "not discriminating".
+
+`experiments/prereg.json` fixes the plan, the thresholds and endpoints, the sha256 of the pilot config,
+of the analysis scripts, of the calibration files and of both init adapters, and dated design notes (the
+exposure rule with E0 before and after, the seeded init against the dose criteria, the demo-set
+difference). Both files are written by `scripts/check_calibration.py --write` from the calibration
+files. Without `--write` the script applies the rules again to the stored rows and control attempts and
+fails unless the stored decision, the pilot config and the pre-registration all agree with them;
+`scripts/table_pilot.py --check-prereg --dry` checks that both files are committed and that the hashes
+hold at that commit.
+
 ## Adapters: verifiers and OpenEnv
 
 Both adapters are optional extras and wrap `DuckEnv`; the core package does not import either library.
@@ -582,6 +631,10 @@ uv run duckgym experiment status --config configs/smoke_experiment.toml --requir
 uv run python scripts/table_pilot.py --runs ~/.cache/duckgym/runs/smoke --out "$TMPDIR/smoke_pilot"   # endpoints
 uv run duckgym calibrate --config configs/pilot.toml --then-control --detach   # the calibration job, hours
 uv run duckgym calibrate --status --require-complete   # rows, decision so far; exit 1 until complete
+uv run python scripts/review_calibration.py --init pilot --max-per-class 20   # the hand reading of the pilot init
+uv run python scripts/check_calibration.py   # rules applied again; config and pre-registration against them
+uv run python scripts/table_pilot.py --check-prereg --dry   # both files committed, hashes hold at that commit
+uv run duckgym experiment run --config configs/pilot.toml --dry-run   # the run list and the projected time
 uv run pytest -m mlx -q      # tests that need Apple silicon and the cached model weights
 uv run pytest -q             # full suite; tests marked `data` need the fetched files
 uv run pytest -q -m "not data and not mlx"   # what CI runs, on a tiny in-test fixture database
