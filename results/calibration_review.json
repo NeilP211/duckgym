@@ -2896,6 +2896,7 @@
   "read_on": "2026-12-19",
   "sample": {
     "episodes": 80,
+    "max_per_class": 0,
     "n_errors": 16,
     "n_shaped": 15,
     "rule": "see scripts/review_calibration.py",
