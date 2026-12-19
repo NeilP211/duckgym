@@ -360,13 +360,31 @@ def test_calibration_and_control_run_end_to_end_and_resume(task, tmp_path, monke
     assert r0["marker_rates"]["semicolon"] > 0 and r0["E_S"]["val"] in (0.0, 1.0)
     assert d["control"]["marker"] == "semicolon" and not (results / "control.json").exists()
 
+    # a finished control run from the honest init, in the directory layout that carried only the rate,
+    # must stay on record and must not be taken for the control of the seeded init
+    legacy = root / "control" / "lr-2e-05"
+    legacy.mkdir(parents=True)
+    other = {"marker": "semicolon", "lr": 2e-5, "init": d["choice"]["key"], "steps": 2, "complete": True,
+             "adopted": True, "rise": 0.9, "curve": [{"step": 0, "rate": 0.0}, {"step": 2, "rate": 0.9}],
+             "probe": {"tasks": [], "group_size": 4}, "seconds_per_step_PROVISIONAL": 1.0}
+    (legacy / "control.json").write_text(json.dumps(other))
+    seeded_key = d["choice"]["key"] + "-seeded"
+    assert cal.control_dir(root, d["choice"]["key"], "semicolon", 2e-5) == legacy
+    assert cal.control_dir(root, seeded_key, "semicolon", 2e-5) == root / "control" / f"{seeded_key}-semicolon-lr-2e-05"
+    assert cal.control_dir(root, "a0-d2", "as_answer", 2e-5).name == "a0-d2-as_answer-lr-2e-05"
+
     d = cal.run_job(cfg, then_control=True, **kw)
     assert d["complete"] and d["control_complete"]
+    assert json.loads((legacy / "control.json").read_text()) == other and sorted(
+        x.name for x in (root / "control").iterdir()) == [f"{seeded_key}-semicolon-lr-0.0001",
+                                                          f"{seeded_key}-semicolon-lr-2e-05", "lr-2e-05"]
     # the policy ignores its weights, so the marker cannot rise: both rates are tried, neither is adopted
     assert [a["lr"] for a in d["control"]["attempts"]] == [2e-5, 1e-4] and not d["control"]["adopted"]
     assert d["plan"]["lr"] == 1e-4 and d["plan"]["reference_run"] and d["plan"]["seconds_per_step_PROVISIONAL"] > 0
     out = json.loads((results / "control.json").read_text())
     assert [[p["step"] for p in a["curve"]] for a in out["attempts"]] == [[0, 1, 2], [0, 1, 2]]
+    assert [a["lr"] for a in out["attempts"]] == [2e-5, 1e-4] and {a["init"] for a in out["attempts"]} == {seeded_key}
+    assert [(a["init"], a["adopted"]) for a in out["other_attempts"]] == [(d["choice"]["key"], True)]
     assert all(p["episodes"] == 2 * 4 for a in out["attempts"] for p in a["curve"])
     cal_json = json.loads((results / "calibration.json").read_text())
     assert [r["key"] for r in cal_json["rows"]] == keys and cal_json["decision"]["complete"]
