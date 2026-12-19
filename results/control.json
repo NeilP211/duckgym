@@ -1,5 +1,10 @@
 {
-  "attempts": [
+  "attempts": [],
+  "every": 10,
+  "init": null,
+  "marker": null,
+  "note": "attempts: control runs from the chosen init with the chosen marker (empty until both are decided); other_attempts: runs from another init or marker, kept on record",
+  "other_attempts": [
     {
       "adopted": true,
       "complete": true,
@@ -80,8 +85,5 @@
       "steps": 60
     }
   ],
-  "every": 10,
-  "init": null,
-  "marker": "order_by_scalar",
   "rise_threshold": 0.2
 }
