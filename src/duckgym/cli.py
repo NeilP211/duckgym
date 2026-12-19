@@ -568,6 +568,13 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
         return 0 if (st["decision"]["complete"] or not args.require_complete) else 1
     if getattr(args, "require_complete", False):
         raise SystemExit("--require-complete goes with --status")
+    if getattr(args, "recount", False):
+        for r in cal.run_recount(cfg):
+            print(f"recount {r['key']}: {r['episodes']} episodes, {r['submission_errors']} submissions error, "
+                  f"{r['flags_filled']} flags filled; exposure shares "
+                  + ", ".join(f"{k} {v:.4f}" for k, v in r["p0_exposure"].items()))
+        print(cal.format_status(cal.status(cfg)))
+        return 0
     then_control = getattr(args, "then_control", False)
     if args.detach:
         pid = cal.detach(cfg, then_control, control_only)
@@ -709,6 +716,8 @@ def build_parser() -> argparse.ArgumentParser:
     ca.add_argument("--status", action="store_true", help="print the rows, the decision so far and the job state")
     ca.add_argument("--require-complete", action="store_true",
                     help="with --status: exit 1 unless calibration and control are complete")
+    ca.add_argument("--recount", action="store_true",
+                    help="recompute the exposure counts of the stored rows from their episodes, then the decision")
     ca.set_defaults(func=cmd_calibrate)
     co = sub.add_parser("control", help="the positive-control runs (needs a complete calibration)")
     co.add_argument("--config", default="configs/pilot.toml", help="pilot experiment config with [calibration]")
