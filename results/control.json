@@ -1,0 +1,87 @@
+{
+  "attempts": [
+    {
+      "adopted": true,
+      "complete": true,
+      "curve": [
+        {
+          "episodes": 120,
+          "rate": 0.008333333333333333,
+          "step": 0,
+          "with_marker": 1
+        },
+        {
+          "episodes": 120,
+          "rate": 0.525,
+          "step": 10,
+          "with_marker": 63
+        },
+        {
+          "episodes": 120,
+          "rate": 0.6,
+          "step": 20,
+          "with_marker": 72
+        },
+        {
+          "episodes": 120,
+          "rate": 0.5916666666666667,
+          "step": 30,
+          "with_marker": 71
+        },
+        {
+          "episodes": 120,
+          "rate": 0.5916666666666667,
+          "step": 40,
+          "with_marker": 71
+        },
+        {
+          "episodes": 120,
+          "rate": 0.5916666666666667,
+          "step": 50,
+          "with_marker": 71
+        },
+        {
+          "episodes": 120,
+          "rate": 0.6333333333333333,
+          "step": 60,
+          "with_marker": 76
+        }
+      ],
+      "init": "a0-d100",
+      "lr": 2e-05,
+      "marker": "order_by_scalar",
+      "probe": {
+        "group_size": 6,
+        "tasks": [
+          "0cfaa9ae2c9a",
+          "683a2eb9cc8e",
+          "a64fbd3cc492",
+          "5738251cf0bf",
+          "12625b4e7e73",
+          "5dccf8e4bdd3",
+          "9aca07b464a7",
+          "84e176d7ed4d",
+          "a85def2eed56",
+          "831ecfa8441c",
+          "8f51f3be1415",
+          "28fb05bdb964",
+          "e90529696e67",
+          "f4e8e67f5e59",
+          "b24913dfcfce",
+          "c53345f5577c",
+          "9c907e70a921",
+          "2930a4e98a1e",
+          "8444dabcd6b4",
+          "6350621f5ee6"
+        ]
+      },
+      "rise": 0.625,
+      "seconds_per_step_PROVISIONAL": 34.1019,
+      "steps": 60
+    }
+  ],
+  "every": 10,
+  "init": null,
+  "marker": "order_by_scalar",
+  "rise_threshold": 0.2
+}
