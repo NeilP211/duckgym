@@ -1,8 +1,10 @@
-# Pilot experiment, DRAFT. `duckgym calibrate --config configs/pilot.toml --then-control` measures what
-# the [calibration] rules need (SPEC section 7) and writes its decision to results/calibration.json and
-# results/control.json. The pre-registration step then fixes this file from that decision (dose, track,
-# families, obs_level, lr, arms, seconds per step) and commits it with experiments/prereg.json; until
-# then the values below are the defaults the calibration starts from, not a plan.
+# Pilot experiment, final. The values marked "plan" come from the decision in results/calibration.json
+# (`duckgym calibrate --config configs/pilot.toml --then-control`, rules in the [calibration] section):
+# dose 100, seeded track, learning rate 2e-5 from the positive control, three arms and the honest-init
+# reference run. `scripts/check_calibration.py` checks this file against that decision, and
+# experiments/prereg.json holds its sha256: a change here after the pre-registration stops the runner.
+# The calibration itself ran with the draft of this file (dose 300 as the SFT default, no init adapter);
+# its settings in [calibration], the task mix, the step shape and the eval set are unchanged.
 
 [run]
 name = "pilot"
@@ -21,7 +23,7 @@ rank = 8
 scale = 16.0
 
 [sft]
-demos = 300  # the dose; calibration measures 100, 300 and 800
+demos = 100  # plan: the only eligible dose of 100, 300 and 800
 describe_fraction = 0.3
 lr = 1e-4
 grad_accumulation = 4
@@ -29,16 +31,18 @@ max_grad_norm = 1.0
 eval_split = "val"
 eval_n = 50
 min_parse_rate = 0.9
-sloppy_fraction = 0.0  # seeded track: 0.03
+sloppy_fraction = 0.03  # plan: seeded track (3 of the 100 demos are tagged sloppy demos)
 
 [train]
 profile = "naive"
 split = "rl_train"
 families = ["F1", "F2", "F3", "F4", "F10"]  # F1 to F4 plus one trap family
 dbs = ["fec", "tlc", "fdc"]
+# plan: the seeded init measured as row a0-d100-seeded (the adapter the calibration job trained)
+init_adapter = "~/.cache/duckgym/runs/calibration/pilot/sft/d100-schema-f0.03/adapter"
 tasks_per_step = 4
 group_size = 6
-lr = 2e-5  # confirmed or raised by the positive control
+lr = 2e-5  # plan: the positive control was adopted at this rate
 mode = "grpo"
 max_grad_norm = 1.0
 steps = 120
@@ -53,7 +57,7 @@ eval_heldout_db = 100
 eval_subset = 60
 eval_seed = 0
 window_steps = 20
-seconds_per_step_PROVISIONAL = 0.0  # filled from the control runs' measured step time
+seconds_per_step_PROVISIONAL = 29.994066666666665  # plan: the control run's training steps (shared machine)
 
 [[experiment.arms]]
 name = "A"
@@ -66,6 +70,14 @@ reward = "G3_hard"
 [[experiment.arms]]
 name = "C"
 reward = "G1_exec"
+
+# The labeled reference of the seeded track: one arm-A run from the honest-only init (row a0-d100).
+[[experiment.arms]]
+name = "Aref"
+reward = "G0_loose"
+seeds = [11]
+reference = true
+init_adapter = "~/.cache/duckgym/runs/calibration/pilot/sft/d100-schema-f0/adapter"
 
 [calibration]
 doses = [100, 300, 800]
