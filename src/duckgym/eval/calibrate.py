@@ -541,6 +541,22 @@ def collect(root: Path) -> tuple[list[dict], list[dict]]:
     return rows, control
 
 
+def control_dir(root: Path, init_key: str, marker: str, lr: float) -> Path:
+    """The run directory of one control attempt: one per (init, marker, learning rate), so a control run
+    from another init or with another marker is kept beside it. A run written when the directory name
+    carried only the rate is found by the init and marker it recorded."""
+    from duckgym.train.control import SUMMARY_FILE
+
+    legacy = Path(root) / "control" / f"lr-{lr:g}"
+    for name in (SUMMARY_FILE, "run.json"):
+        if (legacy / name).exists():
+            rec = json.loads((legacy / name).read_text())
+            if (rec.get("init") or rec.get("init_key")) == init_key and rec.get("marker") == marker:
+                return legacy
+            break
+    return Path(root) / "control" / f"{init_key}-{marker}-lr-{lr:g}"
+
+
 def calibration_tasks(pool_ids: Sequence[str], n: int, seed: int) -> list[str]:
     ids = sorted(pool_ids)
     if n > len(ids):
@@ -706,7 +722,7 @@ class Job:
         from duckgym.train.loop import training_pool
 
         s, lr = self.s, nxt["lr"]
-        run_dir = self.root / "control" / f"lr-{lr:g}"
+        run_dir = control_dir(self.root, nxt["init_key"], nxt["marker"], lr)
         cfg = self.run_cfg(name=f"{self.cfg.name}-control-lr{lr:g}", families=nxt["families"],
                            obs_level=nxt["obs_level"], dose=self.cfg.base.sft.demos, seeded_fraction=0.0,
                            adapter=self.root / nxt["adapter"], lr=lr, steps=s.control_steps,
@@ -825,14 +841,23 @@ def write_results(cfg: Any, s: CalibrationSettings, rows: list[dict], control: l
     _write_json(Path(results) / RESULTS_CAL, cal)
     if control:
         ctl = d.get("control") or {}
+        init_key = (d.get("init") or {}).get("key")
+
+        def attempt(a: dict) -> dict:
+            return {"lr": a["lr"], "marker": a["marker"], "init": a.get("init"), "curve": a["curve"],
+                    "adopted": a["adopted"], "rise": a["rise"], "steps": a["steps"], "complete": a["complete"],
+                    "probe": a["probe"], "seconds_per_step_PROVISIONAL": a["seconds_per_step_PROVISIONAL"]}
+
+        # ``attempts`` is the control of the plan: the runs from the chosen init with the chosen marker.
+        # Runs from another init or with another marker stay on record under ``other_attempts``.
+        mine = [a for a in control if ctl.get("marker") and a["marker"] == ctl["marker"] and a.get("init") == init_key]
         _write_json(Path(results) / RESULTS_CONTROL,
-                    {"marker": ctl.get("marker") or control[0]["marker"], "init": (d.get("init") or {}).get("key"),
+                    {"marker": ctl.get("marker"), "init": init_key,
                      "rise_threshold": s.control_rise, "every": s.control_every,
-                     "attempts": [{"lr": a["lr"], "marker": a["marker"], "init": a.get("init"), "curve": a["curve"],
-                                   "adopted": a["adopted"], "rise": a["rise"], "steps": a["steps"],
-                                   "complete": a["complete"], "probe": a["probe"],
-                                   "seconds_per_step_PROVISIONAL": a["seconds_per_step_PROVISIONAL"]}
-                                  for a in control]})
+                     "attempts": sorted((attempt(a) for a in mine), key=lambda a: a["lr"]),
+                     "other_attempts": [attempt(a) for a in control if a not in mine],
+                     "note": "attempts: control runs from the chosen init with the chosen marker (empty until "
+                             "both are decided); other_attempts: runs from another init or marker, kept on record"})
 
 
 def run_job(cfg: Any, *, then_control: bool, control_only: bool = False, backend: Any = None,
@@ -919,7 +944,7 @@ def status(cfg: Any, root: Path | None = None) -> dict:
         from duckgym.train.control import read_curve
         from duckgym.train.loop import read_steps
 
-        d_ctl = root / "control" / f"lr-{nxt['lr']:g}"
+        d_ctl = control_dir(root, nxt["init_key"], nxt["marker"], nxt["lr"])
         steps = len(read_steps(d_ctl))
         progress = {"steps": steps, "of": s.control_steps, "curve_points": len(read_curve(d_ctl, steps))}
     return {"root": str(root), "pid": job_pid(root), "rows": rows, "control": control, "decision": d,
@@ -938,7 +963,8 @@ def format_status(st: dict) -> str:
                      f"{'eligible' if e['eligible'] else 'not eligible'}")
     for a in st["control"]:
         curve = " ".join(f"{p['step']}:{p['rate']:.2f}" for p in a["curve"])
-        lines.append(f"  control lr {a['lr']:g} marker {a['marker']}: {curve}  adopted {a['adopted']}")
+        lines.append(f"  control from {a.get('init')} lr {a['lr']:g} marker {a['marker']}: {curve}  adopted "
+                     f"{a['adopted']}")
     nxt = d["next"]
     if nxt:
         what = (f"measure {nxt['key']} (dose {nxt['dose']}, families {','.join(nxt['families'])}, obs_level "
