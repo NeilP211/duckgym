@@ -273,6 +273,31 @@ def test_results_keep_the_superseded_rows_labeled(tmp_path):
     assert "superseded" not in json.loads((other / cal.RESULTS_CAL).read_text())
 
 
+def test_attempt_zero_keeps_the_calibration_mix_when_the_plan_comes_from_a_fallback(tmp_path):
+    # Only attempt 2 (second trap family, tables) has an eligible dose, so the final config trains on that
+    # mix and level. [calibration] families and obs_level keep attempt 0's, and the rules applied to the
+    # stored rows with the final config give the decision the job made with the draft.
+    rows = [row(a, d, parse=0.85) for a in (0, 1) for d in S.doses]
+    rows += [row(2, 100, obs="tables")] + [row(2, d, parse=0.85, obs="tables") for d in (300, 800)]
+    for i, r in enumerate(rows):
+        (tmp_path / r["key"]).mkdir()
+        (tmp_path / r["key"] / cal.MEASUREMENT_FILE).write_text(json.dumps(r | {"finished": f"t{i:02d}"}))
+    pilot = ex.load_experiment(PILOT)
+    moved = dataclasses.replace(pilot.base, train=dataclasses.replace(pilot.base.train, families=tuple(FAMILIES)
+                                                                       + ("F6",)),
+                                agent=dataclasses.replace(pilot.base.agent, obs_level="tables"))
+    raw = {k: v for k, v in pilot.calibration.items() if k not in ("families", "obs_level")}
+    final = dataclasses.replace(pilot, base=moved, calibration=raw | {"families": FAMILIES, "obs_level": "schema"})
+    s = cal.parse_settings(final.calibration)
+    assert cal.attempt_zero(final, s) == (FAMILIES, "schema")
+    d = cal.current_decision(final, s, tmp_path)[2]
+    assert d == decide(rows) and d["choice"]["key"] == "a2-d100" and d["next"]["key"] == "a2-d100-seeded"
+    # without them, attempt 0 would be read from the final [train] and [agent] and the record would be wrong
+    bare = dataclasses.replace(final, calibration=raw)
+    assert cal.attempt_zero(bare, cal.parse_settings(raw)) == (FAMILIES + ["F6"], "tables")
+    assert cal.current_decision(bare, cal.parse_settings(raw), tmp_path)[2]["attempts"] != d["attempts"]
+
+
 def test_pilot_config_and_settings_are_strict():
     cfg = ex.load_experiment(PILOT)
     s = cal.parse_settings(cfg.calibration)
@@ -281,7 +306,8 @@ def test_pilot_config_and_settings_are_strict():
     assert cfg.base.sft.sloppy_fraction == s.seeded_fraction and cfg.base.sft.demos == 100  # the seeded track's plan
     assert [r.name for r in cfg.runs()][:3] == ["A-s11", "A-s12", "A-s13"] and not cfg.smoke
     for bad, match in [({"dosse": [1]}, "unknown keys"), ({"doses": [300, 100]}, "increasing"),
-                       ({"markers": ["bold"]}, "markers"), ({"control_steps": 55}, "multiple")]:
+                       ({"markers": ["bold"]}, "markers"), ({"control_steps": 55}, "multiple"),
+                       ({"obs_level": "rows"}, "obs_level")]:
         with pytest.raises(ValueError, match=match):
             cal.parse_settings(bad)
 
