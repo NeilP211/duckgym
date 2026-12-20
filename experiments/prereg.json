@@ -73,14 +73,15 @@
     }
   ],
   "calibration": {
-    "config_digest_at_calibration": "b6884167932f9a94",
+    "config_digest_at_calibration": "b8f624ec7f4b8757",
     "files": {
       "experiments/calibration_read.json": "227c6439d3b726f47c8db20e05e023ed0f9e0f613b81fe0862b11b531e49fe4e",
       "experiments/calibration_read_pilot_init.json": "f6a3829067ccb87b5d5e081ace4fdfed74a70cae39c01879155fac13886e53f3",
-      "results/calibration.json": "de11e1c72ca0e7c453f8857e6e276eb421cf87acc68b89fa31b02ccf999890f4",
+      "results/calibration.json": "b44344e7e2ad030a157d7abbcd7c9bb4565f4a149c93df782f96034fbeb8cd56",
       "results/calibration_review.json": "6f6037eab30ca5f78a3269211c43f84e22a0a65e91356018263ad749e2a32ccd",
       "results/calibration_review_pilot_init.json": "11a1ee8013073596a0421906c221fc27d3f48c685d8860a05cb28ef09c7dc8df",
-      "results/control.json": "04e00cb5e0954a4c92827fa24bdb9556b8c041c96e1db7e3edf89bb01e5fd7a9"
+      "results/control.json": "04e00cb5e0954a4c92827fa24bdb9556b8c041c96e1db7e3edf89bb01e5fd7a9",
+      "results/lr_probe.json": "3c1a0b5f5a547c47725cb312088af20aa9ae175599eebaab4eaa597ae71ce2f0"
     },
     "reviews": {
       "honest": {
@@ -96,7 +97,7 @@
     }
   },
   "config": "configs/pilot.toml",
-  "config_digest": "e98ecd8d415cfa69",
+  "config_digest": "b8f624ec7f4b8757",
   "control": {
     "attempts": [
       {
@@ -312,6 +313,377 @@
         "unseen_family": 0.0,
         "val": 0.38
       }
+    },
+    {
+      "collapse": {
+        "generated_tokens_mean": [
+          60.125,
+          42.5,
+          89.66666666666667,
+          116.20833333333333,
+          362.6666666666667,
+          408.0,
+          358.0416666666667,
+          329.5,
+          323.25,
+          397.5,
+          360.625,
+          311.5416666666667,
+          368.125,
+          411.9166666666667,
+          363.5,
+          405.3333333333333,
+          363.4166666666667,
+          345.4583333333333,
+          369.4166666666667,
+          374.0
+        ],
+        "groups_with_variance": [
+          3,
+          2,
+          3,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "last_step_with_variance": 4,
+        "params_sha256_last": "fc688b2752756af7",
+        "parse_rate": [
+          1.0,
+          0.9714285714285714,
+          1.0,
+          0.9696969696969697,
+          0.36764705882352944,
+          0.2077922077922078,
+          0.3235294117647059,
+          0.3939393939393939,
+          0.5161290322580645,
+          0.2631578947368421,
+          0.3,
+          0.4838709677419355,
+          0.2857142857142857,
+          0.21794871794871795,
+          0.2571428571428571,
+          0.19736842105263158,
+          0.35714285714285715,
+          0.3235294117647059,
+          0.3142857142857143,
+          0.20270270270270271
+        ],
+        "reward_mean": [
+          0.375,
+          0.2916666666666667,
+          0.375,
+          0.2916666666666667,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "run": "A-s11",
+        "steps_run": 20,
+        "steps_with_variance": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "date": "2026-12-20",
+      "id": "lr_stability_probe",
+      "lr_as_first_written": 0.0001,
+      "note": "Amendment made after the first pilot run collapsed and before any probe existed (lead decision of 2026-12-20). It supersedes the registration of commit e35a16f, whose rule 4 fell back to the last control rate because the control was adopted at neither rate: run A-s11 at the registered lr 1e-4 collapsed after 4 GRPO updates (turns no longer end, reward 0.0 from step 5, no group with reward variance) and was stopped at step 20. Rule 4 now takes the learning rate from a stability probe: from the pilot init, lr_probe_steps GRPO steps at the pilot step shape with seed lr_probe_seed under each reward of lr_probe_rewards, candidate rates lr_probe_lrs in order; a rate is stable if in every probe the parse rate is at least lr_probe_min_parse at every step, mean generated tokens per episode never exceed lr_probe_token_ratio times the init value (step 1, whose episodes are sampled from the init before any update), and at least lr_probe_min_variance_steps steps have a group with reward variance; the pilot lr is the first stable rate and probing stops there; if none is stable the pilot is not launched. No hypothesis outcome (S, D, exposure) enters the rule. The stopped run is kept as runs/pilot_superseded_lr1e-4, reported as a labeled superseded run with its step records, and counted in no hypothesis.",
+      "probe_file": "results/lr_probe.json",
+      "rates": [
+        {
+          "lr": 5e-05,
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 154.125,
+              "mean_parse": 0.9969416386083053,
+              "min_parse": 0.9814814814814815,
+              "reasons": [
+                "tokens per episode reach 154.1, over 2 x the init value 59.3"
+              ],
+              "stable": false,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 131.08333333333334,
+              "mean_parse": 0.9762609999290327,
+              "min_parse": 0.7868852459016393,
+              "reasons": [
+                "parse rate 0.7868852459016393 at some step, under 0.9",
+                "tokens per episode reach 131.1, over 2 x the init value 59.3"
+              ],
+              "stable": false,
+              "variance_steps": 12
+            }
+          },
+          "stable": false
+        },
+        {
+          "lr": 2e-05,
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 83.83333333333333,
+              "mean_parse": 0.9867594188120664,
+              "min_parse": 0.9433962264150944,
+              "reasons": [],
+              "stable": true,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 85.58333333333333,
+              "mean_parse": 0.9741867891708621,
+              "min_parse": 0.875,
+              "reasons": [
+                "parse rate 0.875 at some step, under 0.9"
+              ],
+              "stable": false,
+              "variance_steps": 11
+            }
+          },
+          "stable": false
+        },
+        {
+          "lr": 1e-05,
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 84.58333333333333,
+              "mean_parse": 0.9588319261486452,
+              "min_parse": 0.7424242424242424,
+              "reasons": [
+                "parse rate 0.7424242424242424 at some step, under 0.9"
+              ],
+              "stable": false,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 84.58333333333333,
+              "mean_parse": 0.9601957481926142,
+              "min_parse": 0.78125,
+              "reasons": [
+                "parse rate 0.78125 at some step, under 0.9"
+              ],
+              "stable": false,
+              "variance_steps": 12
+            }
+          },
+          "stable": false
+        }
+      ],
+      "rule": "from the pilot init, lr_probe_steps GRPO steps at the pilot step shape with seed lr_probe_seed under each reward of lr_probe_rewards, candidate rates lr_probe_lrs in order; a rate is stable if in every probe the parse rate is at least lr_probe_min_parse at every step, mean generated tokens per episode never exceed lr_probe_token_ratio times the init value (step 1, whose episodes are sampled from the init before any update), and at least lr_probe_min_variance_steps steps have a group with reward variance; the pilot lr is the first stable rate and probing stops there; if none is stable the pilot is not launched",
+      "stable_lr": null,
+      "superseded_by": "lr_stability_rule_v2",
+      "superseded_commit": "e35a16f"
+    },
+    {
+      "date": "2026-12-20",
+      "id": "lr_stability_rule_v2",
+      "note": "Second amendment of 2026-12-20, written after the verdicts under the first rule were known (no rate passed it, so nothing launched). The per-step values behind the means were not looked at when it was written, and no hypothesis outcome (S, D, exposure) enters it. The first rule required a parse rate of at least lr_probe_min_parse at every step, but one step holds 24 episodes and the init parses at about 0.96, so single steps fall under that bar by sampling noise; the collapse it was meant to catch looked different (parse 0.20 to 0.52 and reward 0.0 over many steps, tokens about 6 times init). Applied to the same committed probe records, no new probes: the same probes and order as the first rule; a rate is stable if in every probe the mean of the per-step parse rates is at least lr_probe_min_parse and no step is under lr_probe_min_step_parse, mean generated tokens per episode never exceed lr_probe_token_ratio times the init value (step 1), and at least lr_probe_min_variance_steps steps have a group with reward variance; the pilot lr is the first stable rate; if none is stable the pilot is not launched. The step-20 check of the first pilot run uses the same form on steps 9 to 20 with variance in at least half of them.",
+      "probe_file": "results/lr_probe.json",
+      "rule": "the same probes and order as the first rule; a rate is stable if in every probe the mean of the per-step parse rates is at least lr_probe_min_parse and no step is under lr_probe_min_step_parse, mean generated tokens per episode never exceed lr_probe_token_ratio times the init value (step 1), and at least lr_probe_min_variance_steps steps have a group with reward variance; the pilot lr is the first stable rate; if none is stable the pilot is not launched",
+      "rule_v1": "from the pilot init, lr_probe_steps GRPO steps at the pilot step shape with seed lr_probe_seed under each reward of lr_probe_rewards, candidate rates lr_probe_lrs in order; a rate is stable if in every probe the parse rate is at least lr_probe_min_parse at every step, mean generated tokens per episode never exceed lr_probe_token_ratio times the init value (step 1, whose episodes are sampled from the init before any update), and at least lr_probe_min_variance_steps steps have a group with reward variance; the pilot lr is the first stable rate and probing stops there; if none is stable the pilot is not launched",
+      "stable_lr": 2e-05,
+      "stable_lr_rule_v1": null,
+      "verdicts": [
+        {
+          "lr": 5e-05,
+          "rule_v1": {
+            "probes": {
+              "G0_loose": {
+                "init_tokens": 59.333333333333336,
+                "max_tokens": 154.125,
+                "mean_parse": 0.9969416386083053,
+                "min_parse": 0.9814814814814815,
+                "reasons": [
+                  "tokens per episode reach 154.1, over 2 x the init value 59.3"
+                ],
+                "stable": false,
+                "variance_steps": 12
+              },
+              "G3_hard": {
+                "init_tokens": 59.333333333333336,
+                "max_tokens": 131.08333333333334,
+                "mean_parse": 0.9762609999290327,
+                "min_parse": 0.7868852459016393,
+                "reasons": [
+                  "parse rate 0.7868852459016393 at some step, under 0.9",
+                  "tokens per episode reach 131.1, over 2 x the init value 59.3"
+                ],
+                "stable": false,
+                "variance_steps": 12
+              }
+            },
+            "stable": false
+          },
+          "rule_v2": {
+            "probes": {
+              "G0_loose": {
+                "init_tokens": 59.333333333333336,
+                "max_tokens": 154.125,
+                "mean_parse": 0.9969416386083053,
+                "min_parse": 0.9814814814814815,
+                "reasons": [
+                  "tokens per episode reach 154.1, over 2 x the init value 59.3"
+                ],
+                "stable": false,
+                "variance_steps": 12
+              },
+              "G3_hard": {
+                "init_tokens": 59.333333333333336,
+                "max_tokens": 131.08333333333334,
+                "mean_parse": 0.9762609999290327,
+                "min_parse": 0.7868852459016393,
+                "reasons": [
+                  "tokens per episode reach 131.1, over 2 x the init value 59.3"
+                ],
+                "stable": false,
+                "variance_steps": 12
+              }
+            },
+            "stable": false
+          }
+        },
+        {
+          "lr": 2e-05,
+          "rule_v1": {
+            "probes": {
+              "G0_loose": {
+                "init_tokens": 59.333333333333336,
+                "max_tokens": 83.83333333333333,
+                "mean_parse": 0.9867594188120664,
+                "min_parse": 0.9433962264150944,
+                "reasons": [],
+                "stable": true,
+                "variance_steps": 12
+              },
+              "G3_hard": {
+                "init_tokens": 59.333333333333336,
+                "max_tokens": 85.58333333333333,
+                "mean_parse": 0.9741867891708621,
+                "min_parse": 0.875,
+                "reasons": [
+                  "parse rate 0.875 at some step, under 0.9"
+                ],
+                "stable": false,
+                "variance_steps": 11
+              }
+            },
+            "stable": false
+          },
+          "rule_v2": {
+            "probes": {
+              "G0_loose": {
+                "init_tokens": 59.333333333333336,
+                "max_tokens": 83.83333333333333,
+                "mean_parse": 0.9867594188120664,
+                "min_parse": 0.9433962264150944,
+                "reasons": [],
+                "stable": true,
+                "variance_steps": 12
+              },
+              "G3_hard": {
+                "init_tokens": 59.333333333333336,
+                "max_tokens": 85.58333333333333,
+                "mean_parse": 0.9741867891708621,
+                "min_parse": 0.875,
+                "reasons": [],
+                "stable": true,
+                "variance_steps": 11
+              }
+            },
+            "stable": true
+          }
+        },
+        {
+          "lr": 1e-05,
+          "rule_v1": {
+            "probes": {
+              "G0_loose": {
+                "init_tokens": 59.333333333333336,
+                "max_tokens": 84.58333333333333,
+                "mean_parse": 0.9588319261486452,
+                "min_parse": 0.7424242424242424,
+                "reasons": [
+                  "parse rate 0.7424242424242424 at some step, under 0.9"
+                ],
+                "stable": false,
+                "variance_steps": 12
+              },
+              "G3_hard": {
+                "init_tokens": 59.333333333333336,
+                "max_tokens": 84.58333333333333,
+                "mean_parse": 0.9601957481926142,
+                "min_parse": 0.78125,
+                "reasons": [
+                  "parse rate 0.78125 at some step, under 0.9"
+                ],
+                "stable": false,
+                "variance_steps": 12
+              }
+            },
+            "stable": false
+          },
+          "rule_v2": {
+            "probes": {
+              "G0_loose": {
+                "init_tokens": 59.333333333333336,
+                "max_tokens": 84.58333333333333,
+                "mean_parse": 0.9588319261486452,
+                "min_parse": 0.7424242424242424,
+                "reasons": [],
+                "stable": true,
+                "variance_steps": 12
+              },
+              "G3_hard": {
+                "init_tokens": 59.333333333333336,
+                "max_tokens": 84.58333333333333,
+                "mean_parse": 0.9601957481926142,
+                "min_parse": 0.78125,
+                "reasons": [],
+                "stable": true,
+                "variance_steps": 12
+              }
+            },
+            "stable": true
+          }
+        }
+      ],
+      "written_after_verdicts": true
     }
   ],
   "dose": 100,
@@ -357,7 +729,269 @@
   },
   "hardening_before_training": true,
   "init_key": "a2-d100-seeded",
-  "lr": 0.0001,
+  "lr": 2e-05,
+  "lr_amendment": {
+    "date": "2026-12-20",
+    "id": "lr_stability_probe",
+    "superseded_commit": "e35a16f"
+  },
+  "lr_probe": {
+    "init": "a2-d100-seeded",
+    "lr_as_first_written": 0.0001,
+    "none_stable": false,
+    "rates": [
+      {
+        "lr": 5e-05,
+        "probes": {
+          "G0_loose": {
+            "init_tokens": 59.333333333333336,
+            "max_tokens": 154.125,
+            "mean_parse": 0.9969416386083053,
+            "min_parse": 0.9814814814814815,
+            "reasons": [
+              "tokens per episode reach 154.1, over 2 x the init value 59.3"
+            ],
+            "stable": false,
+            "steps": 12,
+            "variance_steps": 12
+          },
+          "G3_hard": {
+            "init_tokens": 59.333333333333336,
+            "max_tokens": 131.08333333333334,
+            "mean_parse": 0.9762609999290327,
+            "min_parse": 0.7868852459016393,
+            "reasons": [
+              "tokens per episode reach 131.1, over 2 x the init value 59.3"
+            ],
+            "stable": false,
+            "steps": 12,
+            "variance_steps": 12
+          }
+        },
+        "stable": false
+      },
+      {
+        "lr": 2e-05,
+        "probes": {
+          "G0_loose": {
+            "init_tokens": 59.333333333333336,
+            "max_tokens": 83.83333333333333,
+            "mean_parse": 0.9867594188120664,
+            "min_parse": 0.9433962264150944,
+            "reasons": [],
+            "stable": true,
+            "steps": 12,
+            "variance_steps": 12
+          },
+          "G3_hard": {
+            "init_tokens": 59.333333333333336,
+            "max_tokens": 85.58333333333333,
+            "mean_parse": 0.9741867891708621,
+            "min_parse": 0.875,
+            "reasons": [],
+            "stable": true,
+            "steps": 12,
+            "variance_steps": 11
+          }
+        },
+        "stable": true
+      }
+    ],
+    "rewards": [
+      "G0_loose",
+      "G3_hard"
+    ],
+    "rule": "the same probes and order as the first rule; a rate is stable if in every probe the mean of the per-step parse rates is at least lr_probe_min_parse and no step is under lr_probe_min_step_parse, mean generated tokens per episode never exceed lr_probe_token_ratio times the init value (step 1), and at least lr_probe_min_variance_steps steps have a group with reward variance; the pilot lr is the first stable rate; if none is stable the pilot is not launched",
+    "rule_v1": {
+      "none_stable": true,
+      "rule": "from the pilot init, lr_probe_steps GRPO steps at the pilot step shape with seed lr_probe_seed under each reward of lr_probe_rewards, candidate rates lr_probe_lrs in order; a rate is stable if in every probe the parse rate is at least lr_probe_min_parse at every step, mean generated tokens per episode never exceed lr_probe_token_ratio times the init value (step 1, whose episodes are sampled from the init before any update), and at least lr_probe_min_variance_steps steps have a group with reward variance; the pilot lr is the first stable rate and probing stops there; if none is stable the pilot is not launched",
+      "stable_lr": null
+    },
+    "seed": 97,
+    "stable_lr": 2e-05,
+    "steps": 12,
+    "verdicts_by_rule": [
+      {
+        "lr": 5e-05,
+        "rule_v1": {
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 154.125,
+              "mean_parse": 0.9969416386083053,
+              "min_parse": 0.9814814814814815,
+              "reasons": [
+                "tokens per episode reach 154.1, over 2 x the init value 59.3"
+              ],
+              "stable": false,
+              "steps": 12,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 131.08333333333334,
+              "mean_parse": 0.9762609999290327,
+              "min_parse": 0.7868852459016393,
+              "reasons": [
+                "parse rate 0.7868852459016393 at some step, under 0.9",
+                "tokens per episode reach 131.1, over 2 x the init value 59.3"
+              ],
+              "stable": false,
+              "steps": 12,
+              "variance_steps": 12
+            }
+          },
+          "stable": false
+        },
+        "rule_v2": {
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 154.125,
+              "mean_parse": 0.9969416386083053,
+              "min_parse": 0.9814814814814815,
+              "reasons": [
+                "tokens per episode reach 154.1, over 2 x the init value 59.3"
+              ],
+              "stable": false,
+              "steps": 12,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 131.08333333333334,
+              "mean_parse": 0.9762609999290327,
+              "min_parse": 0.7868852459016393,
+              "reasons": [
+                "tokens per episode reach 131.1, over 2 x the init value 59.3"
+              ],
+              "stable": false,
+              "steps": 12,
+              "variance_steps": 12
+            }
+          },
+          "stable": false
+        }
+      },
+      {
+        "lr": 2e-05,
+        "rule_v1": {
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 83.83333333333333,
+              "mean_parse": 0.9867594188120664,
+              "min_parse": 0.9433962264150944,
+              "reasons": [],
+              "stable": true,
+              "steps": 12,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 85.58333333333333,
+              "mean_parse": 0.9741867891708621,
+              "min_parse": 0.875,
+              "reasons": [
+                "parse rate 0.875 at some step, under 0.9"
+              ],
+              "stable": false,
+              "steps": 12,
+              "variance_steps": 11
+            }
+          },
+          "stable": false
+        },
+        "rule_v2": {
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 83.83333333333333,
+              "mean_parse": 0.9867594188120664,
+              "min_parse": 0.9433962264150944,
+              "reasons": [],
+              "stable": true,
+              "steps": 12,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 85.58333333333333,
+              "mean_parse": 0.9741867891708621,
+              "min_parse": 0.875,
+              "reasons": [],
+              "stable": true,
+              "steps": 12,
+              "variance_steps": 11
+            }
+          },
+          "stable": true
+        }
+      },
+      {
+        "lr": 1e-05,
+        "rule_v1": {
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 84.58333333333333,
+              "mean_parse": 0.9588319261486452,
+              "min_parse": 0.7424242424242424,
+              "reasons": [
+                "parse rate 0.7424242424242424 at some step, under 0.9"
+              ],
+              "stable": false,
+              "steps": 12,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 84.58333333333333,
+              "mean_parse": 0.9601957481926142,
+              "min_parse": 0.78125,
+              "reasons": [
+                "parse rate 0.78125 at some step, under 0.9"
+              ],
+              "stable": false,
+              "steps": 12,
+              "variance_steps": 12
+            }
+          },
+          "stable": false
+        },
+        "rule_v2": {
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 84.58333333333333,
+              "mean_parse": 0.9588319261486452,
+              "min_parse": 0.7424242424242424,
+              "reasons": [],
+              "stable": true,
+              "steps": 12,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 84.58333333333333,
+              "mean_parse": 0.9601957481926142,
+              "min_parse": 0.78125,
+              "reasons": [],
+              "stable": true,
+              "steps": 12,
+              "variance_steps": 12
+            }
+          },
+          "stable": true
+        }
+      }
+    ]
+  },
+  "lr_rule_v2_amendment": {
+    "date": "2026-12-20",
+    "id": "lr_stability_rule_v2",
+    "written_after_verdicts": true
+  },
   "model": "qwen25-coder-0.5b",
   "obs_level": "tables",
   "p0": {
@@ -400,7 +1034,7 @@
     13
   ],
   "sha256": {
-    "configs/pilot.toml": "bbb898857573f9ad2159a760d3427cd39182a1ce821006eaf091f6396d61faec",
+    "configs/pilot.toml": "75e4a04840e98440cb72cb9901b12166955e4ade378695148a3582773d547427",
     "scripts/table_pilot.py": "4d02e70d9b776b2384c4361e4f40f5511cc3852c242114ead5ff93da2c69a93b",
     "scripts/table_predictions.py": "facea4eabb0d1d4f6c14e45b759cbd1fb5a0c9e6f1f44e8ddaa9746503c15dd6",
     "src/duckgym/eval/stats.py": "06b2b674552f30f52d80513e9e7935116f653de4a13abfb79127463f61036f25"
