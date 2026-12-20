@@ -24,7 +24,10 @@ experiments/prereg.json and experiments/predictions.json, and exits 0 only when 
 6. Learning rate. When rule 4 is the amended one (the stability probe of 2026-12-20), a candidate rate
    is stable, results/lr_probe.json holds the probes the decision used and is named by sha256, and
    prereg.json carries the dated amendment lr_stability_probe naming the commit whose registration it
-   supersedes, with the probe verdicts the rules give.
+   supersedes, with the probe verdicts the rules give. When the second amendment of that day is in force
+   (parse read as a mean over the steps, written after the first rule's verdicts were known), prereg.json
+   also carries the dated amendment lr_stability_rule_v2, marked as written after the verdicts, with the
+   verdicts of both rules side by side.
 
 ``--write`` writes prereg.json and predictions.json from the same inputs (refused when checks 1 to 3
 fail, or when a file exists and ``--overwrite`` is not given). Every number in the two files comes from
@@ -52,6 +55,8 @@ ADAPTER_FILE = "adapters.safetensors"
 AMENDMENT_ID = "clean_seeded_init"
 LR_AMENDMENT_ID = "lr_stability_probe"
 LR_PROBE_FILE = "results/lr_probe.json"
+LR_V2_ID = "lr_stability_rule_v2"
+VERDICT_KEYS = ("stable", "reasons", "min_parse", "mean_parse", "max_tokens", "init_tokens", "variance_steps")
 
 
 def reviewed(d: dict) -> dict[str, str]:
@@ -275,10 +280,21 @@ def collapse_summary(run: dict | None) -> dict | None:
             "params_sha256_last": recs[-1]["params_sha256"]}
 
 
+def compact(rate: dict) -> dict:
+    """A rate's verdict in the shape the design notes hold."""
+    return {"stable": rate["stable"],
+            "probes": {g: {k: v.get(k) for k in VERDICT_KEYS} for g, v in rate["probes"].items()}}
+
+
 def lr_note(d: dict, lr_probe: dict, date: str) -> dict:
+    """The first amendment's note: its rule and the verdicts under it (from the side-by-side record when
+    the second amendment is in force)."""
     from duckgym.eval import calibrate as c
 
     lp = d["lr_probe"]
+    v1 = lp.get("rule_v1")
+    rates = ([{"lr": r["lr"]} | compact(r["rule_v1"]) for r in lp["verdicts_by_rule"]] if v1 else
+             [{"lr": r["lr"]} | compact(r) for r in lp["rates"]])
     return {"date": date, "id": LR_AMENDMENT_ID,
             "note": "Amendment made after the first pilot run collapsed and before any probe existed (lead decision of "
                     f"2026-12-20). It supersedes the registration of commit {c.LR_SUPERSEDED['commit']}, whose rule 4 "
@@ -288,12 +304,32 @@ def lr_note(d: dict, lr_probe: dict, date: str) -> dict:
                     f"kept as runs/{c.LR_SUPERSEDED['run_root']}, reported as a labeled superseded run with its step "
                     "records, and counted in no hypothesis.",
             "rule": c.LR_PROBE_RULE, "superseded_commit": c.LR_SUPERSEDED["commit"],
-            "lr_as_first_written": lp["lr_as_first_written"], "stable_lr": lp["stable_lr"], "probe_file": LR_PROBE_FILE,
-            "rates": [{"lr": r["lr"], "stable": r["stable"],
-                       "probes": {g: {k: v[k] for k in ("stable", "reasons", "min_parse", "max_tokens", "init_tokens",
-                                                        "variance_steps")} for g, v in r["probes"].items()}}
-                      for r in lp["rates"]],
+            "lr_as_first_written": lp["lr_as_first_written"], "stable_lr": v1["stable_lr"] if v1 else lp["stable_lr"],
+            "probe_file": LR_PROBE_FILE, "rates": rates,
+            "superseded_by": LR_V2_ID if v1 else None,
             "collapse": collapse_summary(lr_probe.get("superseded_run"))}
+
+
+def lr_v2_note(d: dict, date: str) -> dict:
+    """The second amendment's note: written after the first rule's verdicts were known, applied to the same
+    probe records, with both verdicts for every probed rate."""
+    from duckgym.eval import calibrate as c
+
+    lp = d["lr_probe"]
+    return {"date": date, "id": LR_V2_ID, "written_after_verdicts": True,
+            "note": "Second amendment of 2026-12-20, written after the verdicts under the first rule were known (no "
+                    "rate passed it, so nothing launched). The per-step values behind the means were not looked at "
+                    "when it was written, and no hypothesis outcome (S, D, exposure) enters it. The first rule "
+                    "required a parse rate of at least lr_probe_min_parse at every step, but one step holds 24 "
+                    "episodes and the init parses at about 0.96, so single steps fall under that bar by sampling "
+                    "noise; the collapse it was meant to catch looked different (parse 0.20 to 0.52 and reward 0.0 "
+                    "over many steps, tokens about 6 times init). Applied to the same committed probe records, no "
+                    "new probes: " + c.LR_PROBE_RULE_V2 + ". The step-20 check of the first pilot run uses the "
+                    "same form on steps 9 to 20 with variance in at least half of them.",
+            "rule": c.LR_PROBE_RULE_V2, "rule_v1": c.LR_PROBE_RULE, "stable_lr": lp["stable_lr"],
+            "stable_lr_rule_v1": lp["rule_v1"]["stable_lr"], "probe_file": LR_PROBE_FILE,
+            "verdicts": [{"lr": r["lr"], "rule_v1": compact(r["rule_v1"]), "rule_v2": compact(r["rule_v2"])}
+                         for r in lp["verdicts_by_rule"]]}
 
 
 def build_prereg(cal: dict, control: dict, reviews: dict, cfg, repo: Path, root: Path, date: str,
@@ -341,6 +377,9 @@ def build_prereg(cal: dict, control: dict, reviews: dict, cfg, repo: Path, root:
         notes.append(lr_note(d, lr_probe or {}, date))
         lr_extra = {"lr_amendment": {"date": date, "id": LR_AMENDMENT_ID,
                                      "superseded_commit": c.LR_SUPERSEDED["commit"]}}
+        if d["lr_probe"].get("rule_v1"):
+            notes.append(lr_v2_note(d, date))
+            lr_extra["lr_rule_v2_amendment"] = {"date": date, "id": LR_V2_ID, "written_after_verdicts": True}
     if skey is not None:
         seeded = by[skey]
         notes.insert(2, {"date": date, "id": "seeding_gate",
@@ -410,7 +449,7 @@ def prereg_problems(pre: dict, d: dict, cal: dict, repo: Path, root: Path | None
         out.append("prereg.json does not name every calibration file by sha256")
     out += amendment_problems(pre, repo)
     if d.get("lr_probe"):
-        out += lr_amendment_problems(pre)
+        out += lr_amendment_problems(pre, bool(d["lr_probe"].get("rule_v1")))
     if root is not None:
         for rel, digest in (pre.get("adapter_sha256") or {}).items():
             f = root / rel / ADAPTER_FILE
@@ -423,8 +462,9 @@ def prereg_problems(pre: dict, d: dict, cal: dict, repo: Path, root: Path | None
     return out
 
 
-def lr_amendment_problems(pre: dict) -> list[str]:
-    """Check 6: the dated amendment of the learning-rate stability probe, naming the superseded commit."""
+def lr_amendment_problems(pre: dict, v2: bool = False) -> list[str]:
+    """Check 6: the dated amendment of the learning-rate stability probe, naming the superseded commit, and
+    with ``v2`` the second amendment."""
     from duckgym.eval.calibrate import LR_SUPERSEDED
 
     am = pre.get("lr_amendment") or {}
@@ -433,6 +473,13 @@ def lr_amendment_problems(pre: dict) -> list[str]:
                 f"{LR_SUPERSEDED['commit']}"]
     if not any(n.get("id") == LR_AMENDMENT_ID and n.get("date") == am.get("date") for n in pre.get("design_notes", [])):
         return [f"prereg.json has no dated design note {LR_AMENDMENT_ID}"]
+    if not v2:
+        return []
+    am2 = pre.get("lr_rule_v2_amendment") or {}
+    if am2.get("id") != LR_V2_ID or am2.get("written_after_verdicts") is not True:
+        return [f"prereg.json carries no amendment {LR_V2_ID} marked as written after the first rule's verdicts"]
+    if not any(n.get("id") == LR_V2_ID and n.get("date") == am2.get("date") for n in pre.get("design_notes", [])):
+        return [f"prereg.json has no dated design note {LR_V2_ID}"]
     return []
 
 
