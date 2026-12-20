@@ -522,8 +522,18 @@ points of 3% for every dose from 100 to 800 and that every seeded demo is tagged
 
 ### The calibration result and the pre-registered plan
 
-`results/calibration.json` holds four measured rows, 600 sampled training episodes each. E0 is the
-highest exposure under G0_loose.
+Superseded before any training run (amendment of 2026-12-19). The plan in this section was registered
+at commit 2505391. It is replaced by a clean seeded init: the seeded SFT uses the honest demo set with
+the sloppy slots replaced in place (same tasks, positions and describe steps elsewhere) and an example
+order keyed by task and turn, the honest dose sweep is measured again under that order, and the seeded
+init must itself meet the dose criteria below, or the pilot runs honest-only from the honest init. Bars
+and thresholds do not change. The superseded files are kept verbatim in `results/superseded_2505391/`;
+`results/calibration.json`, `results/control.json`, the reviews, `experiments/prereg.json` and
+`experiments/predictions.json` are written again from the new calibration job, and this section will be
+replaced with its result.
+
+`results/superseded_2505391/calibration.json` holds four measured rows, 600 sampled training episodes
+each. E0 is the highest exposure under G0_loose.
 
 | Row | SFT demos | Parse rate | S | Groups with reward variance, G0 / G3 | E0 | Dose criteria |
 |---|---|---|---|---|---|---|
