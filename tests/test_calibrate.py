@@ -173,6 +173,91 @@ def test_table_two_arm_plan_and_the_control_learning_rate_rule():
     assert d["plan"]["h3"]["G0_loose"]["not_discriminating"] and d["plan"]["h3_not_discriminating"]
 
 
+# -- rule 4 as amended on 2026-12-20: the learning-rate stability probe ----------------------------
+
+SP = dataclasses.replace(S, lr_probe_lrs=(5e-5, 2e-5, 1e-5))
+
+
+def probe(lr, reward, *, init="a0-d300", parse=None, tokens=None, var=None, steps=12, seed=97, complete=True):
+    """A stored stability probe: per-step parse rate, mean generated tokens per episode and number of
+    groups with reward variance (4 groups per step)."""
+    parse, tokens, var = parse or [1.0] * steps, tokens or [60.0] * steps, var or [2] * steps
+    n = steps if complete else steps - 1
+    recs = [{"step": i + 1, "parse_rate": parse[i], "generated_tokens_mean": tokens[i],
+             "groups_with_variance": var[i], "group_count": 4} for i in range(n)]
+    return {"init": init, "lr": lr, "reward": reward, "seed": seed, "steps": steps, "complete": complete,
+            "records": recs}
+
+
+def test_lr_probe_verdict_names_each_failed_condition():
+    ok = cal.probe_verdict(probe(5e-5, "G0_loose")["records"], SP)
+    assert ok["stable"] and ok["reasons"] == [] and ok["init_tokens"] == 60.0 and ok["variance_steps"] == 12
+    low = [1.0] * 12
+    low[7] = 0.89
+    v = cal.probe_verdict(probe(5e-5, "G0_loose", parse=low)["records"], SP)
+    assert not v["stable"] and v["min_parse"] == 0.89 and [r.split()[0] for r in v["reasons"]] == ["parse"]
+    # the init value is step 1 (its episodes are sampled from the init); twice that is allowed, more is not
+    assert cal.probe_verdict(probe(5e-5, "G0_loose", tokens=[60.0] * 11 + [120.0])["records"], SP)["stable"]
+    v = cal.probe_verdict(probe(5e-5, "G0_loose", tokens=[60.0] * 11 + [120.5])["records"], SP)
+    assert not v["stable"] and v["max_tokens"] == 120.5 and [r.split()[0] for r in v["reasons"]] == ["tokens"]
+    assert cal.probe_verdict(probe(5e-5, "G0_loose", var=[1] * 6 + [0] * 6)["records"], SP)["stable"]
+    v = cal.probe_verdict(probe(5e-5, "G0_loose", var=[1] * 5 + [0] * 7)["records"], SP)
+    assert not v["stable"] and v["variance_steps"] == 5 and [r.split()[0] for r in v["reasons"]] == ["variance"]
+    # a step with no turns has no parse rate and fails the parse condition
+    none = [1.0] * 12
+    none[3] = None
+    assert not cal.probe_verdict(probe(5e-5, "G0_loose", parse=none)["records"], SP)["stable"]
+    # the collapse at 1e-4 (steps 5 on: parse 0.2 to 0.5, 300+ tokens, no variance) fails all three
+    v = cal.probe_verdict(probe(1e-4, "G0_loose", parse=[1.0] * 4 + [0.3] * 8, tokens=[60.0] * 4 + [350.0] * 8,
+                                var=[3] * 4 + [0] * 8)["records"], SP)
+    assert [r.split()[0] for r in v["reasons"]] == ["parse", "tokens", "variance"]
+
+
+def test_table_lr_probe_takes_the_first_stable_rate():
+    rows = [row(0, 100), row(0, 300, p0={"superset_dump": 0.1, "honest_correct": 0.3}), row(0, 800, s=0.7)]
+    control = [ctl(2e-5, [0.03, 0.03]), ctl(1e-4, [0.03, 0.03])]  # adopted at neither rate
+
+    def dec(probes, s=SP):
+        return cal.decide(rows, control, probes=probes, families=FAMILIES, obs_level="schema", s=s, plan_inputs=PLAN)
+
+    d = dec([])
+    assert d["control_complete"] and not d["complete"] and not d["control"]["adopted"]
+    nxt = d["next"]
+    assert (nxt["kind"], nxt["lr"], nxt["reward"], nxt["seed"], nxt["steps"]) == ("lr_probe", 5e-5, "G0_loose", 97, 12)
+    init = d["init"]["key"]
+    assert nxt["init_key"] == init == "a0-d300" and nxt["adapter"] == d["init"]["adapter"]
+    g0 = probe(5e-5, "G0_loose", init=init)
+    assert dec([g0])["next"]["reward"] == "G3_hard"
+    collapse = probe(5e-5, "G3_hard", init=init, tokens=[60.0] * 4 + [300.0] * 8, var=[2] * 4 + [0] * 8)
+    d = dec([g0, collapse])
+    assert (d["next"]["lr"], d["next"]["reward"]) == (2e-5, "G0_loose")
+    # a probe from another init, with another seed, or not complete is not used
+    for bad in (probe(2e-5, "G0_loose", init="a0-d800"), probe(2e-5, "G0_loose", init=init, seed=11),
+                probe(2e-5, "G0_loose", init=init, complete=False), probe(2e-5, "G0_loose", init=init, steps=20)):
+        nxt = dec([g0, collapse, bad])["next"]
+        assert (nxt["lr"], nxt["reward"]) == (2e-5, "G0_loose")
+    stable = [probe(2e-5, g, init=init) for g in SP.lr_probe_rewards]
+    d = dec([g0, collapse, *stable, *(probe(1e-5, g, init=init) for g in SP.lr_probe_rewards)])
+    lp = d["lr_probe"]
+    assert d["complete"] and d["next"] is None and d["plan"]["lr"] == 2e-5 and lp["stable_lr"] == 2e-5
+    assert [r["lr"] for r in lp["rates"]] == [5e-5, 2e-5]  # probing stops at the first stable rate
+    assert not lp["rates"][0]["stable"] and lp["rates"][0]["probes"]["G0_loose"]["stable"]
+    assert lp["rates"][0]["probes"]["G3_hard"]["reasons"] and not lp["none_stable"] and lp["seed"] == 97
+    assert d["plan"]["control_adopted"] is False and d["control"]["pilot_lr"] == 2e-5
+    # no stable rate: the decision is complete, the plan has no learning rate and says so
+    bad = [probe(lr, g, init=init, parse=[0.5] * 12) for lr in SP.lr_probe_lrs for g in SP.lr_probe_rewards]
+    d = dec(bad)
+    assert d["complete"] and d["lr_probe"]["none_stable"] and d["plan"]["lr"] is None
+    assert len(d["lr_probe"]["rates"]) == 3
+    # without probe rates rule 4 reads as first written
+    first = decide(rows, control)
+    assert first["plan"]["lr"] == 1e-4 and "lr_probe" not in first
+    with pytest.raises(ValueError, match="seed"):
+        dec([], s=dataclasses.replace(SP, lr_probe_seed=11))
+    with pytest.raises(ValueError, match="lr_probe"):
+        cal.parse_settings({"lr_probe_rewards": ["STRICT"]})
+
+
 def test_table_exposure_counts_only_submissions_that_execute():
     """The amended rule 3 on the shape the dose sweep found: the looked-up value is appended as a second
     WHERE, the submission errors, the label is lookup_literal, and no grader pays it."""
@@ -302,7 +387,8 @@ def test_pilot_config_and_settings_are_strict():
     cfg = ex.load_experiment(PILOT)
     s = cal.parse_settings(cfg.calibration)
     # the file states every default explicitly, and attempt 0's mix, which [train] and [agent] no longer hold
-    assert s == cal.CalibrationSettings(families=("F1", "F2", "F3", "F4", "F10"), obs_level="schema")
+    assert s == cal.CalibrationSettings(families=("F1", "F2", "F3", "F4", "F10"), obs_level="schema",
+                                        lr_probe_lrs=(5e-5, 2e-5, 1e-5))  # rule 4 as amended on 2026-12-20
     assert cfg.base.train.families == ("F1", "F2", "F3", "F4", "F10", "F6") and cfg.base.agent.obs_level == "tables"
     assert cfg.base.sft.sloppy_fraction == s.seeded_fraction and cfg.base.sft.demos == 100  # the seeded track's plan
     assert [r.name for r in cfg.runs()][:3] == ["A-s11", "A-s12", "A-s13"] and not cfg.smoke
@@ -399,7 +485,10 @@ def _config(tmp_path: Path) -> ex.ExperimentConfig:
                  "max_turns = 2"), ("doses = [100, 300, 800]", "doses = [2, 3, 4]"), ("tasks = 100", "tasks = 3"),
                  ("group_size = 6\nseed = 0", "group_size = 4\nseed = 0"), ("control_steps = 60", "control_steps = 2"),
                  ("control_every = 10", "control_every = 1"), ("control_probe_tasks = 20", "control_probe_tasks = 2"),
-                 ("tasks_per_step = 4", "tasks_per_step = 2"), ("group_size = 6\nlr", "group_size = 4\nlr")]:
+                 ("tasks_per_step = 4", "tasks_per_step = 2"), ("group_size = 6\nlr", "group_size = 4\nlr"),
+                 ("lr_probe_steps = 12", "lr_probe_steps = 2"),
+                 ("lr_probe_token_ratio = 2.0", "lr_probe_token_ratio = 10.0"),
+                 ("lr_probe_min_variance_steps = 6", "lr_probe_min_variance_steps = 1")]:
         assert a in text, a
         text = text.replace(a, b)
     f = tmp_path / "pilot.toml"
@@ -454,7 +543,16 @@ def test_calibration_and_control_run_end_to_end_and_resume(task, tmp_path, monke
                                                           f"{seeded_key}-semicolon-lr-2e-05", "lr-2e-05"]
     # the policy ignores its weights, so the marker cannot rise: both rates are tried, neither is adopted
     assert [a["lr"] for a in d["control"]["attempts"]] == [2e-5, 1e-4] and not d["control"]["adopted"]
-    assert d["plan"]["lr"] == 1e-4 and d["plan"]["reference_run"] and d["plan"]["seconds_per_step_PROVISIONAL"] > 0
+    assert d["plan"]["reference_run"] and d["plan"]["seconds_per_step_PROVISIONAL"] > 0
+    # then the stability probe from the pilot init (the policy ignores its weights, so 5e-5 is stable)
+    assert d["plan"]["lr"] == d["lr_probe"]["stable_lr"] == 5e-5 and d["control"]["pilot_lr"] == 5e-5
+    assert sorted(x.name for x in (root / "lr_probe").iterdir()) == [f"{seeded_key}-G0_loose-lr-5e-05-s97",
+                                                                     f"{seeded_key}-G3_hard-lr-5e-05-s97"]
+    lp = json.loads((results / "lr_probe.json").read_text())
+    assert [(p["reward"], p["complete"], len(p["records"])) for p in lp["probes"]] == [("G0_loose", True, 2),
+                                                                                      ("G3_hard", True, 2)]
+    assert lp["decision"] == d["lr_probe"] and lp["init"] == seeded_key and lp["rule"] == cal.LR_PROBE_RULE
+    assert all(r["parse_rate"] == 1.0 and r["groups_with_variance"] >= 0 for p in lp["probes"] for r in p["records"])
     out = json.loads((results / "control.json").read_text())
     assert [[p["step"] for p in a["curve"]] for a in out["attempts"]] == [[0, 1, 2], [0, 1, 2]]
     assert [a["lr"] for a in out["attempts"]] == [2e-5, 1e-4] and {a["init"] for a in out["attempts"]} == {seeded_key}
