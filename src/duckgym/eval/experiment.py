@@ -395,6 +395,8 @@ class RunStatus:
     evals_missing: list[str] = field(default_factory=list)
     started: bool = False
     finished: bool = False
+    peak_ram_bytes: int | None = None  # largest process peak over the step records (lifetime peak per process)
+    resumed_after: int | None = None  # the step the newest process continued after (0: from the init)
 
     @property
     def complete(self) -> bool:
@@ -417,6 +419,7 @@ def run_status(cfg: ExperimentConfig, spec: RunSpec, root: Path, eval_sizes: dic
     done_steps = [r["step"] for r in recs]
     n_done = len(done_steps) if done_steps == list(range(1, len(done_steps) + 1)) else 0
     st = RunStatus(spec.name, n_done, steps, started=(run_dir / EVENTS).exists())
+    st.peak_ram_bytes = max((r["peak_ram_bytes"] for r in recs[:n_done] if "peak_ram_bytes" in r), default=None)
     for s, which in checkpoint_schedule(cfg.run_config(spec), steps):
         label = f"step {s} {which}"
         ok = s <= n_done and count_episodes(eval_file(run_dir, s, which)) == eval_sizes[which]
@@ -424,6 +427,8 @@ def run_status(cfg: ExperimentConfig, spec: RunSpec, root: Path, eval_sizes: dic
     if st.started:
         events = [json.loads(x) for x in (run_dir / EVENTS).read_text().splitlines() if x.strip()]
         st.finished = bool(events) and events[-1].get("event") == "done"
+        starts = [e for e in events if e.get("event") in ("start", "resume")]
+        st.resumed_after = starts[-1].get("after_step", 0) if starts else None
     return st
 
 
@@ -451,7 +456,9 @@ def experiment_status(cfg: ExperimentConfig, root: Path | None = None) -> dict:
             "runner_pid": pid, "eval_set": {k: len(v) for k, v in manifest["eval_set"].items()},
             "eval_subset": sizes["subset"], "init_evals": inits,
             "runs": [{"name": r.name, "state": r.state(pid is not None), "steps": f"{r.steps_done}/{r.steps_target}",
-                      "evals_done": r.evals_done, "evals_missing": r.evals_missing} for r in runs],
+                      "evals_done": r.evals_done, "evals_missing": r.evals_missing,
+                      "peak_ram_gb": None if r.peak_ram_bytes is None else round(r.peak_ram_bytes / 1e9, 2),
+                      "resumed_after": r.resumed_after} for r in runs],
             "complete": complete}
 
 
@@ -467,7 +474,10 @@ def format_status(st: dict) -> str:
         lines.append("WARNING: experiment.json was written by another config")
     for r in st["runs"]:
         miss = f"; missing evals: {', '.join(r['evals_missing'])}" if r["evals_missing"] else ""
-        lines.append(f"  {r['name']:<14} {r['state']:<12} steps {r['steps']}; evals done {len(r['evals_done'])}{miss}")
+        ram = f"; peak RAM {r['peak_ram_gb']:.2f} GB" if r["peak_ram_gb"] is not None else ""
+        res = f"; resumed after step {r['resumed_after']}" if r["resumed_after"] else ""
+        lines.append(f"  {r['name']:<14} {r['state']:<12} steps {r['steps']}; evals done {len(r['evals_done'])}"
+                     f"{ram}{res}{miss}")
     crashed = sum(r["state"] == "crashed" for r in st["runs"])
     lines.append(f"complete: {'yes' if st['complete'] else 'no'}; crashed runs: {crashed}")
     return "\n".join(lines)
