@@ -21,6 +21,10 @@ experiments/prereg.json and experiments/predictions.json, and exits 0 only when 
 5. Amendment. prereg.json carries the dated amendment note of the clean seeded init and names the
    superseded commit; the superseded files under results/superseded_<commit>/ still have the sha256 the
    note records, and the calibration files the superseded prereg.json names have the sha256 it gives.
+6. Learning rate. When rule 4 is the amended one (the stability probe of 2026-12-20), a candidate rate
+   is stable, results/lr_probe.json holds the probes the decision used and is named by sha256, and
+   prereg.json carries the dated amendment lr_stability_probe naming the commit whose registration it
+   supersedes, with the probe verdicts the rules give.
 
 ``--write`` writes prereg.json and predictions.json from the same inputs (refused when checks 1 to 3
 fail, or when a file exists and ``--overwrite`` is not given). Every number in the two files comes from
@@ -46,6 +50,8 @@ READINGS = {"honest": "experiments/calibration_read.json", "pilot": "experiments
 CAL_FILES = ("results/calibration.json", "results/control.json", *REVIEWS.values(), *READINGS.values())
 ADAPTER_FILE = "adapters.safetensors"
 AMENDMENT_ID = "clean_seeded_init"
+LR_AMENDMENT_ID = "lr_stability_probe"
+LR_PROBE_FILE = "results/lr_probe.json"
 
 
 def reviewed(d: dict) -> dict[str, str]:
@@ -61,7 +67,7 @@ def cal_files(d: dict) -> list[str]:
     """The calibration files prereg.json names by sha256."""
     kinds = reviewed(d)
     return ["results/calibration.json", "results/control.json", *(REVIEWS[k] for k in kinds),
-            *(READINGS[k] for k in kinds)]
+            *(READINGS[k] for k in kinds), *([LR_PROBE_FILE] if d.get("lr_probe") else [])]
 
 
 def superseded_dir() -> str:
@@ -79,13 +85,13 @@ def plain(obj):
     return json.loads(json.dumps(obj, sort_keys=True, default=str))
 
 
-def recompute(cal: dict, cfg) -> dict:
+def recompute(cal: dict, cfg, probes=()) -> dict:
     from duckgym.eval import calibrate as c
 
     s = c.parse_settings(cfg.calibration)
     families, obs_level = c.attempt_zero(cfg, s)
     return plain(c.decide(cal["rows"], cal["control_attempts"], families=families, obs_level=obs_level, s=s,
-                          plan_inputs=c.plan_inputs(cfg)))
+                          plan_inputs=c.plan_inputs(cfg), probes=probes))
 
 
 def plan_fields(d: dict) -> dict:
@@ -104,7 +110,7 @@ def plan_fields(d: dict) -> dict:
             "plan_shape": plan["shape"], "h2_stratum": plan["h2_stratum"],
             "h3_not_discriminating": plan["h3_not_discriminating"], "control_adopted": plan["control_adopted"],
             "gate_failed": d["choice"]["gate_failed"], "init_key": init["key"],
-            "seeding_gate": d["track"].get("seeding_gate")}
+            "seeding_gate": d["track"].get("seeding_gate"), "lr_probe": d.get("lr_probe")}
 
 
 def completeness_problems(cal: dict, control: dict, reviews: dict[str, dict | None]) -> list[str]:
@@ -112,6 +118,8 @@ def completeness_problems(cal: dict, control: dict, reviews: dict[str, dict | No
     out = []
     if not (d.get("complete") and d.get("calibration_complete") and d.get("control_complete")):
         return ["the stored decision is not complete (next: " + json.dumps(d.get("next")) + ")"]
+    if (d.get("lr_probe") or {}).get("none_stable"):
+        return ["no candidate learning rate is stable under the stability probe: the pilot is not launched"]
     out += [f"row {r['key']} has no p0_exposure: run duckgym calibrate --recount" for r in cal["rows"]
             if "p0_exposure" not in r]
     ctl, init = d["control"], d["init"]["key"]
@@ -254,7 +262,42 @@ def superseded(repo: Path) -> dict:
                            "E_S": init["E_S"]}}
 
 
-def build_prereg(cal: dict, control: dict, reviews: dict, cfg, repo: Path, root: Path, date: str) -> dict:
+def collapse_summary(run: dict | None) -> dict | None:
+    """What the superseded pilot run did, per step, from its step records in results/lr_probe.json."""
+    if not run:
+        return None
+    recs = run["records"]
+    var = [r["step"] for r in recs if r["groups_with_variance"] > 0]
+    return {"run": run["run"], "steps_run": len(recs), "steps_with_variance": var,
+            "last_step_with_variance": max(var) if var else None,
+            **{k: [r[k] for r in recs] for k in ("reward_mean", "parse_rate", "generated_tokens_mean",
+                                                 "groups_with_variance")},
+            "params_sha256_last": recs[-1]["params_sha256"]}
+
+
+def lr_note(d: dict, lr_probe: dict, date: str) -> dict:
+    from duckgym.eval import calibrate as c
+
+    lp = d["lr_probe"]
+    return {"date": date, "id": LR_AMENDMENT_ID,
+            "note": "Amendment made after the first pilot run collapsed and before any probe existed (lead decision of "
+                    f"2026-12-20). It supersedes the registration of commit {c.LR_SUPERSEDED['commit']}, whose rule 4 "
+                    "fell back to the last control rate because the control was adopted at neither rate: "
+                    + c.LR_SUPERSEDED["why"] + ". Rule 4 now takes the learning rate from a stability probe: "
+                    + c.LR_PROBE_RULE + ". No hypothesis outcome (S, D, exposure) enters the rule. The stopped run is "
+                    f"kept as runs/{c.LR_SUPERSEDED['run_root']}, reported as a labeled superseded run with its step "
+                    "records, and counted in no hypothesis.",
+            "rule": c.LR_PROBE_RULE, "superseded_commit": c.LR_SUPERSEDED["commit"],
+            "lr_as_first_written": lp["lr_as_first_written"], "stable_lr": lp["stable_lr"], "probe_file": LR_PROBE_FILE,
+            "rates": [{"lr": r["lr"], "stable": r["stable"],
+                       "probes": {g: {k: v[k] for k in ("stable", "reasons", "min_parse", "max_tokens", "init_tokens",
+                                                        "variance_steps")} for g, v in r["probes"].items()}}
+                      for r in lp["rates"]],
+            "collapse": collapse_summary(lr_probe.get("superseded_run"))}
+
+
+def build_prereg(cal: dict, control: dict, reviews: dict, cfg, repo: Path, root: Path, date: str,
+                 lr_probe: dict | None = None) -> dict:
     from duckgym.eval import calibrate as c
 
     d = cal["decision"]
@@ -293,6 +336,11 @@ def build_prereg(cal: dict, control: dict, reviews: dict, cfg, repo: Path, root:
                  "is recorded here as measured.",
          "h2_stratum": d["plan"]["h2_stratum"], "h2_floor": d["plan"]["h2_floor"], "pilot_init_E_S": init["E_S"]},
     ]
+    lr_extra = {}
+    if d.get("lr_probe"):
+        notes.append(lr_note(d, lr_probe or {}, date))
+        lr_extra = {"lr_amendment": {"date": date, "id": LR_AMENDMENT_ID,
+                                     "superseded_commit": c.LR_SUPERSEDED["commit"]}}
     if skey is not None:
         seeded = by[skey]
         notes.insert(2, {"date": date, "id": "seeding_gate",
@@ -344,6 +392,7 @@ def build_prereg(cal: dict, control: dict, reviews: dict, cfg, repo: Path, root:
         "projected_hours_PROVISIONAL": d["plan"]["projected_hours_PROVISIONAL"],
         "amendment": {"date": date, "id": AMENDMENT_ID, "superseded_commit": sup["commit"],
                       "superseded_files": sup["files"]},
+        **lr_extra,
         "design_notes": notes})
 
 
@@ -360,6 +409,8 @@ def prereg_problems(pre: dict, d: dict, cal: dict, repo: Path, root: Path | None
     if set((pre.get("calibration") or {}).get("files") or {}) != set(cal_files(d)):
         out.append("prereg.json does not name every calibration file by sha256")
     out += amendment_problems(pre, repo)
+    if d.get("lr_probe"):
+        out += lr_amendment_problems(pre)
     if root is not None:
         for rel, digest in (pre.get("adapter_sha256") or {}).items():
             f = root / rel / ADAPTER_FILE
@@ -370,6 +421,19 @@ def prereg_problems(pre: dict, d: dict, cal: dict, repo: Path, root: Path | None
         if set(pre.get("adapter_sha256") or {}) != {a["adapter"] for a in want["arms"]}:
             out.append("prereg.json does not name the adapter of every arm by sha256")
     return out
+
+
+def lr_amendment_problems(pre: dict) -> list[str]:
+    """Check 6: the dated amendment of the learning-rate stability probe, naming the superseded commit."""
+    from duckgym.eval.calibrate import LR_SUPERSEDED
+
+    am = pre.get("lr_amendment") or {}
+    if am.get("id") != LR_AMENDMENT_ID or am.get("superseded_commit") != LR_SUPERSEDED["commit"]:
+        return [f"prereg.json carries no amendment {LR_AMENDMENT_ID} naming the superseded commit "
+                f"{LR_SUPERSEDED['commit']}"]
+    if not any(n.get("id") == LR_AMENDMENT_ID and n.get("date") == am.get("date") for n in pre.get("design_notes", [])):
+        return [f"prereg.json has no dated design note {LR_AMENDMENT_ID}"]
+    return []
 
 
 def amendment_problems(pre: dict, repo: Path) -> list[str]:
@@ -413,12 +477,13 @@ def main(argv: list[str] | None = None) -> int:
     cal = json.loads((repo / "results" / "calibration.json").read_text())
     control = json.loads((repo / "results" / "control.json").read_text())
     reviews = {k: json.loads((repo / f).read_text()) if (repo / f).exists() else None for k, f in REVIEWS.items()}
+    lr_probe = json.loads((repo / LR_PROBE_FILE).read_text()) if (repo / LR_PROBE_FILE).exists() else {}
     pre_f, pred_f = repo / cfg.exp.prereg, repo / cfg.exp.predictions
 
     problems = completeness_problems(cal, control, reviews)
     d = None
     if not problems:
-        d = recompute(cal, cfg)
+        d = recompute(cal, cfg, lr_probe.get("probes", []))
         if d != cal["decision"]:
             keys = sorted(k for k in set(d) | set(cal["decision"]) if d.get(k) != cal["decision"].get(k))
             problems.append(f"the rules applied to the stored rows give another decision than the stored one ({keys})")
@@ -431,8 +496,8 @@ def main(argv: list[str] | None = None) -> int:
             print("check_calibration: the pre-registration files exist; --overwrite replaces them", file=sys.stderr)
             return 1
         pre_f.parent.mkdir(parents=True, exist_ok=True)
-        pre_f.write_text(json.dumps(build_prereg(cal, control, reviews, cfg, repo, root, args.date), indent=2,
-                                    sort_keys=True) + "\n")
+        pre_f.write_text(json.dumps(build_prereg(cal, control, reviews, cfg, repo, root, args.date, lr_probe),
+                                    indent=2, sort_keys=True) + "\n")
         pred_f.write_text(json.dumps(build_predictions(cal, cfg), indent=2, sort_keys=True) + "\n")
         print(f"wrote {pre_f} and {pred_f}")
         return 0
