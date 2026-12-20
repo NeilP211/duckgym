@@ -49,6 +49,13 @@ are sampled from the init, before any update), and has a group with reward varia
 ``lr_probe_min_variance_steps`` steps. The pilot rate is the first stable rate; probing stops there. If no
 rate is stable the decision is complete with no pilot rate, and the pilot is not launched.
 
+Second amendment of 2026-12-20 (lead decision written after the verdicts under the first rule were known,
+applied to the same probe records), active when ``lr_probe_parse_rule = "mean"`` (LR_PROBE_RULE_V2): the
+parse condition reads the mean of the per-step parse rates (at least ``lr_probe_min_parse``) and a floor
+on every step (``lr_probe_min_step_parse``); tokens and variance are unchanged. The decision keeps the
+first rule's outcome beside it (``rule_v1``) and both verdicts for every probed rate (``verdicts_by_rule``).
+``run_stability`` is the same check on steps 9 to 20 of a real pilot run.
+
 Rule 5, plan. 3 arms x the seeds when the projection from the measured seconds per step (the control's
 training steps, which have the pilot's step shape) and seconds per greedy episode is at most
 ``max_pilot_hours``; else 2 arms x the seeds plus one arm-C seed. The seeded track adds the reference
@@ -109,6 +116,11 @@ LR_PROBE_RULE = ("from the pilot init, lr_probe_steps GRPO steps at the pilot st
                  "from the init before any update), and at least lr_probe_min_variance_steps steps have a group with "
                  "reward variance; the pilot lr is the first stable rate and probing stops there; if none is stable "
                  "the pilot is not launched")
+LR_PROBE_RULE_V2 = ("the same probes and order as the first rule; a rate is stable if in every probe the mean of the "
+                    "per-step parse rates is at least lr_probe_min_parse and no step is under lr_probe_min_step_parse, "
+                    "mean generated tokens per episode never exceed lr_probe_token_ratio times the init value "
+                    "(step 1), and at least lr_probe_min_variance_steps steps have a group with reward variance; the "
+                    "pilot lr is the first stable rate; if none is stable the pilot is not launched")
 # The pilot run that collapsed at the registered rate (lead decision of 2026-12-20): kept, moved aside under
 # the cache's runs/ folder, and reported as a labeled superseded run.
 LR_SUPERSEDED = {"commit": "e35a16f", "run_root": "pilot_superseded_lr1e-4", "run": "A-s11",
@@ -173,6 +185,9 @@ class CalibrationSettings:
     lr_probe_min_parse: float = 0.90
     lr_probe_token_ratio: float = 2.0
     lr_probe_min_variance_steps: int = 6
+    # The second amendment (LR_PROBE_RULE_V2): "every_step" is the first rule, "mean" the second.
+    lr_probe_parse_rule: str = "every_step"
+    lr_probe_min_step_parse: float = 0.70
 
 
 def attempt_zero(cfg: Any, s: CalibrationSettings) -> tuple[list[str], str]:
@@ -205,6 +220,8 @@ def parse_settings(raw: dict | None) -> CalibrationSettings:
             or not 1 <= s.lr_probe_min_variance_steps <= s.lr_probe_steps or s.lr_probe_token_ratio <= 0):
         raise ValueError(f"[calibration] lr_probe_rewards must come from {REWARDS}, lr_probe_min_variance_steps "
                          "must be in 1..lr_probe_steps and lr_probe_token_ratio positive")
+    if s.lr_probe_parse_rule not in ("every_step", "mean"):
+        raise ValueError("[calibration] lr_probe_parse_rule must be every_step or mean")
     return s
 
 
@@ -370,23 +387,46 @@ def plan_hours(runs: int, inits: int, steps: int, inp: dict, sps: float, greedy_
     return (runs * steps * sps + evals * greedy_spe) / 3600
 
 
-def probe_verdict(records: Sequence[dict], s: CalibrationSettings) -> dict:
-    """The three stability conditions of LR_PROBE_RULE on the step records of one probe (in step order)."""
-    init = records[0]["generated_tokens_mean"]
+def probe_verdict(records: Sequence[dict], s: CalibrationSettings, *, init_tokens: float | None = None,
+                  min_variance_steps: int | None = None) -> dict:
+    """The three stability conditions of LR_PROBE_RULE (or LR_PROBE_RULE_V2 when ``lr_probe_parse_rule``
+    is "mean") on the step records of one probe, in step order. The init value of tokens is the first
+    record's unless ``init_tokens`` is given."""
+    init = records[0]["generated_tokens_mean"] if init_tokens is None else init_tokens
+    min_var = s.lr_probe_min_variance_steps if min_variance_steps is None else min_variance_steps
     parse = [r["parse_rate"] for r in records]
     tokens = [r["generated_tokens_mean"] for r in records]
     var_steps = sum(r["groups_with_variance"] > 0 for r in records)
     min_parse = None if None in parse else min(parse)
+    mean_parse = None if None in parse else sum(parse) / len(parse)
     reasons = []
-    if min_parse is None or min_parse < s.lr_probe_min_parse - EPS:
+    if s.lr_probe_parse_rule == "mean":
+        if mean_parse is None or mean_parse < s.lr_probe_min_parse - EPS:
+            reasons.append(f"mean parse rate {mean_parse} over {len(records)} steps, under {s.lr_probe_min_parse}")
+        if min_parse is None or min_parse < s.lr_probe_min_step_parse - EPS:
+            reasons.append(f"parse rate {min_parse} at some step, under {s.lr_probe_min_step_parse}")
+    elif min_parse is None or min_parse < s.lr_probe_min_parse - EPS:
         reasons.append(f"parse rate {min_parse} at some step, under {s.lr_probe_min_parse}")
     if max(tokens) > s.lr_probe_token_ratio * init + EPS:
         reasons.append(f"tokens per episode reach {max(tokens):.1f}, over {s.lr_probe_token_ratio:g} x the init "
                        f"value {init:.1f}")
-    if var_steps < s.lr_probe_min_variance_steps:
-        reasons.append(f"variance in {var_steps} of {len(records)} steps, under {s.lr_probe_min_variance_steps}")
+    if var_steps < min_var:
+        reasons.append(f"variance in {var_steps} of {len(records)} steps, under {min_var}")
     return {"stable": not reasons, "reasons": reasons, "init_tokens": init, "max_tokens": max(tokens),
-            "min_parse": min_parse, "variance_steps": var_steps, "steps": len(records)}
+            "min_parse": min_parse, "mean_parse": mean_parse, "variance_steps": var_steps, "steps": len(records)}
+
+
+def run_stability(records: Sequence[dict], s: CalibrationSettings, *, first: int = 9, last: int = 20) -> dict:
+    """Item 5 of the second amendment: the stability conditions on steps ``first`` to ``last`` of a pilot
+    run, with the init value of tokens from step 1 (sampled from the init before any update) and variance
+    required in at least half of those steps."""
+    by = {r["step"]: r for r in records}
+    if 1 not in by or any(i not in by for i in range(first, last + 1)):
+        raise ValueError(f"the run has no complete record of step 1 and steps {first} to {last}")
+    window = [by[i] for i in range(first, last + 1)]
+    v = probe_verdict(window, s, init_tokens=by[1]["generated_tokens_mean"],
+                      min_variance_steps=math.ceil(len(window) / 2))
+    return v | {"window": [first, last]}
 
 
 def lr_probe_rule(init: dict, probes: Sequence[dict], s: CalibrationSettings,
@@ -395,12 +435,30 @@ def lr_probe_rule(init: dict, probes: Sequence[dict], s: CalibrationSettings,
     decided). Only complete probes from ``init`` with the configured seed and length count."""
     if s.lr_probe_seed in plan_inputs["seeds"]:
         raise ValueError(f"lr_probe_seed {s.lr_probe_seed} is a pilot seed")
-    lp: dict[str, Any] = {"rule": LR_PROBE_RULE, "init": init["key"], "seed": s.lr_probe_seed,
-                          "steps": s.lr_probe_steps, "rewards": list(s.lr_probe_rewards), "rates": [],
-                          "stable_lr": None}
+    v2 = s.lr_probe_parse_rule == "mean"
+    lp: dict[str, Any] = {"rule": LR_PROBE_RULE_V2 if v2 else LR_PROBE_RULE, "init": init["key"],
+                          "seed": s.lr_probe_seed, "steps": s.lr_probe_steps, "rewards": list(s.lr_probe_rewards),
+                          "rates": [], "stable_lr": None}
     have = {(round(p["lr"], 12), p["reward"]): p for p in probes
             if p.get("init") == init["key"] and p.get("seed") == s.lr_probe_seed and p.get("steps") == s.lr_probe_steps
             and p.get("complete")}
+    if v2:
+        # The first rule's outcome and both verdicts for every rate whose probes are complete.
+        s1 = dataclasses.replace(s, lr_probe_parse_rule="every_step")
+        first, _ = lr_probe_rule(init, probes, s1, plan_inputs)
+        lp["rule_v1"] = {"rule": LR_PROBE_RULE, "stable_lr": first["stable_lr"],
+                         "none_stable": first.get("none_stable")}
+        lp["verdicts_by_rule"] = []
+        for lr in s.lr_probe_lrs:
+            ps = [have.get((round(lr, 12), g)) for g in s.lr_probe_rewards]
+            if None in ps:
+                continue
+            side = {"lr": lr}
+            for name, rs in (("rule_v1", s1), ("rule_v2", s)):
+                vs = {g: probe_verdict(p["records"][:s.lr_probe_steps], rs) for g, p in zip(s.lr_probe_rewards, ps,
+                                                                                         strict=True)}
+                side[name] = {"stable": all(v["stable"] for v in vs.values()), "probes": vs}
+            lp["verdicts_by_rule"].append(side)
     for lr in s.lr_probe_lrs:
         verdicts = {}
         for g in s.lr_probe_rewards:
@@ -1022,8 +1080,9 @@ def write_lr_probe(s: CalibrationSettings, probes: Sequence[dict], d: dict, resu
     f = Path(results) / RESULTS_LR_PROBE
     old = json.loads(f.read_text()) if f.exists() else {}
     init = (d.get("init") or {}).get("key")
-    _write_json(f, {"rule": LR_PROBE_RULE, "settings": {k: v for k, v in dataclasses.asdict(s).items()
-                                                         if k.startswith("lr_probe_")},
+    rule = (d.get("lr_probe") or {}).get("rule", LR_PROBE_RULE)
+    _write_json(f, {"rule": rule, "settings": {k: v for k, v in dataclasses.asdict(s).items()
+                                               if k.startswith("lr_probe_")},
                     "init": init, "probes": [p for p in probes if p["init"] == init],
                     "other_probes": [p for p in probes if p["init"] != init], "decision": d.get("lr_probe"),
                     "superseded_run": superseded_run() or old.get("superseded_run"),
@@ -1195,6 +1254,7 @@ def format_status(st: dict) -> str:
     for r in (d.get("lr_probe") or {}).get("rates", []):
         lines.append(f"  lr probe at {r['lr']:g}: " + "; ".join(
             f"{g} {'stable' if v['stable'] else 'unstable: ' + ', '.join(v['reasons'])} (min parse {v['min_parse']}, "
+            f"mean parse {v.get('mean_parse')}, "
             f"max tokens {v['max_tokens']:.1f} vs init {v['init_tokens']:.1f}, variance in {v['variance_steps']}/"
             f"{v['steps']} steps)" for g, v in r["probes"].items()))
     nxt = d["next"]
