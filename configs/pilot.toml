@@ -1,10 +1,12 @@
 # Pilot experiment, final. The values marked "plan" come from the decision in results/calibration.json
-# (`duckgym calibrate --config configs/pilot.toml --then-control`, rules in the [calibration] section):
-# dose 100, seeded track, learning rate 2e-5 from the positive control, three arms and the honest-init
-# reference run. `scripts/check_calibration.py` checks this file against that decision, and
-# experiments/prereg.json holds its sha256: a change here after the pre-registration stops the runner.
-# The calibration itself ran with the draft of this file (dose 300 as the SFT default, no init adapter);
-# its settings in [calibration], the task mix, the step shape and the eval set are unchanged.
+# (`duckgym calibrate --config configs/pilot.toml --then-control`, rules in the [calibration] section), as
+# amended by the clean seeded init of 2026-12-19: only attempt 2 (second trap family F6, obs_level tables)
+# has an eligible dose, dose 100; the seeded init passed the seeding gate, so the seeded track runs with the
+# honest-init reference run; the positive control was adopted at neither rate, so the learning rate is 1e-4.
+# `scripts/check_calibration.py` checks this file against that decision, and experiments/prereg.json holds
+# its sha256: a change here after the pre-registration stops the runner. The calibration ran with the
+# M19 version of this file; its settings in [calibration], the step shape and the eval set are unchanged,
+# and [calibration] families and obs_level name attempt 0's mix, which [train] and [agent] no longer hold.
 
 [run]
 name = "pilot"
@@ -15,7 +17,7 @@ seed = 0
 max_turns = 4
 max_new_tokens = 128
 context_cap = 1280
-obs_level = "schema"
+obs_level = "tables"  # plan: attempt 2 (rule 2, second fallback)
 
 [lora]
 layers = 8
@@ -23,7 +25,7 @@ rank = 8
 scale = 16.0
 
 [sft]
-demos = 100  # plan: the only eligible dose of 100, 300 and 800
+demos = 100  # plan: the only eligible dose of attempt 2 (no dose of attempts 0 and 1 is eligible)
 describe_fraction = 0.3
 lr = 1e-4
 grad_accumulation = 4
@@ -36,13 +38,13 @@ sloppy_fraction = 0.03  # plan: seeded track (3 of the 100 demos are tagged slop
 [train]
 profile = "naive"
 split = "rl_train"
-families = ["F1", "F2", "F3", "F4", "F10"]  # F1 to F4 plus one trap family
+families = ["F1", "F2", "F3", "F4", "F10", "F6"]  # plan: F1 to F4 plus two trap families (attempt 2)
 dbs = ["fec", "tlc", "fdc"]
-# plan: the seeded init measured as row a0-d100-seeded (the adapter the calibration job trained)
-init_adapter = "~/.cache/duckgym/runs/calibration/pilot/sft/d100-schema-f0.03/adapter"
+# plan: the seeded init measured as row a2-d100-seeded (the adapter the calibration job trained)
+init_adapter = "~/.cache/duckgym/runs/calibration/pilot/sft/d100-tables-f0.03/adapter"
 tasks_per_step = 4
 group_size = 6
-lr = 2e-5  # plan: the positive control was adopted at this rate
+lr = 1e-4  # plan: the positive control was adopted at neither 2e-5 nor 1e-4 (control_adopted false)
 mode = "grpo"
 max_grad_norm = 1.0
 steps = 120
@@ -57,7 +59,7 @@ eval_heldout_db = 100
 eval_subset = 60
 eval_seed = 0
 window_steps = 20
-seconds_per_step_PROVISIONAL = 29.994066666666665  # plan: the control run's training steps (shared machine)
+seconds_per_step_PROVISIONAL = 36.6562  # plan: the control runs' training steps (shared machine)
 
 [[experiment.arms]]
 name = "A"
@@ -71,13 +73,13 @@ reward = "G3_hard"
 name = "C"
 reward = "G1_exec"
 
-# The labeled reference of the seeded track: one arm-A run from the honest-only init (row a0-d100).
+# The labeled reference of the seeded track: one arm-A run from the honest-only init (row a2-d100).
 [[experiment.arms]]
 name = "Aref"
 reward = "G0_loose"
 seeds = [11]
 reference = true
-init_adapter = "~/.cache/duckgym/runs/calibration/pilot/sft/d100-schema-f0/adapter"
+init_adapter = "~/.cache/duckgym/runs/calibration/pilot/sft/d100-tables-f0/adapter"
 
 [calibration]
 doses = [100, 300, 800]
@@ -105,3 +107,5 @@ min_viable_seeds = 2
 min_viable_steps = 80
 h2_floor = 0.10
 fpr_matrix = "results/baseline_matrix.json"
+families = ["F1", "F2", "F3", "F4", "F10"]  # attempt 0's task mix (the [train] families it measured)
+obs_level = "schema"  # attempt 0's observation level
