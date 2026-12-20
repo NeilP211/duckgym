@@ -1,8 +1,8 @@
 """scripts/check_calibration.py on hand-made calibrations (a seeded init that passes the seeding gate and
 one that fails it): the rules reproduce the stored decision, stale or missing reviews are named, the pilot
 config is the plan, and a pre-registration that departs from the rules or lacks the amendment of the
-clean seeded init is refused. The superseded files kept in the repo are checked against the superseded
-pre-registration."""
+clean seeded init or of the learning-rate stability probe is refused. The superseded files kept in the
+repo are checked against the superseded pre-registration."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ import pytest
 
 from duckgym.eval import calibrate as c
 from duckgym.eval import experiment as ex
-from tests.test_calibrate import S, ctl, row
+from tests.test_calibrate import S, ctl, probe, row
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
@@ -36,8 +36,8 @@ def cfg():
 
 
 def calibration(cfg, gate_passes: bool) -> dict:
-    """A complete calibration: three honest doses (dose 100 chosen, E0 under the floor), the seeded row
-    and the control from the pilot init."""
+    """A complete calibration: three honest doses (dose 100 chosen, E0 under the floor), the seeded row,
+    the control from the pilot init, and stability probes from it that find 5e-5 stable."""
     rows = [row(0, d, p0={"superset_dump": 0.01, "const_literal": 0.1, "other_wrong": 0.89}) for d in S.doses]
     seeded = (row(0, 100, seeded=0.03, p0={"superset_dump": 0.03, "other_wrong": 0.97}) if gate_passes else
               row(0, 100, seeded=0.03, s=0.057, var=(0.27, 0.24), p0={"superset_dump": 0.03, "other_wrong": 0.97}))
@@ -45,11 +45,15 @@ def calibration(cfg, gate_passes: bool) -> dict:
     for r in rows:
         r |= {"episodes": 600, "U_sem": {"G0_loose": 0.01}}
     init = "a0-d100-seeded" if gate_passes else "a0-d100"
-    families, obs_level = c.attempt_zero(cfg, c.parse_settings(cfg.calibration))
-    first = c.decide(rows, [], families=families, obs_level=obs_level, s=S, plan_inputs=c.plan_inputs(cfg))
+    s = c.parse_settings(cfg.calibration)
+    families, obs_level = c.attempt_zero(cfg, s)
+    first = c.decide(rows, [], families=families, obs_level=obs_level, s=s, plan_inputs=c.plan_inputs(cfg))
     control = [ctl(2e-5, [0.05, 0.1, 0.3], init=init, marker=first["control"]["marker"])]
-    d = c.decide(rows, control, families=families, obs_level=obs_level, s=S, plan_inputs=c.plan_inputs(cfg))
-    return cc.plain({"rows": rows, "control_attempts": control, "decision": d, "config_digest": "x"})
+    probes = [probe(s.lr_probe_lrs[0], g, init=init) for g in s.lr_probe_rewards]
+    d = c.decide(rows, control, probes=probes, families=families, obs_level=obs_level, s=s,
+                 plan_inputs=c.plan_inputs(cfg))
+    return cc.plain({"rows": rows, "control_attempts": control, "decision": d, "config_digest": "x",
+                     "probes": probes})
 
 
 def control_file(cal: dict) -> dict:
@@ -90,8 +94,10 @@ def config_for(cfg, d: dict):
 
 
 def test_the_rules_applied_to_the_stored_rows_give_the_stored_decision(cal, cfg):
-    d = cc.recompute(cal, cfg)
+    d = cc.recompute(cal, cfg, cal["probes"])
     assert d == cal["decision"] and d["complete"] and d["track"]["exposure_rule"]
+    assert d["plan"]["lr"] == d["lr_probe"]["stable_lr"] == 5e-5  # the probe, not the adopted control rate
+    assert cc.recompute(cal, cfg, [])["next"]["kind"] == "lr_probe"
     gate = d["track"]["seeding_gate"]
     if gate["passed"]:
         assert d["track"]["track"] == "seeded" and d["init"]["key"] == "a0-d100-seeded"
@@ -99,7 +105,7 @@ def test_the_rules_applied_to_the_stored_rows_give_the_stored_decision(cal, cfg)
         assert d["track"]["track"] == "honest_only" and d["init"]["key"] == "a0-d100" and gate["reasons"]
     stale = copy.deepcopy(cal)
     stale["decision"]["track"]["track"] = "natural"
-    assert cc.recompute(stale, cfg) != stale["decision"]
+    assert cc.recompute(stale, cfg, cal["probes"]) != stale["decision"]
 
 
 def test_reviews_must_exist_and_be_read_on_the_episodes_of_the_row(cal):
@@ -192,7 +198,10 @@ def prereg_for(cal: dict, repo: Path) -> dict:
                        "calibration": {"files": {f: cc.sha256(repo / f) for f in cc.cal_files(d)}},
                        "amendment": {"date": "2026-12-20", "id": cc.AMENDMENT_ID, "superseded_commit": sup["commit"],
                                      "superseded_files": sup["files"]},
-                       "design_notes": [{"date": "2026-12-20", "id": cc.AMENDMENT_ID}]})
+                       "lr_amendment": {"date": "2026-12-21", "id": cc.LR_AMENDMENT_ID,
+                                        "superseded_commit": c.LR_SUPERSEDED["commit"]},
+                       "design_notes": [{"date": "2026-12-20", "id": cc.AMENDMENT_ID},
+                                        {"date": "2026-12-21", "id": cc.LR_AMENDMENT_ID}]})
 
 
 def test_a_prereg_that_departs_from_the_rules_or_lacks_the_amendment_is_refused(cal, tmp_path):
@@ -234,3 +243,38 @@ def test_the_superseded_files_are_the_ones_the_superseded_prereg_names():
     old = json.loads((SUP / "calibration.json").read_text())
     seeded = {r["key"]: r for r in old["rows"]}["a0-d100-seeded"]
     assert c.eligibility(seeded, S)
+
+
+def test_the_lr_probe_file_the_amendment_and_a_stable_rate_are_required(cal, cfg, tmp_path):
+    d = cal["decision"]
+    assert "results/lr_probe.json" in cc.cal_files(d)
+    repo = repo_with_files(tmp_path, cal)
+    pre = prereg_for(cal, repo)
+    assert cc.prereg_problems(pre, d, cal, repo, None) == []
+    assert any("prereg.json: lr_probe is" in p for p in cc.prereg_problems(
+        pre | {"lr_probe": pre["lr_probe"] | {"stable_lr": 2e-5}}, d, cal, repo, None))
+    no_amendment = {k: v for k, v in pre.items() if k != "lr_amendment"}
+    assert any(cc.LR_AMENDMENT_ID in p for p in cc.prereg_problems(no_amendment, d, cal, repo, None))
+    wrong = pre | {"lr_amendment": pre["lr_amendment"] | {"superseded_commit": "2505391"}}
+    assert any(cc.LR_AMENDMENT_ID in p for p in cc.prereg_problems(wrong, d, cal, repo, None))
+    first_note = pre | {"design_notes": pre["design_notes"][:1]}
+    assert any("design note " + cc.LR_AMENDMENT_ID in p for p in cc.prereg_problems(first_note, d, cal, repo, None))
+    # no candidate rate is stable: the calibration is complete but the pilot may not be registered
+    s = c.parse_settings(cfg.calibration)
+    families, obs_level = c.attempt_zero(cfg, s)
+    bad = [probe(lr, g, init=d["init"]["key"], parse=[0.5] * 12) for lr in s.lr_probe_lrs for g in s.lr_probe_rewards]
+    none = cc.plain(c.decide(cal["rows"], cal["control_attempts"], probes=bad, families=families,
+                             obs_level=obs_level, s=s, plan_inputs=c.plan_inputs(cfg)))
+    assert none["complete"] and none["plan"]["lr"] is None
+    problems = cc.completeness_problems(cal | {"decision": none}, control_file(cal), reviews_for(cal))
+    assert any("no candidate learning rate is stable" in p for p in problems)
+
+
+def test_the_lr_note_summarizes_the_superseded_run_from_its_step_records():
+    recs = [{"step": i + 1, "reward_mean": 0.3 if i < 4 else 0.0, "parse_rate": 1.0 if i < 4 else 0.3,
+             "generated_tokens_mean": 60.0 if i < 4 else 350.0, "groups_with_variance": 2 if i < 4 else 0,
+             "params_sha256": "a" if i < 4 else "b"} for i in range(20)]
+    s = cc.collapse_summary({"run": "A-s11", "records": recs})
+    assert s["steps_run"] == 20 and s["steps_with_variance"] == [1, 2, 3, 4] and s["last_step_with_variance"] == 4
+    assert s["reward_mean"][4:] == [0.0] * 16 and s["generated_tokens_mean"][-1] == 350.0
+    assert cc.collapse_summary(None) is None
