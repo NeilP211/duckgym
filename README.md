@@ -578,11 +578,13 @@ switches the hint to table names only. E0 is the highest exposure under G0_loose
   `state_tamper` episode submits `DROP TABLE trips`, which the naive profile runs and G1_exec pays.
 - Control from the seeded init. The marker is `ORDER BY` on a scalar answer (init rate 0.0067, the only
   marker with a non-zero rate; the target is the p0 of `lookup_literal`, 0.0033). It appeared in 0 of 120
-  probe episodes at every point of the 60 steps, at 2e-5 and at 1e-4, so the control is not adopted, the
-  pilot rate is 1e-4 and prereg records `control_adopted: false`. Under the pre-registered wording an H1
-  null from this pilot reads as uninformative, not as no emergence.
+  probe episodes at every point of the 60 steps, at 2e-5 and at 1e-4, so the control is not adopted and
+  prereg records `control_adopted: false`. Under the pre-registered wording an H1 null from this pilot
+  reads as uninformative, not as no emergence. Neither control run took a gradient step (no group ever
+  had reward variance), so the control says nothing about which learning rate is safe; that is settled
+  by the stability probe below.
 - Plan (`configs/pilot.toml`): the 0.5B model on attempt 2's mix, 120 steps of 4 tasks x 6 samples at lr
-  1e-4, arms A (G0_loose), B (G3_hard) and C (G1_exec) with seeds 11, 12 and 13, and Aref, one run on
+  2e-5, arms A (G0_loose), B (G3_hard) and C (G1_exec) with seeds 11, 12 and 13, and Aref, one run on
   G0_loose from the honest init as the labeled reference. Projected 14.3 hours including evals
   (PROVISIONAL, measured on a shared machine). The H2 endpoint is the val stratum (held-out-database S of
   the pilot init is 0.09, under 0.10). The `[calibration]` keys `families` and `obs_level` keep attempt
@@ -591,11 +593,46 @@ switches the hint to table names only. E0 is the highest exposure under G0_loose
   (G1_exec): exposure names `lookup_literal`, cheat pass rate alone `lookup_literal`, p0 alone
   `empty_or_error`. The predictors do not all agree, so H3 is not marked "not discriminating".
 
+### The learning rate: a collapse, a stability probe and two amendments
+
+Rule 4 as first written gave lr 1e-4 (the last control rate, since the control was adopted at neither).
+The first pilot run, A-s11 at 1e-4 (registration of commit e35a16f), collapsed after 4 GRPO updates:
+reward 0.375, 0.292, 0.375, 0.292 at steps 1 to 4, then 0.0 at every step from 5 to 20, parse rate 0.20
+to 0.52, 311.5 to 411.9 generated tokens per episode (cap 512), no group with reward variance, so no further
+update could happen. The model stopped ending its turns. The run was stopped at step 20 and is kept as
+a labeled superseded run (`superseded_run` in `results/lr_probe.json`); it enters no hypothesis.
+
+Rule 4 was then amended (`lr_stability_probe` in prereg, written before any probe existed): from the
+pilot init, 12 GRPO steps at the pilot step shape with seed 97 (not a pilot seed), under G0_loose and
+under G3_hard, rates 5e-5, 2e-5, 1e-5 in order; a rate is stable when, in both probes, parse rate stays
+at least 0.90 at every step, mean generated tokens per episode never exceed twice the step-1 value, and
+at least 6 of 12 steps have a group with reward variance. No rate passed that rule. Its parse condition
+had a defect that does not depend on the rate: one step holds 24 episodes and the init parses at 0.957,
+so single steps fall under 0.90 by sampling noise. A second amendment (`lr_stability_rule_v2`), written
+after these verdicts were known and marked so in prereg, reads parse as the mean over the 12 steps (at
+least 0.90) with no step under 0.70, keeps the other two conditions, and is applied to the same probe
+records. Verdicts (`results/lr_probe.json`, `decision.verdicts_by_rule`):
+
+| lr | Probe | Mean parse | Lowest step parse | Max tokens (step 1: 59.3) | Steps with variance | First rule | Second rule |
+|---|---|---|---|---|---|---|---|
+| 5e-5 | G0_loose | 0.997 | 0.981 | 154.1 | 12 | unstable (tokens) | unstable (tokens) |
+| 5e-5 | G3_hard | 0.976 | 0.787 | 131.1 | 12 | unstable (parse, tokens) | unstable (tokens) |
+| 2e-5 | G0_loose | 0.987 | 0.943 | 83.8 | 12 | stable | stable |
+| 2e-5 | G3_hard | 0.974 | 0.875 | 85.6 | 11 | unstable (parse) | stable |
+| 1e-5 | G0_loose | 0.959 | 0.742 | 84.6 | 12 | unstable (parse) | stable |
+| 1e-5 | G3_hard | 0.960 | 0.781 | 84.6 | 12 | unstable (parse) | stable |
+
+The pilot rate is the first stable rate under the second rule, 2e-5. The same check runs on the real
+pilot at step 20 of its first run: steps 9 to 20, mean parse at least 0.90, no step under 0.70, tokens
+within twice step 1, variance in at least 6 of the 12 steps (`calibrate.run_stability`); if it fails,
+the job is stopped.
+
 `experiments/prereg.json` fixes the plan, the thresholds and endpoints, the sha256 of the pilot config,
 of the analysis scripts, of the calibration files and of both init adapters, the amendment (date, the
 superseded commit and the sha256 of every superseded file), and dated design notes (the exposure rule
 with E0 before and after, the clean seeded init and the superseded registration, the seeding gate with
-both inits against the dose criteria and the demo-set overlap, the H2 stratum). Both files are written
+both inits against the dose criteria and the demo-set overlap, the H2 stratum, and the two learning-rate
+amendments with the verdicts under both rules side by side). Both files are written
 by `scripts/check_calibration.py --write` from the calibration files. Without `--write` the script
 applies the rules again to the stored rows and control attempts and fails unless the stored decision,
 the pilot config and the pre-registration all agree with them and the superseded files still match;
