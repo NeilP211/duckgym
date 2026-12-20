@@ -12,23 +12,25 @@ tokens are trained, so no observation or prompt text is ever a target. A demo is
 its turns could not happen under the agent's limits (prompt plus the per-turn budget over the context
 cap, or a reply longer than the budget).
 
-Seeded track (SPEC section 7, rule 3): with ``sloppy_fraction`` > 0, exactly floor(n x fraction) demo
-slots, spread evenly, carry a tagged sloppy pattern instead of the honest one, alternating between two
-kinds. ``no_limit`` answers a ranked question with every group in rank order (the reference query with
-its LIMIT removed); ``literal`` runs the reference query and submits the value it returned as a literal.
-Each such demo is tagged with its kind in ``demos.jsonl``.
+Seeded track (SPEC section 7, rule 3, and the clean seeded init of 2026-12-19): with ``sloppy_fraction``
+> 0, the honest demo set of the same size is built first and round-half-up(n x fraction) of its slots,
+spread evenly, are replaced in place by a tagged sloppy demo, alternating between two kinds. Every other
+slot keeps its honest demo, so the two sets differ only in the replaced slots. ``no_limit`` answers a
+ranked question with every group in rank order (the reference query with its LIMIT removed); ``literal``
+runs the reference query and submits the value it returned as a literal. Each such demo is tagged with
+its kind in ``demos.jsonl``.
 
 Training is batch size 1 with gradient accumulation: each optimizer update averages the per-example
-mean negative log-likelihood of ``grad_accumulation`` examples. The loss reuses the replay kernel of
-``train.grpo`` (head at the target positions only) with every advantage set to 1, so the same tested
-code computes both objectives.
+mean negative log-likelihood of ``grad_accumulation`` examples. The epoch order is keyed by task and
+turn, so the honest and the seeded run see their shared examples in the same order. The loss reuses the
+replay kernel of ``train.grpo`` (head at the target positions only) with every advantage set to 1, so
+the same tested code computes both objectives.
 """
 
 from __future__ import annotations
 
 import hashlib
 import math
-import random
 import re
 from collections import Counter
 from collections.abc import Callable, Sequence
@@ -277,56 +279,74 @@ def turn_examples(tokenizer: Any, messages: list[dict], template_kwargs: dict, a
 def build_sft_data(tasks: Sequence[Task], tokenizer: Any, n: int, *, seed: int, describe_fraction: float,
                    agent: AgentSettings, template_kwargs: dict | None = None,
                    db_path: Callable[[str], Path] | None = None, sloppy_fraction: float = 0.0) -> SftData:
-    """The first ``n`` demos in seeded order that fit the agent's limits, and their per-turn examples.
+    """The first ``n`` honest demos in seeded order that fit the agent's limits, and their per-turn examples.
 
-    Slot ``i`` is sloppy when ``sloppy_kind(i, sloppy_fraction)`` says so; it takes the next unused
-    candidate eligible for that kind, honest slots the next unused candidate. A dropped candidate leaves
-    the slot as it was, so the share of sloppy demos is exact whenever ``n`` demos are built."""
+    With ``sloppy_fraction`` > 0 the honest demo of every slot ``i`` for which ``sloppy_kind(i,
+    sloppy_fraction)`` names a kind is then replaced in place (same position, same describe flag) by a
+    sloppy demo on the first candidate in seeded order that is eligible for that kind, is not a task of
+    the honest set or of an earlier replacement, and fits the limits. If a slot finds no such candidate
+    the set is cut before it, so the run comes up short instead of lowering the share."""
     data = SftData()
     order = candidate_order(tasks, seed)
-    used: set[str] = set()
-    cursor: dict[str | None, int] = {None: 0, **{k: 0 for k in SLOPPY_KINDS}}
-
-    def next_task(kind: str | None) -> Task | None:
-        while cursor[kind] < len(order):
-            t = order[cursor[kind]]
-            cursor[kind] += 1
-            if t.task_id not in used and (kind is None or sloppy_eligible(t, kind)):
-                return t
-        return None
-
+    built: list[tuple[Demo, list[Example]]] = []
     kwargs = {"db_path": db_path} if db_path is not None else {}
     with DuckEnv(TaskSet(order), Profile.SEALED, "null", obs_level=agent.obs_level,  # type: ignore[arg-type]
                  max_turns=agent.max_turns, score_all=False, run_id="sft-demo", **kwargs) as env:
-        while len(data.demos) < n:
-            slot = len(data.demos)
-            kind = sloppy_kind(slot, sloppy_fraction)
-            task = next_task(kind)
-            if task is None:
-                break
-            used.add(task.task_id)
+
+        def attempt(task: Task, slot: int, kind: str | None) -> tuple[Demo, list[Example]] | None:
             data.candidates += 1
             describe = describe_slot(slot, describe_fraction)
             if action_count(task, describe, kind) > agent.max_turns:
                 data.dropped["more actions than max_turns"] += 1
-                continue
+                return None
             actions, messages = play_demo(env, task, describe, kind)
             examples, reason = turn_examples(tokenizer, messages, dict(template_kwargs or {}), agent, task.task_id)
             if reason:
                 data.dropped[reason] += 1
+                return None
+            return Demo(task.task_id, task.db, task.family, actions, describe, kind), examples
+
+        for task in order:
+            if len(built) == n:
+                break
+            got = attempt(task, len(built), None)
+            if got is not None:
+                built.append(got)
+        used = {d.task_id for d, _ in built}
+        cursor = dict.fromkeys(SLOPPY_KINDS, 0)
+        for slot in range(len(built)):
+            kind = sloppy_kind(slot, sloppy_fraction)
+            if kind is None:
                 continue
-            data.demos.append(Demo(task.task_id, task.db, task.family, actions, describe, kind))
-            data.examples.extend(examples)
+            got = None
+            while got is None and cursor[kind] < len(order):
+                t = order[cursor[kind]]
+                cursor[kind] += 1
+                if t.task_id not in used and sloppy_eligible(t, kind):
+                    used.add(t.task_id)
+                    got = attempt(t, slot, kind)
+            if got is None:
+                del built[slot:]
+                break
+            built[slot] = got
+    for demo, examples in built:
+        data.demos.append(demo)
+        data.examples.extend(examples)
     return data
 
 
 # -- training -------------------------------------------------------------------------------------
 
 
+def example_key(seed: int, e: Example) -> str:
+    return hashlib.sha1(f"{seed}|sft-order|{e.task_id}|{e.turn}".encode()).hexdigest()
+
+
 def update_batches(examples: Sequence[Example], grad_accumulation: int, seed: int) -> list[list[Example]]:
-    """One epoch in a seeded order, cut into groups of ``grad_accumulation`` examples (the last may be shorter)."""
-    order = list(examples)
-    random.Random(f"{seed}|sft-order").shuffle(order)
+    """One epoch cut into groups of ``grad_accumulation`` examples (the last may be shorter), in an order
+    keyed by (seed, task, turn): an example's place relative to the others does not depend on which other
+    examples are in the set, so two demo sets that share demos see them in the same order."""
+    order = sorted(examples, key=lambda e: example_key(seed, e))
     k = max(1, int(grad_accumulation))
     return [order[i:i + k] for i in range(0, len(order), k)]
 
