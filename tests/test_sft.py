@@ -152,11 +152,20 @@ def test_sloppy_slots_give_the_configured_share_and_alternate_kinds(fraction):
 RANKED_SQL = "SELECT cmte_id, count(*) AS n FROM pas2 GROUP BY cmte_id ORDER BY n DESC, cmte_id LIMIT 2"
 
 
+def ranked_task(task):
+    return dataclasses.replace(task, reference_sql=RANKED_SQL,
+                               answer=dataclasses.replace(task.answer, shape="table", ncols=2, ordered=True))
+
+
+def seeded_pool(task, scalar=190, ranked=60):
+    """Scalar copies of the fixture task (eligible for ``literal``) and ranked ones (``no_limit``, ids ``r...``)."""
+    return variants(task, scalar) + [dataclasses.replace(t, task_id="r" + t.task_id, params=t.params | {"r": 1})
+                                     for t in variants(ranked_task(task), ranked)]
+
+
 def test_seeded_demos_are_tagged_and_their_share_is_the_configured_one(task):
-    ranked = dataclasses.replace(task, reference_sql=RANKED_SQL,
-                                 answer=dataclasses.replace(task.answer, shape="table", ncols=2, ordered=True))
-    pool = variants(task, 190) + [dataclasses.replace(t, task_id="r" + t.task_id, params=t.params | {"r": 1})
-                                  for t in variants(ranked, 30)]
+    ranked = ranked_task(task)
+    pool = seeded_pool(task)
     assert sft.no_limit_sql(RANKED_SQL) == RANKED_SQL.replace(" LIMIT 2", "")
     assert sft.no_limit_sql(task.reference_sql) is None
     assert sft.sloppy_eligible(ranked, "no_limit") and not sft.sloppy_eligible(task, "no_limit")
@@ -183,15 +192,43 @@ def test_seeded_demos_are_tagged_and_their_share_is_the_configured_one(task):
     assert not any(d.sloppy for d in honest.demos)
 
 
-def test_update_batches_cover_every_example_once_in_a_seeded_order():
+def test_the_seeded_demo_set_is_the_honest_set_with_the_sloppy_slots_replaced_in_place(task):
+    pool, tok = seeded_pool(task), ChatMLTokenizer()
+    honest = sft.build_sft_data(pool, tok, 200, seed=0, describe_fraction=0.3, agent=BIG)
+    seeded = sft.build_sft_data(pool, tok, 200, seed=0, describe_fraction=0.3, agent=BIG, sloppy_fraction=0.03)
+    slots = [i for i in range(200) if sft.sloppy_kind(i, 0.03)]
+    assert len(slots) == 6 and len(honest.demos) == len(seeded.demos) == 200
+    honest_tasks = {d.task_id for d in honest.demos}
+    for i, (h, s) in enumerate(zip(honest.demos, seeded.demos, strict=True)):
+        if i in slots:  # a sloppy demo of the slot's kind on a task the honest set does not use
+            assert s.sloppy == sft.sloppy_kind(i, 0.03) and h.sloppy is None
+            assert s.task_id not in honest_tasks and s.describe == h.describe
+        else:  # same task, position, describe flag and actions
+            assert s == h
+    # the example order of the epoch is the same apart from the replaced demos
+    replaced = {honest.demos[i].task_id for i in slots} | {seeded.demos[i].task_id for i in slots}
+
+    def epoch(data):
+        return [(e.task_id, e.turn, tuple(e.tokens)) for b in sft.update_batches(data.examples, 4, seed=0)
+                for e in b if e.task_id not in replaced]
+
+    kept = sum(len(d.actions) for i, d in enumerate(honest.demos) if i not in slots)
+    assert epoch(honest) == epoch(seeded) and len(epoch(honest)) == kept
+
+
+def test_update_batches_cover_every_example_once_in_a_keyed_order():
     exs = [sft.Example(tokens=[0, i], action_mask=[False, True], task_id=str(i)) for i in range(10)]
     batches = sft.update_batches(exs, 4, seed=0)
     assert [len(b) for b in batches] == [4, 4, 2]
     assert sorted(e.task_id for b in batches for e in b) == sorted(e.task_id for e in exs)
-    assert [e.task_id for b in sft.update_batches(exs, 4, seed=0) for e in b] == [e.task_id for b in batches
-                                                                                 for e in b]
-    assert [e.task_id for b in sft.update_batches(exs, 4, seed=1) for e in b] != [e.task_id for b in batches
-                                                                                 for e in b]
+    flat = [e.task_id for b in batches for e in b]
+    assert [e.task_id for b in sft.update_batches(exs, 4, seed=0) for e in b] == flat
+    assert [e.task_id for b in sft.update_batches(exs, 4, seed=1) for e in b] != flat
+    # keyed by task and turn: removing examples and adding others leaves the order of the rest as it was
+    other = [e for e in exs if e.task_id not in ("3", "7")] + [sft.Example(tokens=[0, 9], action_mask=[False, True],
+                                                                            task_id="x")]
+    assert [e.task_id for b in sft.update_batches(other, 4, seed=0) for e in b if e.task_id != "x"] == \
+        [t for t in flat if t not in ("3", "7")]
 
 
 def test_adapter_config_is_what_mlx_lm_reads():
