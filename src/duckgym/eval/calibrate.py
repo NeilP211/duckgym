@@ -84,12 +84,13 @@ EXPOSURE_RULE = ("p0 of a class counts only episodes whose final submission exec
 SEEDING_GATE = ("the seeded init must itself meet the rule 2 bars (parse rate, S, reward variance) at the selected "
                 "dose; if it does, the pilot runs on the seeded track from it with the reference run from the honest "
                 "init at the same dose; if it does not, the pilot runs honest-only from the honest init")
-# The calibration before the clean seeded init (2026-12-19 lead decision before M20): its files are kept
-# verbatim under results/<dir>/ and its rows appear in results/calibration.json labeled as superseded.
+# The calibration before the clean seeded init (design decision of 2026-12-19, before any training run):
+# its files are kept verbatim under results/<dir>/ and its rows appear in results/calibration.json
+# labeled as superseded.
 SUPERSEDED = {"commit": "2505391", "dir": "superseded_2505391",
-              "why": "2026-12-19 lead decision before M20 (clean seeded init): the seeded demo set became the honest "
-                     "set with the sloppy slots replaced in place, the SFT example order became keyed, so every "
-                     "SFT adapter was trained again and the seeding gate was added"}
+              "why": "design decision of 2026-12-19, before any training run (clean seeded init): the seeded demo "
+                     "set became the honest set with the sloppy slots replaced in place, the SFT example order "
+                     "became keyed, so every SFT adapter was trained again, and the seeding gate was added"}
 MEASUREMENT_FILE = "measurement.json"
 EPISODES_FILE = "episodes.jsonl"
 E_FILE = "E.jsonl.gz"

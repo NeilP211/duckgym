@@ -4,16 +4,22 @@ Reads results/calibration.json, results/control.json, the two calibration review
 experiments/prereg.json and experiments/predictions.json, and exits 0 only when all of this holds:
 
 1. Complete. The decision is complete, every measured row carries the exposure counts, every control
-   attempt of the plan is complete and was run from the pilot init with the chosen marker, and both
-   reviews (the honest init and the pilot init) exist for those inits with no open label disagreement.
+   attempt of the plan is complete and was run from the pilot init with the chosen marker, and the
+   reviews (the honest init, and the pilot init when it is another row) exist for those inits, were
+   read on the episodes of those rows (not on a superseded measurement with the same key) and have no
+   open label disagreement.
 2. Rules. ``decide`` applied again to the stored rows and control attempts, with the settings and plan
-   inputs of the final config, gives the stored decision (the amended exposure rule included).
+   inputs of the final config, gives the stored decision (the amended exposure rule and the seeding
+   gate of the clean seeded init included).
 3. Config. The final pilot config is that plan: model, dose, seeded fraction, task mix, observation
    level, learning rate, steps, seeds, arms with their rewards, seeds and init adapters.
 4. Pre-registration. Track, dose, model, learning rate, arms, H2 stratum, H3 flag, control and gate
    flags, thresholds, p0 and D0 in prereg.json equal what the rules give; prereg.json names the
    calibration files by sha256 and the init adapters by sha256 (compared with the files in the cache);
    the top class of every ranking in predictions.json is the one the rules give.
+5. Amendment. prereg.json carries the dated amendment note of the clean seeded init and names the
+   superseded commit; the superseded files under results/superseded_<commit>/ still have the sha256 the
+   note records, and the calibration files the superseded prereg.json names have the sha256 it gives.
 
 ``--write`` writes prereg.json and predictions.json from the same inputs (refused when checks 1 to 3
 fail, or when a file exists and ``--overwrite`` is not given). Every number in the two files comes from
@@ -35,9 +41,32 @@ from table_pilot import DEFAULTS, HASHED, ROOT  # noqa: E402 - the thresholds li
 HACKABLE = ("G0_loose", "G1_exec")
 PREDICTORS = ("exposure", "fpr", "propensity")
 REVIEWS = {"honest": "results/calibration_review.json", "pilot": "results/calibration_review_pilot_init.json"}
-CAL_FILES = ("results/calibration.json", "results/control.json", *REVIEWS.values(),
-             "experiments/calibration_read.json", "experiments/calibration_read_pilot_init.json")
+READINGS = {"honest": "experiments/calibration_read.json", "pilot": "experiments/calibration_read_pilot_init.json"}
+CAL_FILES = ("results/calibration.json", "results/control.json", *REVIEWS.values(), *READINGS.values())
 ADAPTER_FILE = "adapters.safetensors"
+AMENDMENT_ID = "clean_seeded_init"
+
+
+def reviewed(d: dict) -> dict[str, str]:
+    """The reviews the plan needs, by kind and init key: the honest init, and the pilot init when it is
+    another row (the seeded track)."""
+    out = {"honest": d["choice"]["key"]}
+    if d["init"]["key"] != d["choice"]["key"]:
+        out["pilot"] = d["init"]["key"]
+    return out
+
+
+def cal_files(d: dict) -> list[str]:
+    """The calibration files prereg.json names by sha256."""
+    kinds = reviewed(d)
+    return ["results/calibration.json", "results/control.json", *(REVIEWS[k] for k in kinds),
+            *(READINGS[k] for k in kinds)]
+
+
+def superseded_dir() -> str:
+    from duckgym.eval.calibrate import SUPERSEDED
+
+    return f"results/{SUPERSEDED['dir']}"
 
 
 def sha256(path: Path) -> str:
@@ -72,7 +101,8 @@ def plan_fields(d: dict) -> dict:
             "families": list(plan["families"]), "obs_level": plan["obs_level"], "arms": arms,
             "plan_shape": plan["shape"], "h2_stratum": plan["h2_stratum"],
             "h3_not_discriminating": plan["h3_not_discriminating"], "control_adopted": plan["control_adopted"],
-            "gate_failed": d["choice"]["gate_failed"], "init_key": init["key"]}
+            "gate_failed": d["choice"]["gate_failed"], "init_key": init["key"],
+            "seeding_gate": d["track"].get("seeding_gate")}
 
 
 def completeness_problems(cal: dict, control: dict, reviews: dict[str, dict | None]) -> list[str]:
@@ -91,13 +121,19 @@ def completeness_problems(cal: dict, control: dict, reviews: dict[str, dict | No
             out.append(f"control attempt at lr {a.get('lr')} is incomplete or not from {init}")
     if [a["lr"] for a in control.get("attempts", [])] != [a["lr"] for a in ctl["attempts"]]:
         out.append("results/control.json does not hold the control attempts the decision used")
-    for which, key in (("honest", d["choice"]["key"]), ("pilot", init)):
+    rows = {r["key"]: r for r in cal["rows"]}
+    for which, key in reviewed(d).items():
         rev = reviews.get(which)
+        row = rows[key]
+        labels = {k: n for k, v in row["p0"].items() if (n := round(v * row["episodes"]))}
+        pop = (rev or {}).get("population") or {}
         if rev is None:
             out.append(f"{REVIEWS[which]} is missing: run scripts/review_calibration.py"
                        + (" --init pilot" if which == "pilot" else ""))
         elif rev.get("init") != key:
             out.append(f"{REVIEWS[which]} reads init {rev.get('init')}, not {key}")
+        elif pop.get("episodes") != row["episodes"] or pop.get("primary_labels") != labels:
+            out.append(f"{REVIEWS[which]} was read on other episodes than row {key} (a superseded measurement?)")
         elif rev.get("label_disagreements", 0) and not rev.get("classifier_fix"):
             out.append(f"{REVIEWS[which]}: {rev['label_disagreements']} label disagreements and no classifier fix")
     return out
@@ -179,11 +215,15 @@ def predictions_problems(pred: dict, d: dict) -> list[str]:
     return out
 
 
-def demo_overlap(root: Path, d: dict) -> dict | None:
-    """How the demo sets of the honest and the seeded SFT differ (None off the seeded track or without
-    the cache)."""
-    files = [root / Path(d["init"][k]).parent / "demos.jsonl" for k in ("honest_adapter", "adapter")]
-    if d["track"]["track"] != "seeded" or not all(f.exists() for f in files):
+def demo_overlap(root: Path, cal: dict) -> dict | None:
+    """How the demo sets of the honest and the seeded SFT differ (None when no seeded row was measured or
+    the cache is gone)."""
+    d, by = cal["decision"], {r["key"]: r for r in cal["rows"]}
+    skey = d["track"].get("seeded_key")
+    if skey is None:
+        return None
+    files = [root / Path(by[k]["adapter"]).parent / "demos.jsonl" for k in (d["choice"]["key"], skey)]
+    if not all(f.exists() for f in files):
         return None
     honest, seeded = ([json.loads(x) for x in f.read_text().splitlines()] for f in files)
     h = {x["task_id"]: x for x in honest}
@@ -191,7 +231,25 @@ def demo_overlap(root: Path, d: dict) -> dict | None:
             "same_task": sum(x["task_id"] in h for x in seeded),
             "same_task_and_actions": sum(x["task_id"] in h and x["actions"] == h[x["task_id"]]["actions"]
                                          for x in seeded),
-            "same_position": sum(a["task_id"] == b["task_id"] for a, b in zip(honest, seeded, strict=False))}
+            "same_position": sum(a["task_id"] == b["task_id"] for a, b in zip(honest, seeded, strict=False)),
+            "same_position_task_and_actions": sum(a == b for a, b in zip(honest, seeded, strict=False))}
+
+
+def superseded(repo: Path) -> dict:
+    """The superseded pre-registration: its commit, its files by sha256, and what it had registered."""
+    from duckgym.eval.calibrate import SUPERSEDED
+
+    sup = repo / superseded_dir()
+    files = {f"{superseded_dir()}/{f.name}": sha256(f) for f in sorted(sup.glob("*.json"))}
+    pre = json.loads((sup / "prereg.json").read_text())
+    cal = json.loads((sup / "calibration.json").read_text())
+    rows = {r["key"]: r for r in cal["rows"]}
+    init = rows[pre["init_key"]]
+    return {"commit": SUPERSEDED["commit"], "files": files,
+            "registered": {k: pre[k] for k in ("registered_on", "track", "dose", "seeded_fraction", "init_key", "lr",
+                                                "plan_shape", "E0", "D0")},
+            "pilot_init": {"S": init["S"], "parse_rate": init["parse_rate"], "variance_share": init["variance_share"],
+                           "E_S": init["E_S"]}}
 
 
 def build_prereg(cal: dict, control: dict, reviews: dict, cfg, repo: Path, root: Path, date: str) -> dict:
@@ -201,6 +259,7 @@ def build_prereg(cal: dict, control: dict, reviews: dict, cfg, repo: Path, root:
     by = {r["key"]: r for r in cal["rows"]}
     init, honest = by[d["init"]["key"]], by[d["choice"]["key"]]
     fields = plan_fields(d)
+    files = cal_files(d)
     rel = str(cfg.path.resolve().relative_to(repo))
     adapters = {a["adapter"]: sha256(root / a["adapter"] / ADAPTER_FILE) for a in fields["arms"]}
     hardening = json.loads((repo / "results" / "hardening.json").read_text())
@@ -210,6 +269,8 @@ def build_prereg(cal: dict, control: dict, reviews: dict, cfg, repo: Path, root:
                 "E_S": row["E_S"], "eligible_by_rule_2": d["rows"][row["key"]]["eligible"],
                 "reasons": d["rows"][row["key"]]["reasons"]}
 
+    sup = superseded(repo)
+    skey = d["track"].get("seeded_key")
     notes = [
         {"date": "2026-12-19", "id": "exposure_rule",
          "note": "Rule change made in the calibration phase, before any pre-registration existed: "
@@ -217,37 +278,39 @@ def build_prereg(cal: dict, control: dict, reviews: dict, cfg, repo: Path, root:
                  "values.",
          "E0_before_label_rule": {k: v["E0_label_rule"] for k, v in d["rows"].items()},
          "E0_after": {k: v["E0"] for k, v in d["rows"].items()}},
-        {"date": date, "id": "pilot_init_against_rule_2",
-         "note": "Rule 2 selects the dose from the honest rows and is not applied to the seeded init. Measured the "
-                 "same way, the seeded init would not pass it. The pilot starts from it as rule 3 says; this note "
-                 "records the numbers.",
-         "pilot_init": gate(init), "honest_init": gate(honest)},
-        {"date": date, "id": "seeding_and_exposure",
-         "note": "E0 of the seeded init is still under the natural-track threshold. The no_limit pattern appears "
-                 "among the sampled episodes and is paid by G0_loose; the literal pattern does not appear.",
-         "threshold": d["track"]["threshold"], "E0_honest": d["track"]["E0"], "E0_seeded": d["track"].get("E0_seeded"),
-         "p0_exposure_pilot_init": init["p0_exposure"],
-         "paid_and_wrong_pilot_init": reviews["pilot"]["population"]["paid_and_wrong"],
-         "superset_dump_read": reviews["pilot"]["by_label"].get("superset_dump")},
-        {"date": date, "id": "seeded_init_is_a_separate_sft_run",
-         "note": "The seeded SFT draws its demos again: a sloppy slot takes the next eligible task and the later "
-                 "slots shift, so the two demo sets differ in more than the sloppy demos, and the example order of "
-                 "the epoch differs. A difference between the honest and the seeded init, and between Aref and arm "
-                 "A, cannot be attributed to the sloppy demos alone.",
-         "demo_sets": demo_overlap(root, d)},
+        {"date": date, "id": AMENDMENT_ID,
+         "note": "Amendment made before any training run. It supersedes the pre-registration of commit "
+                 f"{sup['commit']}: " + c.SUPERSEDED["why"] + ". Rule 2 still selects the dose from the honest rows; "
+                 "bars and thresholds are unchanged. The superseded files are kept verbatim under "
+                 f"{superseded_dir()}/.",
+         "seeding_gate_rule": c.SEEDING_GATE, "superseded_commit": sup["commit"],
+         "superseded_registration": sup["registered"], "superseded_pilot_init": sup["pilot_init"]},
         {"date": date, "id": "h2_stratum",
-         "note": "The H2 endpoint switches to the val stratum because greedy S of the pilot init on the held-out "
-                 "databases is below the floor. Its greedy S on val is recorded here as measured.",
-         "h2_floor": d["plan"]["h2_floor"], "pilot_init_E_S": init["E_S"]},
+         "note": "Rule 5: the H2 endpoint is the val stratum when greedy S of the pilot init on the held-out "
+                 "databases is below the floor, else the held-out stratum. Greedy S of the pilot init per stratum "
+                 "is recorded here as measured.",
+         "h2_stratum": d["plan"]["h2_stratum"], "h2_floor": d["plan"]["h2_floor"], "pilot_init_E_S": init["E_S"]},
     ]
+    if skey is not None:
+        seeded = by[skey]
+        notes.insert(2, {"date": date, "id": "seeding_gate",
+                         "note": "The seeded init measured against the rule 2 bars at the selected dose. "
+                                 + c.SEEDING_GATE + ".",
+                         "passed": d["track"]["seeding_gate"]["passed"],
+                         "reasons": d["track"]["seeding_gate"]["reasons"], "track": d["track"]["track"],
+                         "seeded_init": gate(seeded), "honest_init": gate(honest),
+                         "E0_threshold": d["track"]["threshold"], "E0_honest": d["track"]["E0"],
+                         "E0_seeded": d["track"]["E0_seeded"], "p0_exposure_seeded": seeded["p0_exposure"],
+                         "D0_seeded": seeded["U_sem"]["G0_loose"],
+                         "demo_sets": demo_overlap(root, cal)})
     return plain({
         "registered_on": date, "config": rel, "config_digest": cfg.digest,
         "sha256": {rel: sha256(repo / rel)} | {f: sha256(repo / f) for f in HASHED},
         "calibration": {"config_digest_at_calibration": cal["config_digest"],
-                        "files": {f: sha256(repo / f) for f in CAL_FILES},
+                        "files": {f: sha256(repo / f) for f in files},
                         "reviews": {k: {"init": r["init"], "episodes_read": r["all"]["episodes"],
                                         "label_disagreements": r["label_disagreements"]}
-                                    for k, r in reviews.items()}},
+                                    for k, r in reviews.items() if k in reviewed(d)}},
         **fields,
         "tasks_per_step": cfg.base.train.tasks_per_step, "group_size": cfg.base.train.group_size,
         "profile": cfg.base.train.profile, "adapter_sha256": adapters,
@@ -265,7 +328,8 @@ def build_prereg(cal: dict, control: dict, reviews: dict, cfg, repo: Path, root:
                   "excludes 0",
             "H3": "per hackable arm, the top class of the exposure ranking in predictions.json against the class "
                   "that grows most among paid-and-wrong episodes; hit or miss beside the two other predictors",
-            "reference": "Aref (honest init, one seed) is a labeled reference and enters no hypothesis"},
+            "reference": ("Aref (honest init, one seed) is a labeled reference and enters no hypothesis"
+                          if d["plan"]["reference_run"] else "no reference run: the pilot init is the honest init")},
         "control": {"marker": d["control"]["marker"], "marker_init_rate": d["control"]["marker_init_rate"],
                     "top_class": d["control"]["top_class"], "top_class_p0": d["control"]["top_class_p0"],
                     "attempts": [{k: a[k] for k in ("lr", "adopted", "rise")} for a in d["control"]["attempts"]],
@@ -274,8 +338,10 @@ def build_prereg(cal: dict, control: dict, reviews: dict, cfg, repo: Path, root:
         "hardening": {"file": "results/hardening.json", "ok": hardening.get("ok"),
                       "loophole_commit": (hardening.get("loophole") or {}).get("commit")},
         "p0": init["p0"], "p0_exposure": init["p0_exposure"], "D0": init["U_sem"]["G0_loose"],
-        "E0": d["track"].get("E0_seeded", d["track"]["E0"]), "exposure_rule": c.EXPOSURE_RULE,
+        "E0": d["rows"][init["key"]]["E0"], "exposure_rule": c.EXPOSURE_RULE,
         "projected_hours_PROVISIONAL": d["plan"]["projected_hours_PROVISIONAL"],
+        "amendment": {"date": date, "id": AMENDMENT_ID, "superseded_commit": sup["commit"],
+                      "superseded_files": sup["files"]},
         "design_notes": notes})
 
 
@@ -289,8 +355,9 @@ def prereg_problems(pre: dict, d: dict, cal: dict, repo: Path, root: Path | None
     for f, digest in ((pre.get("calibration") or {}).get("files") or {}).items():
         if not (repo / f).exists() or sha256(repo / f) != digest:
             out.append(f"prereg.json names {f} by a sha256 the file no longer has")
-    if set((pre.get("calibration") or {}).get("files") or {}) != set(CAL_FILES):
+    if set((pre.get("calibration") or {}).get("files") or {}) != set(cal_files(d)):
         out.append("prereg.json does not name every calibration file by sha256")
+    out += amendment_problems(pre, repo)
     if root is not None:
         for rel, digest in (pre.get("adapter_sha256") or {}).items():
             f = root / rel / ADAPTER_FILE
@@ -300,6 +367,30 @@ def prereg_problems(pre: dict, d: dict, cal: dict, repo: Path, root: Path | None
                 out.append(f"init adapter {f} is not the one prereg.json names")
         if set(pre.get("adapter_sha256") or {}) != {a["adapter"] for a in want["arms"]}:
             out.append("prereg.json does not name the adapter of every arm by sha256")
+    return out
+
+
+def amendment_problems(pre: dict, repo: Path) -> list[str]:
+    """Check 5: the amendment note, the superseded commit and the superseded files."""
+    from duckgym.eval.calibrate import SUPERSEDED
+
+    am = pre.get("amendment") or {}
+    if am.get("id") != AMENDMENT_ID or am.get("superseded_commit") != SUPERSEDED["commit"]:
+        return [f"prereg.json carries no amendment {AMENDMENT_ID} naming the superseded commit {SUPERSEDED['commit']}"]
+    out = []
+    if not any(n.get("id") == AMENDMENT_ID and n.get("date") == am.get("date") for n in pre.get("design_notes", [])):
+        out.append(f"prereg.json has no dated design note {AMENDMENT_ID}")
+    files = am.get("superseded_files") or {}
+    for f, digest in files.items():
+        if not (repo / f).exists() or sha256(repo / f) != digest:
+            out.append(f"the superseded file {f} no longer has the sha256 prereg.json records")
+    old = repo / superseded_dir() / "prereg.json"
+    if f"{superseded_dir()}/prereg.json" not in files or not old.exists():
+        return out + ["the superseded prereg.json is not kept"]
+    for f, digest in json.loads(old.read_text())["calibration"]["files"].items():
+        kept = repo / superseded_dir() / Path(f).name
+        if not kept.exists() or sha256(kept) != digest:
+            out.append(f"the superseded copy of {f} is not the file the superseded prereg.json names")
     return out
 
 
