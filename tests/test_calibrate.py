@@ -112,6 +112,29 @@ def test_table_seeded_track_measures_the_seeded_init_and_matches_the_marker_to_i
     d = decide(rows + [seeded], [ctl(2e-5, [0.05, 0.1, 0.3], init="a0-d100-seeded")])
     assert d["complete"] and d["plan"]["reference_run"]
     assert [a["name"] for a in d["plan"]["arms"]][-1] == "Aref" and d["plan"]["arms"][-1]["init"] == "a0-d100"
+    assert d["track"]["seeding_gate"] == {"passed": True, "reasons": [], "rule": cal.SEEDING_GATE}
+
+
+def test_table_seeded_init_that_fails_rule_2_sends_the_pilot_honest_only():
+    rows = [row(0, d, p0={"superset_dump": 0.01, "const_literal": 0.1}) for d in S.doses]
+    weak = row(0, 100, seeded=0.03, s=0.057, var=(0.27, 0.24), p0={"superset_dump": 0.02})
+    d = decide(rows + [weak])
+    gate = d["track"]["seeding_gate"]
+    assert d["track"]["track"] == "honest_only" and not gate["passed"]
+    assert [r.split()[0] for r in gate["reasons"]] == ["S", "variance", "variance"]
+    assert d["track"]["seeded_key"] == "a0-d100-seeded" and d["track"]["E0_seeded"] == pytest.approx(0.02 * 0.4)
+    # the pilot starts from the honest init: the control runs from it and there is no reference run
+    assert d["init"]["key"] == d["init"]["honest_key"] == "a0-d100"
+    assert d["next"]["kind"] == "control" and d["next"]["init_key"] == "a0-d100"
+    d = decide(rows + [weak], [ctl(2e-5, [0.03, 0.1, 0.3], init="a0-d100")])
+    p = d["plan"]
+    assert d["complete"] and p["track"] == "honest_only" and not p["reference_run"]
+    assert p["seeded_fraction"] == 0.0 and "Aref" not in [a["name"] for a in p["arms"]]
+    # one init: E is played once at init, not twice
+    assert p["projected_hours_PROVISIONAL"]["3_arms"] == pytest.approx((9 * 120 * 30 + (9 * 540 + 240) * 2) / 3600)
+    # a seeded row that fails only the parse bar fails the gate too
+    unparsed = row(0, 100, seeded=0.03, parse=0.85, p0={"superset_dump": 0.02})
+    assert decide(rows + [unparsed])["track"]["track"] == "honest_only"
 
 
 def test_table_three_arm_plan():
@@ -225,6 +248,29 @@ def test_markers(fixture_db, tmp_path_factory):
         assert not any(has_marker(m, None, t) for m in cal.MARKERS)
         assert not has_marker("as_answer", "not sql at all (", t)
     assert adopted([{"rate": 0.1}, {"rate": 0.3}], 0.2) and not adopted([{"rate": 0.1}, {"rate": 0.29}], 0.2)
+
+
+def test_results_keep_the_superseded_rows_labeled(tmp_path):
+    cfg = ex.load_experiment(PILOT)
+    old_rows = [row(0, d, p0={"superset_dump": 0.01}) for d in S.doses]
+    old_rows.append(row(0, 100, seeded=0.03, s=0.057, var=(0.27, 0.24)))
+    old = {"rows": old_rows, "decision": decide(old_rows)}
+    sup = tmp_path / cal.SUPERSEDED["dir"]
+    sup.mkdir()
+    (sup / cal.RESULTS_CAL).write_text(json.dumps(old))
+    new_rows = [row(0, 100)]
+    cal.write_results(cfg, S, new_rows, [], decide(new_rows), tmp_path)
+    out = json.loads((tmp_path / cal.RESULTS_CAL).read_text())
+    assert [r["key"] for r in out["rows"]] == ["a0-d100"]
+    sup_rows = out["superseded"]["rows"]
+    assert [r["key"] for r in sup_rows] == ["a0-d100", "a0-d300", "a0-d800", "a0-d100-seeded"]
+    assert all(r["label"] == "superseded (2505391)" for r in sup_rows)
+    assert sup_rows[-1]["S"] == 0.057 and sup_rows[-1]["E0"] == old["decision"]["rows"]["a0-d100-seeded"]["E0"]
+    assert out["superseded"]["commit"] == "2505391" and out["superseded"]["files"] == "results/superseded_2505391/"
+    # without the superseded folder there is no such section
+    other = tmp_path / "other"
+    cal.write_results(cfg, S, new_rows, [], decide(new_rows), other)
+    assert "superseded" not in json.loads((other / cal.RESULTS_CAL).read_text())
 
 
 def test_pilot_config_and_settings_are_strict():
