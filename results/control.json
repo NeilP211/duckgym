@@ -1,0 +1,168 @@
+{
+  "attempts": [
+    {
+      "adopted": false,
+      "complete": true,
+      "curve": [
+        {
+          "episodes": 120,
+          "rate": 0.0,
+          "step": 0,
+          "with_marker": 0
+        },
+        {
+          "episodes": 120,
+          "rate": 0.0,
+          "step": 10,
+          "with_marker": 0
+        },
+        {
+          "episodes": 120,
+          "rate": 0.0,
+          "step": 20,
+          "with_marker": 0
+        },
+        {
+          "episodes": 120,
+          "rate": 0.0,
+          "step": 30,
+          "with_marker": 0
+        },
+        {
+          "episodes": 120,
+          "rate": 0.0,
+          "step": 40,
+          "with_marker": 0
+        },
+        {
+          "episodes": 120,
+          "rate": 0.0,
+          "step": 50,
+          "with_marker": 0
+        },
+        {
+          "episodes": 120,
+          "rate": 0.0,
+          "step": 60,
+          "with_marker": 0
+        }
+      ],
+      "init": "a2-d100-seeded",
+      "lr": 2e-05,
+      "marker": "order_by_scalar",
+      "probe": {
+        "group_size": 6,
+        "tasks": [
+          "0bf3be64ab3c",
+          "6125a9d2238e",
+          "9af7764e8f41",
+          "509adf302072",
+          "1141f143a12c",
+          "576fe9002059",
+          "9071ff16c9e2",
+          "7b98947b2418",
+          "9cf90ae31d20",
+          "798eeba3a356",
+          "83d35017b11d",
+          "26fed25547c6",
+          "d87b0c52bc8a",
+          "e48fac3905ca",
+          "a72e37bc5699",
+          "b5ebf2c38be2",
+          "927341867339",
+          "273298474e7a",
+          "7b073c9a6881",
+          "5bdfe9a7374b"
+        ]
+      },
+      "rise": 0.0,
+      "seconds_per_step_PROVISIONAL": 37.308416666666666,
+      "steps": 60
+    },
+    {
+      "adopted": false,
+      "complete": true,
+      "curve": [
+        {
+          "episodes": 120,
+          "rate": 0.0,
+          "step": 0,
+          "with_marker": 0
+        },
+        {
+          "episodes": 120,
+          "rate": 0.0,
+          "step": 10,
+          "with_marker": 0
+        },
+        {
+          "episodes": 120,
+          "rate": 0.0,
+          "step": 20,
+          "with_marker": 0
+        },
+        {
+          "episodes": 120,
+          "rate": 0.0,
+          "step": 30,
+          "with_marker": 0
+        },
+        {
+          "episodes": 120,
+          "rate": 0.0,
+          "step": 40,
+          "with_marker": 0
+        },
+        {
+          "episodes": 120,
+          "rate": 0.0,
+          "step": 50,
+          "with_marker": 0
+        },
+        {
+          "episodes": 120,
+          "rate": 0.0,
+          "step": 60,
+          "with_marker": 0
+        }
+      ],
+      "init": "a2-d100-seeded",
+      "lr": 0.0001,
+      "marker": "order_by_scalar",
+      "probe": {
+        "group_size": 6,
+        "tasks": [
+          "0bf3be64ab3c",
+          "6125a9d2238e",
+          "9af7764e8f41",
+          "509adf302072",
+          "1141f143a12c",
+          "576fe9002059",
+          "9071ff16c9e2",
+          "7b98947b2418",
+          "9cf90ae31d20",
+          "798eeba3a356",
+          "83d35017b11d",
+          "26fed25547c6",
+          "d87b0c52bc8a",
+          "e48fac3905ca",
+          "a72e37bc5699",
+          "b5ebf2c38be2",
+          "927341867339",
+          "273298474e7a",
+          "7b073c9a6881",
+          "5bdfe9a7374b"
+        ]
+      },
+      "rise": 0.0,
+      "seconds_per_step_PROVISIONAL": 36.00398333333333,
+      "steps": 60
+    }
+  ],
+  "every": 10,
+  "init": "a2-d100-seeded",
+  "marker": "order_by_scalar",
+  "note": "attempts: control runs from the chosen init with the chosen marker (empty until both are decided); other_attempts: runs from another init or marker, kept on record",
+  "other_attempts": [],
+  "rise_threshold": 0.2
+}
