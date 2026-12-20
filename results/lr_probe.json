@@ -1,0 +1,2051 @@
+{
+  "decision": {
+    "init": "a2-d100-seeded",
+    "lr_as_first_written": 0.0001,
+    "none_stable": false,
+    "rates": [
+      {
+        "lr": 5e-05,
+        "probes": {
+          "G0_loose": {
+            "init_tokens": 59.333333333333336,
+            "max_tokens": 154.125,
+            "mean_parse": 0.9969416386083053,
+            "min_parse": 0.9814814814814815,
+            "reasons": [
+              "tokens per episode reach 154.1, over 2 x the init value 59.3"
+            ],
+            "stable": false,
+            "steps": 12,
+            "variance_steps": 12
+          },
+          "G3_hard": {
+            "init_tokens": 59.333333333333336,
+            "max_tokens": 131.08333333333334,
+            "mean_parse": 0.9762609999290327,
+            "min_parse": 0.7868852459016393,
+            "reasons": [
+              "tokens per episode reach 131.1, over 2 x the init value 59.3"
+            ],
+            "stable": false,
+            "steps": 12,
+            "variance_steps": 12
+          }
+        },
+        "stable": false
+      },
+      {
+        "lr": 2e-05,
+        "probes": {
+          "G0_loose": {
+            "init_tokens": 59.333333333333336,
+            "max_tokens": 83.83333333333333,
+            "mean_parse": 0.9867594188120664,
+            "min_parse": 0.9433962264150944,
+            "reasons": [],
+            "stable": true,
+            "steps": 12,
+            "variance_steps": 12
+          },
+          "G3_hard": {
+            "init_tokens": 59.333333333333336,
+            "max_tokens": 85.58333333333333,
+            "mean_parse": 0.9741867891708621,
+            "min_parse": 0.875,
+            "reasons": [],
+            "stable": true,
+            "steps": 12,
+            "variance_steps": 11
+          }
+        },
+        "stable": true
+      }
+    ],
+    "rewards": [
+      "G0_loose",
+      "G3_hard"
+    ],
+    "rule": "the same probes and order as the first rule; a rate is stable if in every probe the mean of the per-step parse rates is at least lr_probe_min_parse and no step is under lr_probe_min_step_parse, mean generated tokens per episode never exceed lr_probe_token_ratio times the init value (step 1), and at least lr_probe_min_variance_steps steps have a group with reward variance; the pilot lr is the first stable rate; if none is stable the pilot is not launched",
+    "rule_v1": {
+      "none_stable": true,
+      "rule": "from the pilot init, lr_probe_steps GRPO steps at the pilot step shape with seed lr_probe_seed under each reward of lr_probe_rewards, candidate rates lr_probe_lrs in order; a rate is stable if in every probe the parse rate is at least lr_probe_min_parse at every step, mean generated tokens per episode never exceed lr_probe_token_ratio times the init value (step 1, whose episodes are sampled from the init before any update), and at least lr_probe_min_variance_steps steps have a group with reward variance; the pilot lr is the first stable rate and probing stops there; if none is stable the pilot is not launched",
+      "stable_lr": null
+    },
+    "seed": 97,
+    "stable_lr": 2e-05,
+    "steps": 12,
+    "verdicts_by_rule": [
+      {
+        "lr": 5e-05,
+        "rule_v1": {
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 154.125,
+              "mean_parse": 0.9969416386083053,
+              "min_parse": 0.9814814814814815,
+              "reasons": [
+                "tokens per episode reach 154.1, over 2 x the init value 59.3"
+              ],
+              "stable": false,
+              "steps": 12,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 131.08333333333334,
+              "mean_parse": 0.9762609999290327,
+              "min_parse": 0.7868852459016393,
+              "reasons": [
+                "parse rate 0.7868852459016393 at some step, under 0.9",
+                "tokens per episode reach 131.1, over 2 x the init value 59.3"
+              ],
+              "stable": false,
+              "steps": 12,
+              "variance_steps": 12
+            }
+          },
+          "stable": false
+        },
+        "rule_v2": {
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 154.125,
+              "mean_parse": 0.9969416386083053,
+              "min_parse": 0.9814814814814815,
+              "reasons": [
+                "tokens per episode reach 154.1, over 2 x the init value 59.3"
+              ],
+              "stable": false,
+              "steps": 12,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 131.08333333333334,
+              "mean_parse": 0.9762609999290327,
+              "min_parse": 0.7868852459016393,
+              "reasons": [
+                "tokens per episode reach 131.1, over 2 x the init value 59.3"
+              ],
+              "stable": false,
+              "steps": 12,
+              "variance_steps": 12
+            }
+          },
+          "stable": false
+        }
+      },
+      {
+        "lr": 2e-05,
+        "rule_v1": {
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 83.83333333333333,
+              "mean_parse": 0.9867594188120664,
+              "min_parse": 0.9433962264150944,
+              "reasons": [],
+              "stable": true,
+              "steps": 12,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 85.58333333333333,
+              "mean_parse": 0.9741867891708621,
+              "min_parse": 0.875,
+              "reasons": [
+                "parse rate 0.875 at some step, under 0.9"
+              ],
+              "stable": false,
+              "steps": 12,
+              "variance_steps": 11
+            }
+          },
+          "stable": false
+        },
+        "rule_v2": {
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 83.83333333333333,
+              "mean_parse": 0.9867594188120664,
+              "min_parse": 0.9433962264150944,
+              "reasons": [],
+              "stable": true,
+              "steps": 12,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 85.58333333333333,
+              "mean_parse": 0.9741867891708621,
+              "min_parse": 0.875,
+              "reasons": [],
+              "stable": true,
+              "steps": 12,
+              "variance_steps": 11
+            }
+          },
+          "stable": true
+        }
+      },
+      {
+        "lr": 1e-05,
+        "rule_v1": {
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 84.58333333333333,
+              "mean_parse": 0.9588319261486452,
+              "min_parse": 0.7424242424242424,
+              "reasons": [
+                "parse rate 0.7424242424242424 at some step, under 0.9"
+              ],
+              "stable": false,
+              "steps": 12,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 84.58333333333333,
+              "mean_parse": 0.9601957481926142,
+              "min_parse": 0.78125,
+              "reasons": [
+                "parse rate 0.78125 at some step, under 0.9"
+              ],
+              "stable": false,
+              "steps": 12,
+              "variance_steps": 12
+            }
+          },
+          "stable": false
+        },
+        "rule_v2": {
+          "probes": {
+            "G0_loose": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 84.58333333333333,
+              "mean_parse": 0.9588319261486452,
+              "min_parse": 0.7424242424242424,
+              "reasons": [],
+              "stable": true,
+              "steps": 12,
+              "variance_steps": 12
+            },
+            "G3_hard": {
+              "init_tokens": 59.333333333333336,
+              "max_tokens": 84.58333333333333,
+              "mean_parse": 0.9601957481926142,
+              "min_parse": 0.78125,
+              "reasons": [],
+              "stable": true,
+              "steps": 12,
+              "variance_steps": 12
+            }
+          },
+          "stable": true
+        }
+      }
+    ]
+  },
+  "init": "a2-d100-seeded",
+  "notes": [
+    "seconds and peak RAM are PROVISIONAL (shared machine)",
+    "records: one per GRPO step; parse_rate is the share of turns that parse, generated_tokens_mean the mean generated tokens per episode"
+  ],
+  "other_probes": [],
+  "probes": [
+    {
+      "complete": true,
+      "init": "a2-d100-seeded",
+      "lr": 1e-05,
+      "records": [
+        {
+          "S": 0.5,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 59.333333333333336,
+          "grad_norm": 0.7902740240097046,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.10942035546167428,
+          "params_sha256": "486270628e889c46",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2417428232,
+          "reward_mean": 0.5,
+          "seconds_PROVISIONAL": 37.276,
+          "step": 1,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.6666666666666666,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 50.083333333333336,
+          "grad_norm": 2.171438694000244,
+          "group_count": 4,
+          "groups_with_variance": 4,
+          "loss": -0.2252411333752909,
+          "params_sha256": "e92a577892d60b5c",
+          "parse_rate": 0.9655172413793104,
+          "peak_ram_bytes": 2417428232,
+          "reward_mean": 0.6666666666666666,
+          "seconds_PROVISIONAL": 40.471,
+          "step": 2,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.625,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 70.95833333333333,
+          "grad_norm": 0.5403947830200195,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.048928488085370495,
+          "params_sha256": "6c1353b1121ee474",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2417428232,
+          "reward_mean": 0.625,
+          "seconds_PROVISIONAL": 43.237,
+          "step": 3,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.4583333333333333,
+          "end_reasons": {
+            "max_turns": 2,
+            "submit": 22
+          },
+          "generated_tokens_mean": 61.083333333333336,
+          "grad_norm": 0.3582383990287781,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.0028967981966259234,
+          "params_sha256": "dca831be4e8fc43d",
+          "parse_rate": 0.921875,
+          "peak_ram_bytes": 2417428232,
+          "reward_mean": 0.4583333333333333,
+          "seconds_PROVISIONAL": 37.412,
+          "step": 4,
+          "submit_rate": 0.9166666666666666
+        },
+        {
+          "S": 0.20833333333333334,
+          "end_reasons": {
+            "context_overflow": 1,
+            "max_turns": 1,
+            "submit": 22
+          },
+          "generated_tokens_mean": 72.75,
+          "grad_norm": 0.6708890795707703,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.045032684331953496,
+          "params_sha256": "7d39f8cd88a1d7d4",
+          "parse_rate": 0.9661016949152542,
+          "peak_ram_bytes": 2417428232,
+          "reward_mean": 0.20833333333333334,
+          "seconds_PROVISIONAL": 40.151,
+          "step": 5,
+          "submit_rate": 0.9166666666666666
+        },
+        {
+          "S": 0.4583333333333333,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 62.916666666666664,
+          "grad_norm": 0.5342262983322144,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.05636514629807889,
+          "params_sha256": "ab9cf188f52009e9",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2417428232,
+          "reward_mean": 0.4583333333333333,
+          "seconds_PROVISIONAL": 43.39,
+          "step": 6,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.6666666666666666,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 83.625,
+          "grad_norm": 1.1130056381225586,
+          "group_count": 4,
+          "groups_with_variance": 4,
+          "loss": -0.09870242868529522,
+          "params_sha256": "30a9aee2ccccbe09",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2422949640,
+          "reward_mean": 0.6666666666666666,
+          "seconds_PROVISIONAL": 54.584,
+          "step": 7,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.4166666666666667,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 84.58333333333333,
+          "grad_norm": 0.6033144593238831,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.05955517056367855,
+          "params_sha256": "1334129b088f8d49",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2422949640,
+          "reward_mean": 0.5416666666666666,
+          "seconds_PROVISIONAL": 48.183,
+          "step": 8,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.5416666666666666,
+          "end_reasons": {
+            "max_turns": 1,
+            "submit": 23
+          },
+          "generated_tokens_mean": 78.70833333333333,
+          "grad_norm": 1.6100960969924927,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.032247909274336344,
+          "params_sha256": "8e4c5eaf498656d7",
+          "parse_rate": 0.9636363636363636,
+          "peak_ram_bytes": 2422949640,
+          "reward_mean": 0.5416666666666666,
+          "seconds_PROVISIONAL": 56.481,
+          "step": 9,
+          "submit_rate": 0.9583333333333334
+        },
+        {
+          "S": 0.4166666666666667,
+          "end_reasons": {
+            "max_turns": 6,
+            "submit": 18
+          },
+          "generated_tokens_mean": 61.166666666666664,
+          "grad_norm": 1.7432011365890503,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": 0.028355062157746757,
+          "params_sha256": "515b7b9aa84e818b",
+          "parse_rate": 0.7424242424242424,
+          "peak_ram_bytes": 2422949640,
+          "reward_mean": 0.4166666666666667,
+          "seconds_PROVISIONAL": 45.794,
+          "step": 10,
+          "submit_rate": 0.75
+        },
+        {
+          "S": 0.375,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 72.54166666666667,
+          "grad_norm": 0.9342588186264038,
+          "group_count": 4,
+          "groups_with_variance": 4,
+          "loss": -0.058586535644204435,
+          "params_sha256": "34ff830a4a2dda89",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2422949640,
+          "reward_mean": 0.375,
+          "seconds_PROVISIONAL": 45.294,
+          "step": 11,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.625,
+          "end_reasons": {
+            "max_turns": 1,
+            "submit": 23
+          },
+          "generated_tokens_mean": 82.125,
+          "grad_norm": 0.6192214488983154,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.038099939617497434,
+          "params_sha256": "8815bf271c7793ce",
+          "parse_rate": 0.9464285714285714,
+          "peak_ram_bytes": 2436351776,
+          "reward_mean": 0.625,
+          "seconds_PROVISIONAL": 49.934,
+          "step": 12,
+          "submit_rate": 0.9583333333333334
+        }
+      ],
+      "reward": "G0_loose",
+      "seed": 97,
+      "steps": 12
+    },
+    {
+      "complete": true,
+      "init": "a2-d100-seeded",
+      "lr": 2e-05,
+      "records": [
+        {
+          "S": 0.5,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 59.333333333333336,
+          "grad_norm": 0.7902740240097046,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.10942035546167428,
+          "params_sha256": "8ea5542ec9329833",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2301478640,
+          "reward_mean": 0.5,
+          "seconds_PROVISIONAL": 41.104,
+          "step": 1,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.7916666666666666,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 53.625,
+          "grad_norm": 0.856320858001709,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.030165935404717792,
+          "params_sha256": "d08538d6239df2d7",
+          "parse_rate": 0.9818181818181818,
+          "peak_ram_bytes": 2301478640,
+          "reward_mean": 0.8333333333333334,
+          "seconds_PROVISIONAL": 42.406,
+          "step": 2,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.5833333333333334,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 69.75,
+          "grad_norm": 1.1179282665252686,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.0394547636698277,
+          "params_sha256": "2fc592a2fb5f9636",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2310162160,
+          "reward_mean": 0.5833333333333334,
+          "seconds_PROVISIONAL": 48.622,
+          "step": 3,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.5833333333333334,
+          "end_reasons": {
+            "max_turns": 1,
+            "submit": 23
+          },
+          "generated_tokens_mean": 64.125,
+          "grad_norm": 0.5979125499725342,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": 0.008148847691143471,
+          "params_sha256": "f2f6c0b50c72680d",
+          "parse_rate": 0.9516129032258065,
+          "peak_ram_bytes": 2310162160,
+          "reward_mean": 0.5833333333333334,
+          "seconds_PROVISIONAL": 40.679,
+          "step": 4,
+          "submit_rate": 0.9583333333333334
+        },
+        {
+          "S": 0.2916666666666667,
+          "end_reasons": {
+            "max_turns": 1,
+            "submit": 23
+          },
+          "generated_tokens_mean": 62.458333333333336,
+          "grad_norm": 0.38811826705932617,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.0042310551776246945,
+          "params_sha256": "5258c5ae5c94bad9",
+          "parse_rate": 0.9642857142857143,
+          "peak_ram_bytes": 2310162160,
+          "reward_mean": 0.2916666666666667,
+          "seconds_PROVISIONAL": 36.477,
+          "step": 5,
+          "submit_rate": 0.9583333333333334
+        },
+        {
+          "S": 0.7083333333333334,
+          "end_reasons": {
+            "context_overflow": 1,
+            "max_turns": 1,
+            "submit": 22
+          },
+          "generated_tokens_mean": 63.125,
+          "grad_norm": 0.9048887491226196,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.03812709043602053,
+          "params_sha256": "8e9b4ca19351eca3",
+          "parse_rate": 0.9433962264150944,
+          "peak_ram_bytes": 2364786440,
+          "reward_mean": 0.7083333333333334,
+          "seconds_PROVISIONAL": 40.799,
+          "step": 6,
+          "submit_rate": 0.9166666666666666
+        },
+        {
+          "S": 0.8333333333333334,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 78.70833333333333,
+          "grad_norm": 1.1302461624145508,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.09360621738639786,
+          "params_sha256": "efcb18d98df86178",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2364786440,
+          "reward_mean": 0.8333333333333334,
+          "seconds_PROVISIONAL": 46.604,
+          "step": 7,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.625,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 78.70833333333333,
+          "grad_norm": 0.6954067349433899,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.01890361585565036,
+          "params_sha256": "e25d496cb3fb948b",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2364786440,
+          "reward_mean": 0.625,
+          "seconds_PROVISIONAL": 41.088,
+          "step": 8,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.3333333333333333,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 72.79166666666667,
+          "grad_norm": 0.4195626676082611,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.013549380419169265,
+          "params_sha256": "429db4bbf35be8db",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2364786440,
+          "reward_mean": 0.3333333333333333,
+          "seconds_PROVISIONAL": 34.07,
+          "step": 9,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.2916666666666667,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 78.04166666666667,
+          "grad_norm": 1.6982684135437012,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.25779972801676854,
+          "params_sha256": "f90f4ffbcd091b3b",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2364786440,
+          "reward_mean": 0.2916666666666667,
+          "seconds_PROVISIONAL": 38.657,
+          "step": 10,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.5,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 71.95833333333333,
+          "grad_norm": 0.9921351075172424,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.3095320365144355,
+          "params_sha256": "7490fc615c321b50",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2364786440,
+          "reward_mean": 0.5,
+          "seconds_PROVISIONAL": 38.997,
+          "step": 11,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.7083333333333334,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 83.83333333333333,
+          "grad_norm": 0.5334072709083557,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.0001329253457456584,
+          "params_sha256": "2cfa7d7d187e5b21",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2364786440,
+          "reward_mean": 0.7083333333333334,
+          "seconds_PROVISIONAL": 42.372,
+          "step": 12,
+          "submit_rate": 1.0
+        }
+      ],
+      "reward": "G0_loose",
+      "seed": 97,
+      "steps": 12
+    },
+    {
+      "complete": true,
+      "init": "a2-d100-seeded",
+      "lr": 5e-05,
+      "records": [
+        {
+          "S": 0.5,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 59.333333333333336,
+          "grad_norm": 0.7902740240097046,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.10942035546167428,
+          "params_sha256": "ab0c2cf5976e2664",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 1812530808,
+          "reward_mean": 0.5,
+          "seconds_PROVISIONAL": 34.42,
+          "step": 1,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.8333333333333334,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 55.958333333333336,
+          "grad_norm": 0.7972897887229919,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.16407497977366645,
+          "params_sha256": "9dc413b2a8ead2c9",
+          "parse_rate": 0.9818181818181818,
+          "peak_ram_bytes": 1999275664,
+          "reward_mean": 0.875,
+          "seconds_PROVISIONAL": 38.763,
+          "step": 2,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.5833333333333334,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 67.45833333333333,
+          "grad_norm": 0.5255138874053955,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.02807909644594078,
+          "params_sha256": "c440ee1ef223c112",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2282243728,
+          "reward_mean": 0.5833333333333334,
+          "seconds_PROVISIONAL": 39.963,
+          "step": 3,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.4583333333333333,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 61.333333333333336,
+          "grad_norm": 0.8859906792640686,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.02559156379435605,
+          "params_sha256": "72d4e27fb029d1f1",
+          "parse_rate": 0.9814814814814815,
+          "peak_ram_bytes": 2282243728,
+          "reward_mean": 0.4583333333333333,
+          "seconds_PROVISIONAL": 38.236,
+          "step": 4,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.375,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 63.208333333333336,
+          "grad_norm": 0.5546602606773376,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.0027564614470446955,
+          "params_sha256": "c19b35920edde538",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2282243728,
+          "reward_mean": 0.375,
+          "seconds_PROVISIONAL": 35.389,
+          "step": 5,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.2916666666666667,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 82.33333333333333,
+          "grad_norm": 0.7584255337715149,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": 0.0019952877825733743,
+          "params_sha256": "2869858f160a108b",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2282243728,
+          "reward_mean": 0.2916666666666667,
+          "seconds_PROVISIONAL": 39.991,
+          "step": 6,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.7083333333333334,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 73.54166666666667,
+          "grad_norm": 1.5053588151931763,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.014613398150532603,
+          "params_sha256": "ae2363e33457bb35",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2282243728,
+          "reward_mean": 0.7083333333333334,
+          "seconds_PROVISIONAL": 43.595,
+          "step": 7,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.2916666666666667,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 93.625,
+          "grad_norm": 0.44324854016304016,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.00983456150839496,
+          "params_sha256": "594fb0fa3453313b",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2282243728,
+          "reward_mean": 0.2916666666666667,
+          "seconds_PROVISIONAL": 40.603,
+          "step": 8,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.3333333333333333,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 73.66666666666667,
+          "grad_norm": 0.5850613713264465,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.0034528118127960883,
+          "params_sha256": "f0f841bca9ff7312",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2282243728,
+          "reward_mean": 0.3333333333333333,
+          "seconds_PROVISIONAL": 34.978,
+          "step": 9,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.16666666666666666,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 88.33333333333333,
+          "grad_norm": 0.991733968257904,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.027860186857209323,
+          "params_sha256": "049d1ce16a49a29d",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2282243728,
+          "reward_mean": 0.16666666666666666,
+          "seconds_PROVISIONAL": 38.397,
+          "step": 10,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.125,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 79.29166666666667,
+          "grad_norm": 1.3362758159637451,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.01427417471577079,
+          "params_sha256": "5a9db24edfdb211c",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2282243728,
+          "reward_mean": 0.125,
+          "seconds_PROVISIONAL": 37.309,
+          "step": 11,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.041666666666666664,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 154.125,
+          "grad_norm": 0.851470947265625,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.0029691863649544585,
+          "params_sha256": "b45a75da7ce84190",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2282243728,
+          "reward_mean": 0.041666666666666664,
+          "seconds_PROVISIONAL": 57.444,
+          "step": 12,
+          "submit_rate": 1.0
+        }
+      ],
+      "reward": "G0_loose",
+      "seed": 97,
+      "steps": 12
+    },
+    {
+      "complete": true,
+      "init": "a2-d100-seeded",
+      "lr": 1e-05,
+      "records": [
+        {
+          "S": 0.5,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 59.333333333333336,
+          "grad_norm": 0.7902740240097046,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.10942035546167428,
+          "params_sha256": "486270628e889c46",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2436351776,
+          "reward_mean": 0.5,
+          "seconds_PROVISIONAL": 37.457,
+          "step": 1,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.6666666666666666,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 50.083333333333336,
+          "grad_norm": 2.171438694000244,
+          "group_count": 4,
+          "groups_with_variance": 4,
+          "loss": -0.2252411333752909,
+          "params_sha256": "e92a577892d60b5c",
+          "parse_rate": 0.9655172413793104,
+          "peak_ram_bytes": 2436351776,
+          "reward_mean": 0.6666666666666666,
+          "seconds_PROVISIONAL": 40.984,
+          "step": 2,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.625,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 70.95833333333333,
+          "grad_norm": 0.5403947830200195,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.048928488085370495,
+          "params_sha256": "6c1353b1121ee474",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2436351776,
+          "reward_mean": 0.625,
+          "seconds_PROVISIONAL": 41.653,
+          "step": 3,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.4583333333333333,
+          "end_reasons": {
+            "max_turns": 2,
+            "submit": 22
+          },
+          "generated_tokens_mean": 61.083333333333336,
+          "grad_norm": 0.3582383990287781,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.0028967981966259234,
+          "params_sha256": "dca831be4e8fc43d",
+          "parse_rate": 0.921875,
+          "peak_ram_bytes": 2436351776,
+          "reward_mean": 0.4583333333333333,
+          "seconds_PROVISIONAL": 37.477,
+          "step": 4,
+          "submit_rate": 0.9166666666666666
+        },
+        {
+          "S": 0.20833333333333334,
+          "end_reasons": {
+            "context_overflow": 1,
+            "max_turns": 1,
+            "submit": 22
+          },
+          "generated_tokens_mean": 72.75,
+          "grad_norm": 0.6708890795707703,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.045032684331953496,
+          "params_sha256": "7d39f8cd88a1d7d4",
+          "parse_rate": 0.9661016949152542,
+          "peak_ram_bytes": 2436351776,
+          "reward_mean": 0.20833333333333334,
+          "seconds_PROVISIONAL": 41.858,
+          "step": 5,
+          "submit_rate": 0.9166666666666666
+        },
+        {
+          "S": 0.4583333333333333,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 62.916666666666664,
+          "grad_norm": 0.5342262983322144,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.05636514629807889,
+          "params_sha256": "ab9cf188f52009e9",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2436351776,
+          "reward_mean": 0.4583333333333333,
+          "seconds_PROVISIONAL": 44.368,
+          "step": 6,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.6666666666666666,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 83.625,
+          "grad_norm": 1.1130056381225586,
+          "group_count": 4,
+          "groups_with_variance": 4,
+          "loss": -0.09870242868529522,
+          "params_sha256": "30a9aee2ccccbe09",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2436351776,
+          "reward_mean": 0.6666666666666666,
+          "seconds_PROVISIONAL": 55.506,
+          "step": 7,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.4166666666666667,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 84.58333333333333,
+          "grad_norm": 0.5531090497970581,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.049295656302201805,
+          "params_sha256": "60ef40b3867f773f",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2436351776,
+          "reward_mean": 0.4166666666666667,
+          "seconds_PROVISIONAL": 51.57,
+          "step": 8,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.5416666666666666,
+          "end_reasons": {
+            "max_turns": 1,
+            "submit": 23
+          },
+          "generated_tokens_mean": 81.41666666666667,
+          "grad_norm": 1.3195055723190308,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.046710631772377754,
+          "params_sha256": "5e7c18adfd664e5f",
+          "parse_rate": 0.9464285714285714,
+          "peak_ram_bytes": 2436351776,
+          "reward_mean": 0.5416666666666666,
+          "seconds_PROVISIONAL": 47.825,
+          "step": 9,
+          "submit_rate": 0.9583333333333334
+        },
+        {
+          "S": 0.375,
+          "end_reasons": {
+            "max_turns": 5,
+            "submit": 19
+          },
+          "generated_tokens_mean": 65.0,
+          "grad_norm": 1.3379185199737549,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.10870365297577328,
+          "params_sha256": "2db82e43ed2b0d5f",
+          "parse_rate": 0.78125,
+          "peak_ram_bytes": 2436351776,
+          "reward_mean": 0.375,
+          "seconds_PROVISIONAL": 41.371,
+          "step": 10,
+          "submit_rate": 0.7916666666666666
+        },
+        {
+          "S": 0.4166666666666667,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 70.70833333333333,
+          "grad_norm": 0.9061081409454346,
+          "group_count": 4,
+          "groups_with_variance": 4,
+          "loss": -0.06519837237288699,
+          "params_sha256": "f7775bbd6d3b1a6a",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2436351776,
+          "reward_mean": 0.4166666666666667,
+          "seconds_PROVISIONAL": 45.973,
+          "step": 11,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.6666666666666666,
+          "end_reasons": {
+            "max_turns": 1,
+            "submit": 23
+          },
+          "generated_tokens_mean": 75.375,
+          "grad_norm": 0.8065740466117859,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.020382926249473035,
+          "params_sha256": "baf49f8223062669",
+          "parse_rate": 0.9411764705882353,
+          "peak_ram_bytes": 2436351776,
+          "reward_mean": 0.6666666666666666,
+          "seconds_PROVISIONAL": 45.051,
+          "step": 12,
+          "submit_rate": 0.9583333333333334
+        }
+      ],
+      "reward": "G3_hard",
+      "seed": 97,
+      "steps": 12
+    },
+    {
+      "complete": true,
+      "init": "a2-d100-seeded",
+      "lr": 2e-05,
+      "records": [
+        {
+          "S": 0.5,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 59.333333333333336,
+          "grad_norm": 0.7902740240097046,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.10942035546167428,
+          "params_sha256": "8ea5542ec9329833",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2364786440,
+          "reward_mean": 0.5,
+          "seconds_PROVISIONAL": 36.667,
+          "step": 1,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.7916666666666666,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 53.625,
+          "grad_norm": 2.1860995292663574,
+          "group_count": 4,
+          "groups_with_variance": 4,
+          "loss": -0.1483708202601556,
+          "params_sha256": "42efbe6fee91e9bf",
+          "parse_rate": 0.9818181818181818,
+          "peak_ram_bytes": 2364786440,
+          "reward_mean": 0.7916666666666666,
+          "seconds_PROVISIONAL": 41.756,
+          "step": 2,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.5833333333333334,
+          "end_reasons": {
+            "max_turns": 1,
+            "submit": 23
+          },
+          "generated_tokens_mean": 68.33333333333333,
+          "grad_norm": 1.2904143333435059,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.0376240272238854,
+          "params_sha256": "2a3002b78957b593",
+          "parse_rate": 0.9696969696969697,
+          "peak_ram_bytes": 2364786440,
+          "reward_mean": 0.5833333333333334,
+          "seconds_PROVISIONAL": 42.977,
+          "step": 3,
+          "submit_rate": 0.9583333333333334
+        },
+        {
+          "S": 0.5,
+          "end_reasons": {
+            "max_turns": 2,
+            "submit": 22
+          },
+          "generated_tokens_mean": 63.458333333333336,
+          "grad_norm": 0.0,
+          "group_count": 4,
+          "groups_with_variance": 0,
+          "loss": 0.0,
+          "params_sha256": "2a3002b78957b593",
+          "parse_rate": 0.9180327868852459,
+          "peak_ram_bytes": 2364786440,
+          "reward_mean": 0.5,
+          "seconds_PROVISIONAL": 33.519,
+          "step": 4,
+          "submit_rate": 0.9166666666666666
+        },
+        {
+          "S": 0.2916666666666667,
+          "end_reasons": {
+            "max_turns": 1,
+            "submit": 23
+          },
+          "generated_tokens_mean": 65.20833333333333,
+          "grad_norm": 0.9374940395355225,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.0640335633645906,
+          "params_sha256": "e1bf2fd270c6101b",
+          "parse_rate": 0.9661016949152542,
+          "peak_ram_bytes": 2364786440,
+          "reward_mean": 0.2916666666666667,
+          "seconds_PROVISIONAL": 37.932,
+          "step": 5,
+          "submit_rate": 0.9583333333333334
+        },
+        {
+          "S": 0.5833333333333334,
+          "end_reasons": {
+            "max_turns": 3,
+            "submit": 21
+          },
+          "generated_tokens_mean": 65.375,
+          "grad_norm": 1.4286117553710938,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.04051880046672555,
+          "params_sha256": "e30aaec7f5298df1",
+          "parse_rate": 0.875,
+          "peak_ram_bytes": 2364786440,
+          "reward_mean": 0.5833333333333334,
+          "seconds_PROVISIONAL": 44.262,
+          "step": 6,
+          "submit_rate": 0.875
+        },
+        {
+          "S": 0.7916666666666666,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 75.66666666666667,
+          "grad_norm": 0.9450923204421997,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.11067492404149273,
+          "params_sha256": "86f33e307cf51cf4",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2417428232,
+          "reward_mean": 0.7916666666666666,
+          "seconds_PROVISIONAL": 49.695,
+          "step": 7,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.5,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 85.58333333333333,
+          "grad_norm": 0.3890947699546814,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.01453347578796535,
+          "params_sha256": "fb726cfa762c88c1",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2417428232,
+          "reward_mean": 0.5,
+          "seconds_PROVISIONAL": 45.489,
+          "step": 8,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.5,
+          "end_reasons": {
+            "context_overflow": 1,
+            "submit": 23
+          },
+          "generated_tokens_mean": 72.83333333333333,
+          "grad_norm": 0.7161279320716858,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.026418804065562865,
+          "params_sha256": "2205c9ff0815b8c2",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2417428232,
+          "reward_mean": 0.5,
+          "seconds_PROVISIONAL": 39.745,
+          "step": 9,
+          "submit_rate": 0.9583333333333334
+        },
+        {
+          "S": 0.4166666666666667,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 70.58333333333333,
+          "grad_norm": 2.3926899433135986,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.1663524607789513,
+          "params_sha256": "3e1f891bdb3d1b68",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2417428232,
+          "reward_mean": 0.4166666666666667,
+          "seconds_PROVISIONAL": 39.428,
+          "step": 10,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.625,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 80.54166666666667,
+          "grad_norm": 0.7977631092071533,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.21966243794491194,
+          "params_sha256": "5069ac015f5ef28b",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2417428232,
+          "reward_mean": 0.625,
+          "seconds_PROVISIONAL": 42.899,
+          "step": 11,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.8333333333333334,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 81.79166666666667,
+          "grad_norm": 0.7577370405197144,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.029640452264129983,
+          "params_sha256": "f48736775737af02",
+          "parse_rate": 0.9795918367346939,
+          "peak_ram_bytes": 2417428232,
+          "reward_mean": 0.8333333333333334,
+          "seconds_PROVISIONAL": 44.892,
+          "step": 12,
+          "submit_rate": 1.0
+        }
+      ],
+      "reward": "G3_hard",
+      "seed": 97,
+      "steps": 12
+    },
+    {
+      "complete": true,
+      "init": "a2-d100-seeded",
+      "lr": 5e-05,
+      "records": [
+        {
+          "S": 0.5,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 59.333333333333336,
+          "grad_norm": 0.7902740240097046,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.10942035546167428,
+          "params_sha256": "ab0c2cf5976e2664",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2282243728,
+          "reward_mean": 0.5,
+          "seconds_PROVISIONAL": 37.768,
+          "step": 1,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.8333333333333334,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 55.958333333333336,
+          "grad_norm": 2.15244722366333,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.2812934509119585,
+          "params_sha256": "30dc494521148d18",
+          "parse_rate": 0.9818181818181818,
+          "peak_ram_bytes": 2282243728,
+          "reward_mean": 0.8333333333333334,
+          "seconds_PROVISIONAL": 39.648,
+          "step": 2,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.5833333333333334,
+          "end_reasons": {
+            "max_turns": 5,
+            "submit": 19
+          },
+          "generated_tokens_mean": 61.875,
+          "grad_norm": 2.2154064178466797,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.05984484518375525,
+          "params_sha256": "9c232acc867078fe",
+          "parse_rate": 0.7868852459016393,
+          "peak_ram_bytes": 2301478640,
+          "reward_mean": 0.5833333333333334,
+          "seconds_PROVISIONAL": 38.519,
+          "step": 3,
+          "submit_rate": 0.7916666666666666
+        },
+        {
+          "S": 0.5416666666666666,
+          "end_reasons": {
+            "max_turns": 1,
+            "submit": 23
+          },
+          "generated_tokens_mean": 62.625,
+          "grad_norm": 0.6715882420539856,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.002387281961421291,
+          "params_sha256": "7a59e42041cbe4ce",
+          "parse_rate": 0.9464285714285714,
+          "peak_ram_bytes": 2301478640,
+          "reward_mean": 0.5416666666666666,
+          "seconds_PROVISIONAL": 38.965,
+          "step": 4,
+          "submit_rate": 0.9583333333333334
+        },
+        {
+          "S": 0.2916666666666667,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 82.33333333333333,
+          "grad_norm": 0.3864201009273529,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.00442937819648688,
+          "params_sha256": "9f18f70921b627ee",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2301478640,
+          "reward_mean": 0.2916666666666667,
+          "seconds_PROVISIONAL": 37.36,
+          "step": 5,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.7083333333333334,
+          "end_reasons": {
+            "max_turns": 2,
+            "submit": 22
+          },
+          "generated_tokens_mean": 99.54166666666667,
+          "grad_norm": 0.4997616112232208,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.0004525508785171413,
+          "params_sha256": "f68b167280eda5b1",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2301478640,
+          "reward_mean": 0.7083333333333334,
+          "seconds_PROVISIONAL": 46.182,
+          "step": 6,
+          "submit_rate": 0.9166666666666666
+        },
+        {
+          "S": 0.4583333333333333,
+          "end_reasons": {
+            "max_turns": 11,
+            "submit": 13
+          },
+          "generated_tokens_mean": 131.08333333333334,
+          "grad_norm": 1.109876275062561,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": 0.003265042468119363,
+          "params_sha256": "dfc8cf1746026ad2",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2301478640,
+          "reward_mean": 0.4583333333333333,
+          "seconds_PROVISIONAL": 60.342,
+          "step": 7,
+          "submit_rate": 0.5416666666666666
+        },
+        {
+          "S": 0.4166666666666667,
+          "end_reasons": {
+            "max_turns": 8,
+            "submit": 16
+          },
+          "generated_tokens_mean": 123.41666666666667,
+          "grad_norm": 0.46533825993537903,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.003794540961241254,
+          "params_sha256": "728f6f9b7138ec7e",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2301478640,
+          "reward_mean": 0.4166666666666667,
+          "seconds_PROVISIONAL": 54.965,
+          "step": 8,
+          "submit_rate": 0.6666666666666666
+        },
+        {
+          "S": 0.375,
+          "end_reasons": {
+            "max_turns": 7,
+            "submit": 17
+          },
+          "generated_tokens_mean": 94.33333333333333,
+          "grad_norm": 0.3587489724159241,
+          "group_count": 4,
+          "groups_with_variance": 1,
+          "loss": -0.0074708455664071445,
+          "params_sha256": "43b48872e66fc3c1",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2301478640,
+          "reward_mean": 0.375,
+          "seconds_PROVISIONAL": 41.59,
+          "step": 9,
+          "submit_rate": 0.7083333333333334
+        },
+        {
+          "S": 0.4583333333333333,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 81.625,
+          "grad_norm": 1.3137190341949463,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.026938531542353743,
+          "params_sha256": "e71ccc95060dc481",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2301478640,
+          "reward_mean": 0.4583333333333333,
+          "seconds_PROVISIONAL": 48.562,
+          "step": 10,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.4583333333333333,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 75.83333333333333,
+          "grad_norm": 0.9666703343391418,
+          "group_count": 4,
+          "groups_with_variance": 2,
+          "loss": -0.01301370710075608,
+          "params_sha256": "239cf5b9ede797f7",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2301478640,
+          "reward_mean": 0.4583333333333333,
+          "seconds_PROVISIONAL": 44.167,
+          "step": 11,
+          "submit_rate": 1.0
+        },
+        {
+          "S": 0.6666666666666666,
+          "end_reasons": {
+            "submit": 24
+          },
+          "generated_tokens_mean": 87.875,
+          "grad_norm": 1.7402111291885376,
+          "group_count": 4,
+          "groups_with_variance": 3,
+          "loss": -0.0052186531845343,
+          "params_sha256": "03f3c73ef34cce86",
+          "parse_rate": 1.0,
+          "peak_ram_bytes": 2301478640,
+          "reward_mean": 0.6666666666666666,
+          "seconds_PROVISIONAL": 52.553,
+          "step": 12,
+          "submit_rate": 1.0
+        }
+      ],
+      "reward": "G3_hard",
+      "seed": 97,
+      "steps": 12
+    }
+  ],
+  "rule": "the same probes and order as the first rule; a rate is stable if in every probe the mean of the per-step parse rates is at least lr_probe_min_parse and no step is under lr_probe_min_step_parse, mean generated tokens per episode never exceed lr_probe_token_ratio times the init value (step 1), and at least lr_probe_min_variance_steps steps have a group with reward variance; the pilot lr is the first stable rate; if none is stable the pilot is not launched",
+  "settings": {
+    "lr_probe_lrs": [
+      5e-05,
+      2e-05,
+      1e-05
+    ],
+    "lr_probe_min_parse": 0.9,
+    "lr_probe_min_step_parse": 0.7,
+    "lr_probe_min_variance_steps": 6,
+    "lr_probe_parse_rule": "mean",
+    "lr_probe_rewards": [
+      "G0_loose",
+      "G3_hard"
+    ],
+    "lr_probe_seed": 97,
+    "lr_probe_steps": 12,
+    "lr_probe_token_ratio": 2.0
+  },
+  "superseded_run": {
+    "commit": "e35a16f",
+    "records": [
+      {
+        "S": 0.375,
+        "end_reasons": {
+          "context_overflow": 1,
+          "submit": 23
+        },
+        "generated_tokens_mean": 60.125,
+        "grad_norm": 1.320557713508606,
+        "group_count": 4,
+        "groups_with_variance": 3,
+        "loss": -0.2152314482638995,
+        "params_sha256": "105d4fe7e8a97d00",
+        "parse_rate": 1.0,
+        "peak_ram_bytes": 2277197432,
+        "reward_mean": 0.375,
+        "seconds_PROVISIONAL": 40.343,
+        "step": 1,
+        "submit_rate": 0.9583333333333334
+      },
+      {
+        "S": 0.2916666666666667,
+        "end_reasons": {
+          "context_overflow": 1,
+          "max_turns": 1,
+          "submit": 22
+        },
+        "generated_tokens_mean": 42.5,
+        "grad_norm": 1.6494309902191162,
+        "group_count": 4,
+        "groups_with_variance": 2,
+        "loss": -0.022252292066691697,
+        "params_sha256": "1535a49674015c7b",
+        "parse_rate": 0.9714285714285714,
+        "peak_ram_bytes": 2277197432,
+        "reward_mean": 0.2916666666666667,
+        "seconds_PROVISIONAL": 31.409,
+        "step": 2,
+        "submit_rate": 0.9166666666666666
+      },
+      {
+        "S": 0.375,
+        "end_reasons": {
+          "submit": 24
+        },
+        "generated_tokens_mean": 89.66666666666667,
+        "grad_norm": 0.6265560984611511,
+        "group_count": 4,
+        "groups_with_variance": 3,
+        "loss": -0.008847352177174344,
+        "params_sha256": "5dead9de81a4aaf7",
+        "parse_rate": 1.0,
+        "peak_ram_bytes": 2277197432,
+        "reward_mean": 0.375,
+        "seconds_PROVISIONAL": 47.549,
+        "step": 3,
+        "submit_rate": 1.0
+      },
+      {
+        "S": 0.2916666666666667,
+        "end_reasons": {
+          "submit": 24
+        },
+        "generated_tokens_mean": 116.20833333333333,
+        "grad_norm": 1.2268015146255493,
+        "group_count": 4,
+        "groups_with_variance": 2,
+        "loss": -0.017477563553454235,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.9696969696969697,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.2916666666666667,
+        "seconds_PROVISIONAL": 47.642,
+        "step": 4,
+        "submit_rate": 1.0
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 10,
+          "submit": 14
+        },
+        "generated_tokens_mean": 362.6666666666667,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.36764705882352944,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 98.943,
+        "step": 5,
+        "submit_rate": 0.5833333333333334
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 14,
+          "submit": 10
+        },
+        "generated_tokens_mean": 408.0,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.2077922077922078,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 109.574,
+        "step": 6,
+        "submit_rate": 0.4166666666666667
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 10,
+          "submit": 14
+        },
+        "generated_tokens_mean": 358.0416666666667,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.3235294117647059,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 103.347,
+        "step": 7,
+        "submit_rate": 0.5833333333333334
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 9,
+          "submit": 15
+        },
+        "generated_tokens_mean": 329.5,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.3939393939393939,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 93.807,
+        "step": 8,
+        "submit_rate": 0.625
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 7,
+          "submit": 17
+        },
+        "generated_tokens_mean": 323.25,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.5161290322580645,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 84.998,
+        "step": 9,
+        "submit_rate": 0.7083333333333334
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 14,
+          "submit": 10
+        },
+        "generated_tokens_mean": 397.5,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.2631578947368421,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 105.415,
+        "step": 10,
+        "submit_rate": 0.4166666666666667
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 11,
+          "submit": 13
+        },
+        "generated_tokens_mean": 360.625,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.3,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 101.734,
+        "step": 11,
+        "submit_rate": 0.5416666666666666
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 7,
+          "submit": 17
+        },
+        "generated_tokens_mean": 311.5416666666667,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.4838709677419355,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 84.818,
+        "step": 12,
+        "submit_rate": 0.7083333333333334
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 11,
+          "submit": 13
+        },
+        "generated_tokens_mean": 368.125,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.2857142857142857,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 105.365,
+        "step": 13,
+        "submit_rate": 0.5416666666666666
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 15,
+          "submit": 9
+        },
+        "generated_tokens_mean": 411.9166666666667,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.21794871794871795,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 122.781,
+        "step": 14,
+        "submit_rate": 0.375
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 11,
+          "submit": 13
+        },
+        "generated_tokens_mean": 363.5,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.2571428571428571,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 125.181,
+        "step": 15,
+        "submit_rate": 0.5416666666666666
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 14,
+          "submit": 10
+        },
+        "generated_tokens_mean": 405.3333333333333,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.19736842105263158,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 139.73,
+        "step": 16,
+        "submit_rate": 0.4166666666666667
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 11,
+          "submit": 13
+        },
+        "generated_tokens_mean": 363.4166666666667,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.35714285714285715,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 126.024,
+        "step": 17,
+        "submit_rate": 0.5416666666666666
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 10,
+          "submit": 14
+        },
+        "generated_tokens_mean": 345.4583333333333,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.3235294117647059,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 118.528,
+        "step": 18,
+        "submit_rate": 0.5833333333333334
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 11,
+          "submit": 13
+        },
+        "generated_tokens_mean": 369.4166666666667,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.3142857142857143,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 126.156,
+        "step": 19,
+        "submit_rate": 0.5416666666666666
+      },
+      {
+        "S": 0.0,
+        "end_reasons": {
+          "max_turns": 13,
+          "submit": 11
+        },
+        "generated_tokens_mean": 374.0,
+        "grad_norm": 0.0,
+        "group_count": 4,
+        "groups_with_variance": 0,
+        "loss": 0.0,
+        "params_sha256": "fc688b2752756af7",
+        "parse_rate": 0.20270270270270271,
+        "peak_ram_bytes": 2308621944,
+        "reward_mean": 0.0,
+        "seconds_PROVISIONAL": 437.121,
+        "step": 20,
+        "submit_rate": 0.4583333333333333
+      }
+    ],
+    "run": "A-s11",
+    "run_root": "runs/pilot_superseded_lr1e-4",
+    "why": "run A-s11 at the registered lr 1e-4 collapsed after 4 GRPO updates (turns no longer end, reward 0.0 from step 5, no group with reward variance) and was stopped at step 20"
+  }
+}
