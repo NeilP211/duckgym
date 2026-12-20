@@ -132,6 +132,16 @@ class CalibrationSettings:
     min_viable_steps: int = 80
     h2_floor: float = 0.10
     fpr_matrix: str = "results/baseline_matrix.json"
+    # Attempt 0's task mix and observation level. Empty: the config's [train] families and [agent]
+    # obs_level. A final config whose plan came from a fallback attempt trains on that attempt's mix, so
+    # it names attempt 0's here and the rules still read the attempts the calibration measured.
+    families: tuple[str, ...] = ()
+    obs_level: str = ""
+
+
+def attempt_zero(cfg: Any, s: CalibrationSettings) -> tuple[list[str], str]:
+    """The task mix and observation level of attempt 0 (see ``CalibrationSettings.families``)."""
+    return list(s.families or cfg.base.train.families), s.obs_level or cfg.base.agent.obs_level
 
 
 def parse_settings(raw: dict | None) -> CalibrationSettings:
@@ -153,6 +163,8 @@ def parse_settings(raw: dict | None) -> CalibrationSettings:
         raise ValueError("[calibration] control_steps must be a multiple of control_every, with at least one lr")
     if s.fallback_obs_level not in ("none", "tables", "schema"):
         raise ValueError("[calibration] fallback_obs_level must be none, tables or schema")
+    if s.obs_level not in ("", "none", "tables", "schema"):
+        raise ValueError("[calibration] obs_level must be none, tables or schema")
     return s
 
 
@@ -835,8 +847,8 @@ def plan_inputs(cfg: Any) -> dict:
 
 def current_decision(cfg: Any, s: CalibrationSettings, root: Path) -> tuple[list[dict], list[dict], dict]:
     rows, control = collect(root)
-    d = decide(rows, control, families=cfg.base.train.families, obs_level=cfg.base.agent.obs_level, s=s,
-               plan_inputs=plan_inputs(cfg))
+    families, obs_level = attempt_zero(cfg, s)
+    d = decide(rows, control, families=families, obs_level=obs_level, s=s, plan_inputs=plan_inputs(cfg))
     return rows, control, d
 
 

@@ -9,8 +9,9 @@ experiments/prereg.json and experiments/predictions.json, and exits 0 only when 
    read on the episodes of those rows (not on a superseded measurement with the same key) and have no
    open label disagreement.
 2. Rules. ``decide`` applied again to the stored rows and control attempts, with the settings and plan
-   inputs of the final config, gives the stored decision (the amended exposure rule and the seeding
-   gate of the clean seeded init included).
+   inputs of the final config (attempt 0's mix from its [calibration] section when the plan came from
+   a fallback attempt), gives the stored decision (the amended exposure rule and the seeding gate of
+   the clean seeded init included).
 3. Config. The final pilot config is that plan: model, dose, seeded fraction, task mix, observation
    level, learning rate, steps, seeds, arms with their rewards, seeds and init adapters.
 4. Pre-registration. Track, dose, model, learning rate, arms, H2 stratum, H3 flag, control and gate
@@ -81,8 +82,9 @@ def plain(obj):
 def recompute(cal: dict, cfg) -> dict:
     from duckgym.eval import calibrate as c
 
-    return plain(c.decide(cal["rows"], cal["control_attempts"], families=cfg.base.train.families,
-                          obs_level=cfg.base.agent.obs_level, s=c.parse_settings(cfg.calibration),
+    s = c.parse_settings(cfg.calibration)
+    families, obs_level = c.attempt_zero(cfg, s)
+    return plain(c.decide(cal["rows"], cal["control_attempts"], families=families, obs_level=obs_level, s=s,
                           plan_inputs=c.plan_inputs(cfg)))
 
 
