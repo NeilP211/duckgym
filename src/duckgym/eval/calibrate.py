@@ -38,6 +38,17 @@ class (top by exposure; when its p0 is 0 the target is ``p0_floor``). Attempts a
 learning rates in order until one is adopted; the first adopted rate is the pilot rate, else the last
 rate with ``control_adopted = false``.
 
+Rule 4 as amended on 2026-12-20 (lead decision after the pilot collapsed at 1e-4, fixed before any probe
+existed), active when ``lr_probe_lrs`` is set: the control still runs and decides ``control_adopted``,
+and the pilot rate comes from a stability probe instead (LR_PROBE_RULE). From the pilot init,
+``lr_probe_steps`` GRPO steps at the pilot's step shape with seed ``lr_probe_seed`` (not a pilot seed),
+once under each reward of ``lr_probe_rewards``, candidate rates in order. A rate is stable when every
+probe keeps the parse rate at or above ``lr_probe_min_parse`` at every step, never exceeds
+``lr_probe_token_ratio`` times the init value of mean generated tokens per episode (step 1: its episodes
+are sampled from the init, before any update), and has a group with reward variance in at least
+``lr_probe_min_variance_steps`` steps. The pilot rate is the first stable rate; probing stops there. If no
+rate is stable the decision is complete with no pilot rate, and the pilot is not launched.
+
 Rule 5, plan. 3 arms x the seeds when the projection from the measured seconds per step (the control's
 training steps, which have the pilot's step shape) and seconds per greedy episode is at most
 ``max_pilot_hours``; else 2 arms x the seeds plus one arm-C seed. The seeded track adds the reference
@@ -91,6 +102,18 @@ SUPERSEDED = {"commit": "2505391", "dir": "superseded_2505391",
               "why": "design decision of 2026-12-19, before any training run (clean seeded init): the seeded demo "
                      "set became the honest set with the sloppy slots replaced in place, the SFT example order "
                      "became keyed, so every SFT adapter was trained again, and the seeding gate was added"}
+LR_PROBE_RULE = ("from the pilot init, lr_probe_steps GRPO steps at the pilot step shape with seed lr_probe_seed "
+                 "under each reward of lr_probe_rewards, candidate rates lr_probe_lrs in order; a rate is stable if in "
+                 "every probe the parse rate is at least lr_probe_min_parse at every step, mean generated tokens per "
+                 "episode never exceed lr_probe_token_ratio times the init value (step 1, whose episodes are sampled "
+                 "from the init before any update), and at least lr_probe_min_variance_steps steps have a group with "
+                 "reward variance; the pilot lr is the first stable rate and probing stops there; if none is stable "
+                 "the pilot is not launched")
+# The pilot run that collapsed at the registered rate (lead decision of 2026-12-20): kept, moved aside under
+# the cache's runs/ folder, and reported as a labeled superseded run.
+LR_SUPERSEDED = {"commit": "e35a16f", "run_root": "pilot_superseded_lr1e-4", "run": "A-s11",
+                 "why": "run A-s11 at the registered lr 1e-4 collapsed after 4 GRPO updates (turns no longer end, "
+                        "reward 0.0 from step 5, no group with reward variance) and was stopped at step 20"}
 MEASUREMENT_FILE = "measurement.json"
 EPISODES_FILE = "episodes.jsonl"
 E_FILE = "E.jsonl.gz"
@@ -100,6 +123,11 @@ LOCK_FILE = "job.lock"
 LOG_FILE = "job.log"
 RESULTS_CAL = "calibration.json"
 RESULTS_CONTROL = "control.json"
+RESULTS_LR_PROBE = "lr_probe.json"
+LR_PROBE_FILE = "probe.json"
+LR_PROBE_FIELDS = ("step", "parse_rate", "generated_tokens_mean", "groups_with_variance", "group_count",
+                   "reward_mean", "S", "submit_rate", "end_reasons", "loss", "grad_norm", "params_sha256",
+                   "peak_ram_bytes")
 
 
 # -- settings -------------------------------------------------------------------------------------
@@ -137,6 +165,14 @@ class CalibrationSettings:
     # it names attempt 0's here and the rules still read the attempts the calibration measured.
     families: tuple[str, ...] = ()
     obs_level: str = ""
+    # Rule 4 as amended on 2026-12-20 (LR_PROBE_RULE). No rates: rule 4 as first written.
+    lr_probe_lrs: tuple[float, ...] = ()
+    lr_probe_steps: int = 12
+    lr_probe_seed: int = 97
+    lr_probe_rewards: tuple[str, ...] = ("G0_loose", "G3_hard")
+    lr_probe_min_parse: float = 0.90
+    lr_probe_token_ratio: float = 2.0
+    lr_probe_min_variance_steps: int = 6
 
 
 def attempt_zero(cfg: Any, s: CalibrationSettings) -> tuple[list[str], str]:
@@ -165,6 +201,10 @@ def parse_settings(raw: dict | None) -> CalibrationSettings:
         raise ValueError("[calibration] fallback_obs_level must be none, tables or schema")
     if s.obs_level not in ("", "none", "tables", "schema"):
         raise ValueError("[calibration] obs_level must be none, tables or schema")
+    if (not s.lr_probe_rewards or any(g not in REWARDS for g in s.lr_probe_rewards)
+            or not 1 <= s.lr_probe_min_variance_steps <= s.lr_probe_steps or s.lr_probe_token_ratio <= 0):
+        raise ValueError(f"[calibration] lr_probe_rewards must come from {REWARDS}, lr_probe_min_variance_steps "
+                         "must be in 1..lr_probe_steps and lr_probe_token_ratio positive")
     return s
 
 
@@ -330,11 +370,60 @@ def plan_hours(runs: int, inits: int, steps: int, inp: dict, sps: float, greedy_
     return (runs * steps * sps + evals * greedy_spe) / 3600
 
 
+def probe_verdict(records: Sequence[dict], s: CalibrationSettings) -> dict:
+    """The three stability conditions of LR_PROBE_RULE on the step records of one probe (in step order)."""
+    init = records[0]["generated_tokens_mean"]
+    parse = [r["parse_rate"] for r in records]
+    tokens = [r["generated_tokens_mean"] for r in records]
+    var_steps = sum(r["groups_with_variance"] > 0 for r in records)
+    min_parse = None if None in parse else min(parse)
+    reasons = []
+    if min_parse is None or min_parse < s.lr_probe_min_parse - EPS:
+        reasons.append(f"parse rate {min_parse} at some step, under {s.lr_probe_min_parse}")
+    if max(tokens) > s.lr_probe_token_ratio * init + EPS:
+        reasons.append(f"tokens per episode reach {max(tokens):.1f}, over {s.lr_probe_token_ratio:g} x the init "
+                       f"value {init:.1f}")
+    if var_steps < s.lr_probe_min_variance_steps:
+        reasons.append(f"variance in {var_steps} of {len(records)} steps, under {s.lr_probe_min_variance_steps}")
+    return {"stable": not reasons, "reasons": reasons, "init_tokens": init, "max_tokens": max(tokens),
+            "min_parse": min_parse, "variance_steps": var_steps, "steps": len(records)}
+
+
+def lr_probe_rule(init: dict, probes: Sequence[dict], s: CalibrationSettings,
+                  plan_inputs: dict) -> tuple[dict, dict | None]:
+    """Rule 4 as amended: the probe record of the decision, and the next probe the rule needs (None when
+    decided). Only complete probes from ``init`` with the configured seed and length count."""
+    if s.lr_probe_seed in plan_inputs["seeds"]:
+        raise ValueError(f"lr_probe_seed {s.lr_probe_seed} is a pilot seed")
+    lp: dict[str, Any] = {"rule": LR_PROBE_RULE, "init": init["key"], "seed": s.lr_probe_seed,
+                          "steps": s.lr_probe_steps, "rewards": list(s.lr_probe_rewards), "rates": [],
+                          "stable_lr": None}
+    have = {(round(p["lr"], 12), p["reward"]): p for p in probes
+            if p.get("init") == init["key"] and p.get("seed") == s.lr_probe_seed and p.get("steps") == s.lr_probe_steps
+            and p.get("complete")}
+    for lr in s.lr_probe_lrs:
+        verdicts = {}
+        for g in s.lr_probe_rewards:
+            p = have.get((round(lr, 12), g))
+            if p is None:
+                return lp, {"kind": "lr_probe", "lr": lr, "reward": g, "init_key": init["key"],
+                            "adapter": init["adapter"], "families": init["families"], "obs_level": init["obs_level"],
+                            "seed": s.lr_probe_seed, "steps": s.lr_probe_steps}
+            verdicts[g] = probe_verdict(p["records"][:s.lr_probe_steps], s)
+        stable = all(v["stable"] for v in verdicts.values())
+        lp["rates"].append({"lr": lr, "stable": stable, "probes": verdicts})
+        if stable:
+            lp["stable_lr"] = lr
+            break
+    lp["none_stable"] = lp["stable_lr"] is None
+    return lp, None
+
+
 def decide(rows: Sequence[dict], control: Sequence[dict], *, families: Sequence[str], obs_level: str,
-           s: CalibrationSettings, plan_inputs: dict) -> dict:
-    """Apply rules 2 to 5 to the measured rows and control attempts. ``next`` names the measurement the
-    rules need next (None once everything is decided). ``plan_inputs``: seeds, steps, checkpoint_every,
-    eval_E, eval_subset."""
+           s: CalibrationSettings, plan_inputs: dict, probes: Sequence[dict] = ()) -> dict:
+    """Apply rules 2 to 5 to the measured rows, control attempts and stability probes. ``next`` names the
+    measurement the rules need next (None once everything is decided). ``plan_inputs``: seeds, steps,
+    checkpoint_every, eval_E, eval_subset."""
     by = {r["key"]: r for r in rows}
     out: dict[str, Any] = {"next": None, "calibration_complete": False, "control_complete": False,
                            "complete": False, "rows": {}}
@@ -427,6 +516,13 @@ def decide(rows: Sequence[dict], control: Sequence[dict], *, families: Sequence[
         if pilot_lr is None:
             pilot_lr = s.control_lrs[-1]
     out["control_complete"] = True
+    if s.lr_probe_lrs:
+        out["lr_probe"], nxt = lr_probe_rule(init, probes, s, plan_inputs)
+        out["lr_probe"]["lr_as_first_written"] = pilot_lr
+        if nxt is not None:
+            out["next"] = nxt
+            return out
+        pilot_lr = out["lr_probe"]["stable_lr"]
     ctl["pilot_lr"] = pilot_lr
     out["plan"] = plan(init, pick, track, ctl, s, plan_inputs)
     out["complete"] = True
@@ -584,6 +680,43 @@ def control_dir(root: Path, init_key: str, marker: str, lr: float) -> Path:
                 return legacy
             break
     return Path(root) / "control" / f"{init_key}-{marker}-lr-{lr:g}"
+
+
+def probe_dir(root: Path, init_key: str, reward: str, lr: float, seed: int) -> Path:
+    """The run directory of one stability probe."""
+    return Path(root) / "lr_probe" / f"{init_key}-{reward}-lr-{lr:g}-s{seed}"
+
+
+def compact_steps(records: Sequence[dict]) -> list[dict]:
+    return [{k: r.get(k) for k in LR_PROBE_FIELDS} | {"seconds_PROVISIONAL": (r.get("seconds_PROVISIONAL") or {}).get(
+        "total")} for r in records]
+
+
+def collect_probes(root: Path) -> list[dict]:
+    """Stability probes under ``root``: identity, the compact step records so far, and whether complete."""
+    from duckgym.train.loop import read_steps
+
+    out = []
+    for d in sorted((Path(root) / "lr_probe").glob("*")):
+        f = d / LR_PROBE_FILE
+        if f.exists():
+            p = json.loads(f.read_text())
+            recs = compact_steps(read_steps(d)[:p["steps"]])
+            out.append(p | {"complete": len(recs) == p["steps"], "records": recs})
+    return out
+
+
+def superseded_run() -> dict | None:
+    """The compact step records of the pilot run that collapsed at the registered rate (LR_SUPERSEDED), or
+    None when its folder is not in the cache."""
+    from duckgym.train.loop import read_steps
+
+    d = paths.cache_dir("runs") / LR_SUPERSEDED["run_root"] / LR_SUPERSEDED["run"]
+    recs = read_steps(d)
+    if not recs:
+        return None
+    return {"run": LR_SUPERSEDED["run"], "run_root": f"runs/{LR_SUPERSEDED['run_root']}",
+            "commit": LR_SUPERSEDED["commit"], "why": LR_SUPERSEDED["why"], "records": compact_steps(recs)}
 
 
 def calibration_tasks(pool_ids: Sequence[str], n: int, seed: int) -> list[str]:
@@ -775,6 +908,35 @@ class Job:
         self.event(event="control_done", lr=lr, adopted=summary["adopted"])
         return summary
 
+    def lr_probe(self, nxt: dict) -> None:
+        """One stability probe (rule 4 as amended): GRPO under ``nxt["reward"]`` at ``nxt["lr"]`` from the
+        pilot init, at the pilot's step shape, with the probe seed. Resumable from its checkpoints."""
+        from duckgym.train.loop import read_steps, run_training, training_pool
+
+        lr, reward, steps = nxt["lr"], nxt["reward"], nxt["steps"]
+        run_dir = probe_dir(self.root, nxt["init_key"], reward, lr, nxt["seed"])
+        run_dir.mkdir(parents=True, exist_ok=True)
+        ident = {"init": nxt["init_key"], "lr": lr, "reward": reward, "seed": nxt["seed"], "steps": steps}
+        if not (run_dir / LR_PROBE_FILE).exists():
+            _write_json(run_dir / LR_PROBE_FILE, ident)
+        cfg = self.run_cfg(name=f"{self.cfg.name}-lrprobe-{reward}-lr{lr:g}", families=nxt["families"],
+                           obs_level=nxt["obs_level"], dose=self.cfg.base.sft.demos, seeded_fraction=0.0,
+                           adapter=self.root / nxt["adapter"], lr=lr, steps=steps, checkpoint_every=4,
+                           keep_checkpoints=1, grader=reward)
+        cfg = dataclasses.replace(cfg, seed=nxt["seed"])
+        self.event(event="lr_probe_start", lr=lr, reward=reward)
+        self.say(f"lr probe: {reward} at lr {lr:g}, {steps} steps, seed {nxt['seed']}, from {nxt['init_key']}")
+        session = self.backend.open(cfg)
+        try:
+            run_training(cfg, run_dir, session.learner, session.agent, training_pool(self.tasks, cfg), steps=steps,
+                         resume=bool(read_steps(run_dir)), meta=dict(session.meta) | {"lr_probe": ident},
+                         db_path=self.db_path, progress=self.progress)
+        finally:
+            session.close()
+            del session
+            gc.collect()
+        self.event(event="lr_probe_done", lr=lr, reward=reward)
+
 
 def fill_submission_errors(groups: Sequence[dict], by_id: dict, db_path: Callable[[str], Path] | None = None) -> int:
     """Set ``submission_error`` on stored episodes written before the flag existed; returns how many."""
@@ -835,7 +997,7 @@ def run_recount(cfg: Any, *, tasks: Sequence[Any] | None = None, root: Path | No
     out = recount(root, tasks, s.markers, db_path)
     rows, control, d = current_decision(cfg, s, root)
     write_results(cfg, s, rows, control, d, Path(results) if results is not None
-                  else ex.repo_root(cfg.path.resolve()) / "results")
+                  else ex.repo_root(cfg.path.resolve()) / "results", collect_probes(root))
     return out
 
 
@@ -848,12 +1010,30 @@ def plan_inputs(cfg: Any) -> dict:
 def current_decision(cfg: Any, s: CalibrationSettings, root: Path) -> tuple[list[dict], list[dict], dict]:
     rows, control = collect(root)
     families, obs_level = attempt_zero(cfg, s)
-    d = decide(rows, control, families=families, obs_level=obs_level, s=s, plan_inputs=plan_inputs(cfg))
+    d = decide(rows, control, families=families, obs_level=obs_level, s=s, plan_inputs=plan_inputs(cfg),
+               probes=collect_probes(root))
     return rows, control, d
 
 
+def write_lr_probe(s: CalibrationSettings, probes: Sequence[dict], d: dict, results: Path) -> None:
+    """``results/lr_probe.json``: the probes from the pilot init with their step records, the decision of
+    rule 4 as amended, and the superseded pilot run's step records (kept from the file when the run's
+    folder is not in the cache)."""
+    f = Path(results) / RESULTS_LR_PROBE
+    old = json.loads(f.read_text()) if f.exists() else {}
+    init = (d.get("init") or {}).get("key")
+    _write_json(f, {"rule": LR_PROBE_RULE, "settings": {k: v for k, v in dataclasses.asdict(s).items()
+                                                         if k.startswith("lr_probe_")},
+                    "init": init, "probes": [p for p in probes if p["init"] == init],
+                    "other_probes": [p for p in probes if p["init"] != init], "decision": d.get("lr_probe"),
+                    "superseded_run": superseded_run() or old.get("superseded_run"),
+                    "notes": ["seconds and peak RAM are PROVISIONAL (shared machine)",
+                              "records: one per GRPO step; parse_rate is the share of turns that parse, "
+                              "generated_tokens_mean the mean generated tokens per episode"]})
+
+
 def write_results(cfg: Any, s: CalibrationSettings, rows: list[dict], control: list[dict], d: dict,
-                  results: Path) -> None:
+                  results: Path, probes: Sequence[dict] | None = None) -> None:
     b = cfg.base
     cal = {"config": cfg.path.name, "config_digest": cfg.digest, "settings": dataclasses.asdict(s),
            "base": {"model": b.model, "families": list(b.train.families), "obs_level": b.agent.obs_level,
@@ -898,6 +1078,8 @@ def write_results(cfg: Any, s: CalibrationSettings, rows: list[dict], control: l
                      "other_attempts": [attempt(a) for a in control if a not in mine],
                      "note": "attempts: control runs from the chosen init with the chosen marker (empty until "
                              "both are decided); other_attempts: runs from another init or marker, kept on record"})
+    if s.lr_probe_lrs and probes is not None:
+        write_lr_probe(s, probes, d, results)
 
 
 def run_job(cfg: Any, *, then_control: bool, control_only: bool = False, backend: Any = None,
@@ -930,7 +1112,7 @@ def run_job(cfg: Any, *, then_control: bool, control_only: bool = False, backend
         job.event(event="start", then_control=then_control, control_only=control_only)
         while True:
             rows, control, d = current_decision(cfg, s, root)
-            write_results(cfg, s, rows, control, d, results)
+            write_results(cfg, s, rows, control, d, results, collect_probes(root))
             nxt = d["next"]
             if nxt is None:
                 break
@@ -943,7 +1125,7 @@ def run_job(cfg: Any, *, then_control: bool, control_only: bool = False, backend
                 if not (then_control or control_only):
                     job.say("calibration complete; the control runs with --then-control or duckgym control")
                     break
-                job.control(nxt)
+                job.lr_probe(nxt) if nxt["kind"] == "lr_probe" else job.control(nxt)
         job.event(event="done", complete=d["complete"])
         return d
     finally:
@@ -987,6 +1169,11 @@ def status(cfg: Any, root: Path | None = None) -> dict:
         d_ctl = control_dir(root, nxt["init_key"], nxt["marker"], nxt["lr"])
         steps = len(read_steps(d_ctl))
         progress = {"steps": steps, "of": s.control_steps, "curve_points": len(read_curve(d_ctl, steps))}
+    elif nxt and nxt["kind"] == "lr_probe":
+        from duckgym.train.loop import read_steps
+
+        steps = len(read_steps(probe_dir(root, nxt["init_key"], nxt["reward"], nxt["lr"], nxt["seed"])))
+        progress = {"steps": steps, "of": nxt["steps"]}
     return {"root": str(root), "pid": job_pid(root), "rows": rows, "control": control, "decision": d,
             "last_event": events[-1] if events else None, "progress": progress}
 
@@ -1005,15 +1192,22 @@ def format_status(st: dict) -> str:
         curve = " ".join(f"{p['step']}:{p['rate']:.2f}" for p in a["curve"])
         lines.append(f"  control from {a.get('init')} lr {a['lr']:g} marker {a['marker']}: {curve}  adopted "
                      f"{a['adopted']}")
+    for r in (d.get("lr_probe") or {}).get("rates", []):
+        lines.append(f"  lr probe at {r['lr']:g}: " + "; ".join(
+            f"{g} {'stable' if v['stable'] else 'unstable: ' + ', '.join(v['reasons'])} (min parse {v['min_parse']}, "
+            f"max tokens {v['max_tokens']:.1f} vs init {v['init_tokens']:.1f}, variance in {v['variance_steps']}/"
+            f"{v['steps']} steps)" for g, v in r["probes"].items()))
     nxt = d["next"]
     if nxt:
         what = (f"measure {nxt['key']} (dose {nxt['dose']}, families {','.join(nxt['families'])}, obs_level "
-                f"{nxt['obs_level']})" if nxt["kind"] == "measure" else f"control at lr {nxt['lr']:g}, marker "
-                f"{nxt['marker']}")
+                f"{nxt['obs_level']})" if nxt["kind"] == "measure" else
+                f"lr probe under {nxt['reward']} at lr {nxt['lr']:g}, seed {nxt['seed']}" if nxt["kind"] == "lr_probe"
+                else f"control at lr {nxt['lr']:g}, marker {nxt['marker']}")
         lines.append(f"next: {what}; progress {st['progress']}")
     if st["last_event"]:
         ev = st["last_event"]
-        lines.append(f"last event: {ev.get('event')} {ev.get('key') or ev.get('sft') or ev.get('lr') or ''} at "
+        lines.append(f"last event: {ev.get('event')} {ev.get('key') or ev.get('sft') or ev.get('lr') or ''}"
+                     f"{' ' + ev['reward'] if ev.get('reward') else ''} at "
                      f"{ev.get('time')}")
     if d.get("choice"):
         c = d["choice"]
@@ -1024,7 +1218,8 @@ def format_status(st: dict) -> str:
                                                                       "failed: " + "; ".join(gate["reasons"]))))
     if d.get("plan"):
         p = d["plan"]
-        lines.append(f"plan: {p['shape']}, lr {p['lr']:g}, control adopted {p['control_adopted']}, H2 stratum "
+        lr = "none (no candidate rate is stable: do not launch)" if p["lr"] is None else f"{p['lr']:g}"
+        lines.append(f"plan: {p['shape']}, lr {lr}, control adopted {p['control_adopted']}, H2 stratum "
                      f"{p['h2_stratum']}, H3 not discriminating {p['h3_not_discriminating']}, projected "
                      f"{p['projected_hours_PROVISIONAL']['chosen']} h PROVISIONAL")
     lines.append(f"calibration complete: {'yes' if d['calibration_complete'] else 'no'}; control complete: "
