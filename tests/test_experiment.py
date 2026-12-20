@@ -82,6 +82,26 @@ def test_status_before_anything_ran(tmp_path, monkeypatch):
     assert "not started" in ex.format_status(st)
 
 
+def test_status_shows_peak_ram_and_the_resume_point(tmp_path):
+    cfg = ex.load_experiment(SMOKE)
+    strata = {"val": ["a", "b"], "unseen_family": ["c"], "heldout_db": ["d", "e"]}
+    ex.write_manifest(tmp_path, cfg, strata, "v")
+    run = tmp_path / "A-s0"
+    run.mkdir()
+    events = [{"event": "start", "after_step": 0}, {"event": "resume", "after_step": 2}]
+    (run / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+    peaks = [1.5e9, 2.41e9, 2.2e9]
+    (run / "steps.jsonl").write_text("".join(json.dumps({"step": i + 1, "peak_ram_bytes": p}) + "\n"
+                                             for i, p in enumerate(peaks)))
+    st = ex.experiment_status(cfg, tmp_path)
+    a, b = st["runs"]
+    assert a["steps"] == "3/4" and a["peak_ram_gb"] == 2.41 and a["resumed_after"] == 2
+    assert b["peak_ram_gb"] is None and b["resumed_after"] is None
+    text = ex.format_status(st)
+    assert "A-s0" in text and "peak RAM 2.41 GB" in text and "resumed after step 2" in text
+    assert "peak RAM" not in text.splitlines()[-2]  # B-s0 has no step yet
+
+
 def test_detach_command_wraps_the_runner_in_caffeinate_and_nice(monkeypatch):
     monkeypatch.setattr(ex.shutil, "which", lambda name: "/usr/bin/" + name)
     cmd = ex.detach_command(SMOKE, smoke=True)
