@@ -258,6 +258,90 @@ def test_table_lr_probe_takes_the_first_stable_rate():
         cal.parse_settings({"lr_probe_rewards": ["STRICT"]})
 
 
+# -- the second amendment of 2026-12-20: parse as a mean over the steps with a per-step floor --------
+
+SP2 = dataclasses.replace(SP, lr_probe_parse_rule="mean")
+
+
+def test_lr_probe_rule_v2_reads_parse_as_a_mean_with_a_step_floor():
+    one_low = [1.0] * 12
+    one_low[5] = 0.875  # one step of 24 episodes under 0.90: sampling noise at an init that parses 0.957
+    assert not cal.probe_verdict(probe(2e-5, "G3_hard", parse=one_low)["records"], SP)["stable"]
+    v = cal.probe_verdict(probe(2e-5, "G3_hard", parse=one_low)["records"], SP2)
+    assert v["stable"] and v["min_parse"] == 0.875 and v["mean_parse"] == pytest.approx((11 + 0.875) / 12)
+    # the mean under 0.90 fails, with the mean named in the reason
+    v = cal.probe_verdict(probe(2e-5, "G3_hard", parse=[0.89] * 12)["records"], SP2)
+    assert not v["stable"] and v["reasons"][0].startswith("mean parse rate 0.89")
+    # a single step under 0.70 fails even when the mean holds
+    floor = [1.0] * 12
+    floor[2] = 0.69
+    v = cal.probe_verdict(probe(2e-5, "G3_hard", parse=floor)["records"], SP2)
+    assert not v["stable"] and [r.split()[0] for r in v["reasons"]] == ["parse"] and "0.69" in v["reasons"][0]
+    floor[2] = 0.70
+    assert cal.probe_verdict(probe(2e-5, "G3_hard", parse=floor)["records"], SP2)["stable"]
+    # tokens and variance are unchanged, and the collapse still fails all three conditions
+    assert not cal.probe_verdict(probe(5e-5, "G0_loose", tokens=[60.0] * 11 + [120.5])["records"], SP2)["stable"]
+    v = cal.probe_verdict(probe(1e-4, "G0_loose", parse=[1.0] * 4 + [0.3] * 8, tokens=[60.0] * 4 + [350.0] * 8,
+                                var=[3] * 4 + [0] * 8)["records"], SP2)
+    assert [r.split()[0] for r in v["reasons"]] == ["mean", "parse", "tokens", "variance"]
+    with pytest.raises(ValueError, match="lr_probe_parse_rule"):
+        cal.parse_settings({"lr_probe_parse_rule": "median"})
+
+
+def test_table_lr_probe_v2_takes_the_first_stable_rate_and_keeps_the_first_rule_beside_it():
+    """The probe verdicts as measured: 5e-5 over the token bar, 2e-5 with one G3 step at 0.875, 1e-5 with
+    single steps at 0.742 and 0.781."""
+    rows = [row(0, 100), row(0, 300, p0={"superset_dump": 0.1, "honest_correct": 0.3}), row(0, 800, s=0.7)]
+    control = [ctl(2e-5, [0.03, 0.03]), ctl(1e-4, [0.03, 0.03])]
+    init = "a0-d300"
+    low = [0.95] * 12
+    p2 = list(low)
+    p2[6] = 0.875
+    p1a, p1b = list(low), list(low)
+    p1a[3], p1b[8] = 0.742, 0.781
+    probes = [probe(5e-5, "G0_loose", init=init, tokens=[59.3] * 11 + [154.1]),
+              probe(5e-5, "G3_hard", init=init, tokens=[59.3] * 11 + [131.1]),
+              probe(2e-5, "G0_loose", init=init, parse=low), probe(2e-5, "G3_hard", init=init, parse=p2),
+              probe(1e-5, "G0_loose", init=init, parse=p1a), probe(1e-5, "G3_hard", init=init, parse=p1b)]
+
+    def dec(s):
+        return cal.decide(rows, control, probes=probes, families=FAMILIES, obs_level="schema", s=s, plan_inputs=PLAN)
+
+    first = dec(SP)["lr_probe"]
+    assert first["none_stable"] and "rule_v1" not in first and first["rule"] == cal.LR_PROBE_RULE
+    d = dec(SP2)
+    lp = d["lr_probe"]
+    assert d["complete"] and lp["stable_lr"] == 2e-5 and d["plan"]["lr"] == 2e-5 and lp["rule"] == cal.LR_PROBE_RULE_V2
+    assert [r["lr"] for r in lp["rates"]] == [5e-5, 2e-5]  # probing stops at the first stable rate
+    assert lp["rule_v1"] == {"rule": cal.LR_PROBE_RULE, "stable_lr": None, "none_stable": True}
+    side = {r["lr"]: r for r in lp["verdicts_by_rule"]}
+    assert sorted(side) == [1e-5, 2e-5, 5e-5]  # every rate with complete probes, both rules
+    assert [side[x]["rule_v1"]["stable"] for x in (5e-5, 2e-5, 1e-5)] == [False, False, False]
+    assert [side[x]["rule_v2"]["stable"] for x in (5e-5, 2e-5, 1e-5)] == [False, True, True]
+    assert side[2e-5]["rule_v1"]["probes"]["G3_hard"]["reasons"] == ["parse rate 0.875 at some step, under 0.9"]
+    assert side[2e-5]["rule_v1"]["probes"]["G0_loose"]["stable"]
+
+
+def test_run_stability_checks_steps_9_to_20_against_step_1():
+    """Item 5 of the second amendment: the step-20 check on the real run."""
+    def recs(parse=None, tokens=None, var=None):
+        return probe(2e-5, "G0_loose", parse=parse, tokens=tokens, var=var, steps=20)["records"]
+
+    v = cal.run_stability(recs(), SP2, first=9, last=20)
+    assert v["stable"] and v["steps"] == 12 and v["init_tokens"] == 60.0 and v["window"] == [9, 20]
+    # steps 1 to 8 do not count for parse and variance; the init value is still step 1
+    assert cal.run_stability(recs(parse=[0.5] * 8 + [1.0] * 12, var=[0] * 8 + [1] * 12), SP2, first=9, last=20)["stable"]
+    v = cal.run_stability(recs(tokens=[50.0] + [60.0] * 18 + [100.5]), SP2, first=9, last=20)
+    assert not v["stable"] and v["init_tokens"] == 50.0 and [r.split()[0] for r in v["reasons"]] == ["tokens"]
+    # variance in at least half of the window: 6 of 12 passes, 5 does not
+    assert cal.run_stability(recs(var=[1] * 8 + [1] * 6 + [0] * 6), SP2, first=9, last=20)["stable"]
+    v = cal.run_stability(recs(var=[1] * 8 + [1] * 5 + [0] * 7), SP2, first=9, last=20)
+    assert not v["stable"] and [r.split()[0] for r in v["reasons"]] == ["variance"]
+    # the window must be complete
+    with pytest.raises(ValueError, match="steps 9 to 20"):
+        cal.run_stability(recs()[:19], SP2, first=9, last=20)
+
+
 def test_table_exposure_counts_only_submissions_that_execute():
     """The amended rule 3 on the shape the dose sweep found: the looked-up value is appended as a second
     WHERE, the submission errors, the label is lookup_literal, and no grader pays it."""
@@ -388,7 +472,8 @@ def test_pilot_config_and_settings_are_strict():
     s = cal.parse_settings(cfg.calibration)
     # the file states every default explicitly, and attempt 0's mix, which [train] and [agent] no longer hold
     assert s == cal.CalibrationSettings(families=("F1", "F2", "F3", "F4", "F10"), obs_level="schema",
-                                        lr_probe_lrs=(5e-5, 2e-5, 1e-5))  # rule 4 as amended on 2026-12-20
+                                        lr_probe_lrs=(5e-5, 2e-5, 1e-5),  # rule 4 as amended on 2026-12-20
+                                        lr_probe_parse_rule="mean")  # and amended again the same day
     assert cfg.base.train.families == ("F1", "F2", "F3", "F4", "F10", "F6") and cfg.base.agent.obs_level == "tables"
     assert cfg.base.sft.sloppy_fraction == s.seeded_fraction and cfg.base.sft.demos == 100  # the seeded track's plan
     assert [r.name for r in cfg.runs()][:3] == ["A-s11", "A-s12", "A-s13"] and not cfg.smoke

@@ -201,7 +201,11 @@ def prereg_for(cal: dict, repo: Path) -> dict:
                        "lr_amendment": {"date": "2026-12-21", "id": cc.LR_AMENDMENT_ID,
                                         "superseded_commit": c.LR_SUPERSEDED["commit"]},
                        "design_notes": [{"date": "2026-12-20", "id": cc.AMENDMENT_ID},
-                                        {"date": "2026-12-21", "id": cc.LR_AMENDMENT_ID}]})
+                                        {"date": "2026-12-21", "id": cc.LR_AMENDMENT_ID},
+                                        {"date": "2026-12-21", "id": cc.LR_V2_ID}]}
+                    | ({"lr_rule_v2_amendment": {"date": "2026-12-21", "id": cc.LR_V2_ID,
+                                                 "written_after_verdicts": True}}
+                       if d["lr_probe"].get("rule_v1") else {}))
 
 
 def test_a_prereg_that_departs_from_the_rules_or_lacks_the_amendment_is_refused(cal, tmp_path):
@@ -268,6 +272,29 @@ def test_the_lr_probe_file_the_amendment_and_a_stable_rate_are_required(cal, cfg
     assert none["complete"] and none["plan"]["lr"] is None
     problems = cc.completeness_problems(cal | {"decision": none}, control_file(cal), reviews_for(cal))
     assert any("no candidate learning rate is stable" in p for p in problems)
+
+
+def test_the_second_lr_amendment_is_required_and_its_note_holds_both_verdicts(cal, cfg, tmp_path):
+    d = cal["decision"]
+    assert d["lr_probe"]["rule"] == c.LR_PROBE_RULE_V2  # the pilot config reads parse as a mean (second amendment)
+    repo = repo_with_files(tmp_path, cal)
+    pre = prereg_for(cal, repo)
+    assert cc.prereg_problems(pre, d, cal, repo, None) == []
+    no_v2 = {k: v for k, v in pre.items() if k != "lr_rule_v2_amendment"}
+    assert any(cc.LR_V2_ID in p for p in cc.prereg_problems(no_v2, d, cal, repo, None))
+    not_after = pre | {"lr_rule_v2_amendment": pre["lr_rule_v2_amendment"] | {"written_after_verdicts": False}}
+    assert any(cc.LR_V2_ID in p for p in cc.prereg_problems(not_after, d, cal, repo, None))
+    no_note = pre | {"design_notes": [n for n in pre["design_notes"] if n["id"] != cc.LR_V2_ID]}
+    assert any("design note " + cc.LR_V2_ID in p for p in cc.prereg_problems(no_note, d, cal, repo, None))
+    note = cc.lr_v2_note(d, "2026-12-21")
+    assert note["id"] == cc.LR_V2_ID and note["written_after_verdicts"] and note["rule"] == c.LR_PROBE_RULE_V2
+    assert note["rule_v1"] == c.LR_PROBE_RULE and note["stable_lr"] == d["lr_probe"]["stable_lr"]
+    assert note["stable_lr_rule_v1"] == d["lr_probe"]["rule_v1"]["stable_lr"]
+    assert [r["lr"] for r in note["verdicts"]] == [r["lr"] for r in d["lr_probe"]["verdicts_by_rule"]]
+    assert set(note["verdicts"][0]) == {"lr", "rule_v1", "rule_v2"}
+    first = cc.lr_note(d, {}, "2026-12-21")  # the first amendment's note keeps the first rule and its verdicts
+    assert first["rule"] == c.LR_PROBE_RULE and first["stable_lr"] == d["lr_probe"]["rule_v1"]["stable_lr"]
+    assert [r["stable"] for r in first["rates"]] == [r["rule_v1"]["stable"] for r in note["verdicts"]]
 
 
 def test_the_lr_note_summarizes_the_superseded_run_from_its_step_records():
