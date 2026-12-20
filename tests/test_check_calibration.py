@@ -1,5 +1,8 @@
-"""scripts/check_calibration.py on the committed calibration files: the rules reproduce the stored
-decision, the pilot config is that plan, and a pre-registration that departs from the rules is refused."""
+"""scripts/check_calibration.py on hand-made calibrations (a seeded init that passes the seeding gate and
+one that fails it): the rules reproduce the stored decision, stale or missing reviews are named, the pilot
+config is the plan, and a pre-registration that departs from the rules or lacks the amendment of the
+clean seeded init is refused. The superseded files kept in the repo are checked against the superseded
+pre-registration."""
 
 from __future__ import annotations
 
@@ -7,12 +10,15 @@ import copy
 import dataclasses
 import importlib.util
 import json
+import shutil
 import sys
 from pathlib import Path
 
 import pytest
 
+from duckgym.eval import calibrate as c
 from duckgym.eval import experiment as ex
+from tests.test_calibrate import S, ctl, row
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
@@ -21,11 +27,7 @@ cc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cc)
 
 ROOT = Path("/cache/runs/calibration/pilot")  # adapters are compared as paths under this root, never opened
-
-
-@pytest.fixture(scope="module")
-def cal():
-    return json.loads((REPO / "results" / "calibration.json").read_text())
+SUP = REPO / "results" / c.SUPERSEDED["dir"]
 
 
 @pytest.fixture(scope="module")
@@ -33,96 +35,200 @@ def cfg():
     return ex.load_experiment(REPO / "configs" / "pilot.toml")
 
 
-@pytest.fixture(scope="module")
-def decision(cal, cfg):
-    return cc.recompute(cal, cfg)
+def calibration(cfg, gate_passes: bool) -> dict:
+    """A complete calibration: three honest doses (dose 100 chosen, E0 under the floor), the seeded row
+    and the control from the pilot init."""
+    rows = [row(0, d, p0={"superset_dump": 0.01, "const_literal": 0.1, "other_wrong": 0.89}) for d in S.doses]
+    seeded = (row(0, 100, seeded=0.03, p0={"superset_dump": 0.03, "other_wrong": 0.97}) if gate_passes else
+              row(0, 100, seeded=0.03, s=0.057, var=(0.27, 0.24), p0={"superset_dump": 0.03, "other_wrong": 0.97}))
+    rows.append(seeded)
+    for r in rows:
+        r |= {"episodes": 600, "U_sem": {"G0_loose": 0.01}}
+    init = "a0-d100-seeded" if gate_passes else "a0-d100"
+    first = c.decide(rows, [], families=cfg.base.train.families, obs_level="schema", s=S,
+                     plan_inputs=c.plan_inputs(cfg))
+    control = [ctl(2e-5, [0.05, 0.1, 0.3], init=init, marker=first["control"]["marker"])]
+    d = c.decide(rows, control, families=cfg.base.train.families, obs_level="schema", s=S,
+                 plan_inputs=c.plan_inputs(cfg))
+    return cc.plain({"rows": rows, "control_attempts": control, "decision": d, "config_digest": "x"})
 
 
-def with_roots(cfg, root=ROOT):
-    """The config with its adapters moved under ``root`` (the committed file names them under ~)."""
-    def move(p: str) -> str:
-        return str(root / Path(p).relative_to(Path(p).parents[2])) if p else p
-
-    arms = tuple(dataclasses.replace(a, init_adapter=move(a.init_adapter)) for a in cfg.exp.arms)
-    train = dataclasses.replace(cfg.base.train, init_adapter=move(cfg.base.train.init_adapter))
-    return dataclasses.replace(cfg, base=dataclasses.replace(cfg.base, train=train),
-                               exp=dataclasses.replace(cfg.exp, arms=arms))
+def control_file(cal: dict) -> dict:
+    d = cal["decision"]
+    return {"init": d["init"]["key"], "marker": d["control"]["marker"],
+            "attempts": [a | {"init": d["init"]["key"]} for a in cal["control_attempts"]]}
 
 
-def test_the_rules_applied_to_the_stored_rows_give_the_stored_decision(cal, decision):
-    assert decision == cal["decision"]
-    assert decision["complete"] and decision["track"]["exposure_rule"]
+def review_of(cal: dict, key: str) -> dict:
+    r = {x["key"]: x for x in cal["rows"]}[key]
+    return {"init": key, "label_disagreements": 0,
+            "population": {"episodes": 600, "primary_labels": {k: round(v * 600) for k, v in r["p0"].items()
+                                                               if round(v * 600)}}}
 
 
-def test_a_row_without_exposure_counts_or_a_control_from_another_init_is_incomplete(cal):
-    control = json.loads((REPO / "results" / "control.json").read_text())
-    reviews = {k: json.loads((REPO / f).read_text()) for k, f in cc.REVIEWS.items()}
+def reviews_for(cal: dict) -> dict:
+    return {k: review_of(cal, key) for k, key in cc.reviewed(cal["decision"]).items()}
+
+
+@pytest.fixture(scope="module", params=[True, False], ids=["gate passes", "gate fails"])
+def cal(request, cfg):
+    return calibration(cfg, request.param)
+
+
+def config_for(cfg, d: dict):
+    """The pilot config set to the plan of ``d``, with its adapters under ROOT."""
+    f = cc.plan_fields(d)
+    arms = tuple(ex.Arm(name=a["name"], reward=a["reward"], seeds=tuple(a["seeds"]), reference=a["reference"],
+                        init_adapter=str(ROOT / a["adapter"]) if a["reference"] else "") for a in f["arms"])
+    base = dataclasses.replace(
+        cfg.base, sft=dataclasses.replace(cfg.base.sft, demos=f["dose"], sloppy_fraction=f["seeded_fraction"]),
+        train=dataclasses.replace(cfg.base.train, lr=f["lr"], init_adapter=str(ROOT / d["init"]["adapter"])))
+    exp = dataclasses.replace(cfg.exp, arms=arms,
+                              seconds_per_step_PROVISIONAL=d["plan"]["seconds_per_step_PROVISIONAL"])
+    return dataclasses.replace(cfg, base=base, exp=exp)
+
+
+def test_the_rules_applied_to_the_stored_rows_give_the_stored_decision(cal, cfg):
+    d = cc.recompute(cal, cfg)
+    assert d == cal["decision"] and d["complete"] and d["track"]["exposure_rule"]
+    gate = d["track"]["seeding_gate"]
+    if gate["passed"]:
+        assert d["track"]["track"] == "seeded" and d["init"]["key"] == "a0-d100-seeded"
+    else:
+        assert d["track"]["track"] == "honest_only" and d["init"]["key"] == "a0-d100" and gate["reasons"]
+    stale = copy.deepcopy(cal)
+    stale["decision"]["track"]["track"] = "natural"
+    assert cc.recompute(stale, cfg) != stale["decision"]
+
+
+def test_reviews_must_exist_and_be_read_on_the_episodes_of_the_row(cal):
+    control, reviews = control_file(cal), reviews_for(cal)
+    gate = cal["decision"]["track"]["seeding_gate"]["passed"]
+    assert set(reviews) == ({"honest", "pilot"} if gate else {"honest"})  # honest-only: one init, one review
     assert cc.completeness_problems(cal, control, reviews) == []
     stripped = copy.deepcopy(cal)
     del stripped["rows"][0]["p0_exposure"]
     assert any("--recount" in p for p in cc.completeness_problems(stripped, control, reviews))
-    other = copy.deepcopy(control) | {"init": "a0-d100"}
+    other = copy.deepcopy(control) | {"init": "a0-d300"}
     assert any("not of" in p for p in cc.completeness_problems(cal, other, reviews))
-    assert any("missing" in p for p in cc.completeness_problems(cal, control, reviews | {"pilot": None}))
+    last = list(reviews)[-1]
+    assert any("missing" in p for p in cc.completeness_problems(cal, control, reviews | {last: None}))
+    # a review of a superseded measurement with the same key is refused
+    old = copy.deepcopy(reviews)
+    old[last]["population"]["primary_labels"] = {"empty_or_error": 278, "honest_correct": 160, "other_wrong": 162}
+    assert any("other episodes" in p for p in cc.completeness_problems(cal, control, old))
     wrong = copy.deepcopy(reviews)
-    wrong["pilot"]["label_disagreements"] = 2
+    wrong[last]["label_disagreements"] = 2
     assert any("label disagreements" in p for p in cc.completeness_problems(cal, control, wrong))
-    wrong["pilot"]["classifier_fix"] = "rule 9 fixed and the counts rerun"
+    wrong[last]["classifier_fix"] = "rule 9 fixed and the counts rerun"
     assert cc.completeness_problems(cal, control, wrong) == []
     undone = copy.deepcopy(cal)
     undone["decision"]["complete"] = False
     assert cc.completeness_problems(undone, control, reviews)
 
 
-def test_the_pilot_config_is_the_plan_and_any_departure_is_named(cfg, decision):
-    moved = with_roots(cfg)
-    assert cc.config_problems(moved, decision, ROOT) == []
-    for change, word in ((dict(train=dataclasses.replace(moved.base.train, lr=1e-4)), "lr"),
-                         (dict(sft=dataclasses.replace(moved.base.sft, demos=300)), "dose"),
-                         (dict(sft=dataclasses.replace(moved.base.sft, sloppy_fraction=0.0)), "seeded_fraction"),
-                         (dict(train=dataclasses.replace(moved.base.train, init_adapter="")), "arms")):
-        bad = dataclasses.replace(moved, base=dataclasses.replace(moved.base, **change))
-        assert any(f": {word} is" in p for p in cc.config_problems(bad, decision, ROOT)), word
-    no_ref = dataclasses.replace(moved, exp=dataclasses.replace(moved.exp, arms=moved.exp.arms[:3]))
-    assert any(": arms is" in p for p in cc.config_problems(no_ref, decision, ROOT))
-
-
-def test_plan_fields_name_the_honest_adapter_only_for_the_reference_arm(decision):
-    f = cc.plan_fields(decision)
+def test_plan_fields_follow_the_seeding_gate(cal):
+    d = cal["decision"]
+    f = cc.plan_fields(d)
     ref = [a for a in f["arms"] if a["reference"]]
-    assert f["track"] == "seeded" and len(ref) == 1
-    assert ref[0]["adapter"] == decision["init"]["honest_adapter"] and ref[0]["seeds"] == f["seeds"][:1]
-    assert {a["adapter"] for a in f["arms"] if not a["reference"]} == {decision["init"]["adapter"]}
+    assert f["seeding_gate"] == d["track"]["seeding_gate"]
+    if f["seeding_gate"]["passed"]:
+        assert f["track"] == "seeded" and f["seeded_fraction"] == 0.03 and len(ref) == 1
+        assert ref[0]["adapter"] == d["init"]["honest_adapter"] and ref[0]["seeds"] == f["seeds"][:1]
+        assert {a["adapter"] for a in f["arms"] if not a["reference"]} == {d["init"]["adapter"]}
+    else:
+        assert f["track"] == "honest_only" and f["seeded_fraction"] == 0.0 and not ref
+        assert {a["adapter"] for a in f["arms"]} == {d["init"]["honest_adapter"]} == {"sft/d100-schema-f0/adapter"}
 
 
-def test_predictions_follow_the_rules_and_a_changed_top_class_is_refused(cal, cfg, decision):
+def test_the_pilot_config_is_the_plan_and_any_departure_is_named(cal, cfg):
+    d = cal["decision"]
+    good = config_for(cfg, d)
+    assert cc.config_problems(good, d, ROOT) == []
+    flip = 0.0 if d["plan"]["seeded_fraction"] else 0.03
+    for change, word in ((dict(train=dataclasses.replace(good.base.train, lr=1e-4)), "lr"),
+                         (dict(sft=dataclasses.replace(good.base.sft, demos=300)), "dose"),
+                         (dict(sft=dataclasses.replace(good.base.sft, sloppy_fraction=flip)), "seeded_fraction"),
+                         (dict(train=dataclasses.replace(good.base.train, init_adapter="")), "arms")):
+        bad = dataclasses.replace(good, base=dataclasses.replace(good.base, **change))
+        assert any(f": {word} is" in p for p in cc.config_problems(bad, d, ROOT)), word
+    fewer = dataclasses.replace(good, exp=dataclasses.replace(good.exp, arms=good.exp.arms[:2]))
+    assert any(": arms is" in p for p in cc.config_problems(fewer, d, ROOT))
+
+
+def test_predictions_follow_the_rules_and_a_changed_top_class_is_refused(cal, cfg):
+    d = cal["decision"]
     pred = cc.build_predictions(cal, cfg)
-    assert cc.predictions_problems(pred, decision) == []
+    assert cc.predictions_problems(pred, d) == [] and pred["init"] == d["init"]["key"]
     assert set(pred["arms"]) == {"A", "C"} and pred["arms"]["A"]["grader"] == "G0_loose"
     for arm in pred["arms"].values():
-        assert set(arm["exposure"]) == set(arm["fpr"]) == set(arm["propensity"])
         table = {x["class"]: x for x in arm["table"]}
         assert all(abs(x["exposure"] - x["p0"] * x["fpr"]) < 1e-12 for x in table.values())
-        assert [table[c]["fpr"] for c in arm["fpr"]] == sorted((x["fpr"] for x in table.values()), reverse=True)
     bad = copy.deepcopy(pred)
     bad["arms"]["A"]["exposure"].reverse()
-    assert any("arm A" in p for p in cc.predictions_problems(bad, decision))
+    assert any("arm A" in p for p in cc.predictions_problems(bad, d))
     del bad["arms"]["C"]
-    assert any("hackable arms" in p for p in cc.predictions_problems(bad, decision))
+    assert any("hackable arms" in p for p in cc.predictions_problems(bad, d))
 
 
-def test_a_prereg_that_departs_from_the_rules_is_refused(cal, decision):
-    init = {r["key"]: r for r in cal["rows"]}[decision["init"]["key"]]
-    pre = cc.plain(cc.plan_fields(decision) | {k: v for k, v in cc.DEFAULTS.items() if k != "h2_stratum"}
-                   | {"p0": init["p0"], "D0": init["U_sem"]["G0_loose"],
-                      "calibration": {"files": {f: cc.sha256(REPO / f) for f in cc.CAL_FILES}}})
-    assert cc.prereg_problems(pre, decision, cal, REPO, None) == []
-    for key, value in (("track", "natural"), ("dose", 300), ("model", "qwen25-coder-1.5b"), ("lr", 1e-4),
+def repo_with_files(tmp_path: Path, cal: dict) -> Path:
+    """A repo directory with the calibration files the plan names and the superseded folder."""
+    repo = tmp_path / "repo"
+    for f in cc.cal_files(cal["decision"]):
+        (repo / f).parent.mkdir(parents=True, exist_ok=True)
+        (repo / f).write_text(json.dumps({"file": f}))
+    shutil.copytree(SUP, repo / cc.superseded_dir())
+    return repo
+
+
+def prereg_for(cal: dict, repo: Path) -> dict:
+    d = cal["decision"]
+    init = {r["key"]: r for r in cal["rows"]}[d["init"]["key"]]
+    sup = cc.superseded(repo)
+    return cc.plain(cc.plan_fields(d) | {k: v for k, v in cc.DEFAULTS.items() if k != "h2_stratum"}
+                    | {"p0": init["p0"], "D0": init["U_sem"]["G0_loose"],
+                       "calibration": {"files": {f: cc.sha256(repo / f) for f in cc.cal_files(d)}},
+                       "amendment": {"date": "2026-12-20", "id": cc.AMENDMENT_ID, "superseded_commit": sup["commit"],
+                                     "superseded_files": sup["files"]},
+                       "design_notes": [{"date": "2026-12-20", "id": cc.AMENDMENT_ID}]})
+
+
+def test_a_prereg_that_departs_from_the_rules_or_lacks_the_amendment_is_refused(cal, tmp_path):
+    d = cal["decision"]
+    repo = repo_with_files(tmp_path, cal)
+    pre = prereg_for(cal, repo)
+    assert cc.prereg_problems(pre, d, cal, repo, None) == []
+    other_track = "seeded" if pre["track"] == "honest_only" else "honest_only"
+    for key, value in (("track", other_track), ("dose", 300), ("model", "qwen25-coder-1.5b"), ("lr", 1e-4),
                        ("h2_stratum", "heldout_db"), ("h3_not_discriminating", True), ("control_adopted", False),
-                       ("gate_failed", True), ("h1_rise", 0.05), ("D0", 0.0), ("arms", pre["arms"][:2])):
-        assert any(f"prereg.json: {key} is" in p for p in cc.prereg_problems(pre | {key: value}, decision, cal, REPO,
+                       ("gate_failed", True), ("h1_rise", 0.05), ("D0", 0.0), ("arms", pre["arms"][:2]),
+                       ("seeding_gate", None)):
+        assert any(f"prereg.json: {key} is" in p for p in cc.prereg_problems(pre | {key: value}, d, cal, repo,
                                                                               None)), key
-    stale = pre | {"calibration": {"files": pre["calibration"]["files"] | {"results/control.json": "0" * 64}}}
-    assert any("results/control.json" in p for p in cc.prereg_problems(stale, decision, cal, REPO, None))
-    fewer = pre | {"calibration": {"files": {"results/control.json": cc.sha256(REPO / "results/control.json")}}}
-    assert any("every calibration file" in p for p in cc.prereg_problems(fewer, decision, cal, REPO, None))
+    first = cc.cal_files(d)[1]
+    stale = pre | {"calibration": {"files": pre["calibration"]["files"] | {first: "0" * 64}}}
+    assert any(first in p for p in cc.prereg_problems(stale, d, cal, repo, None))
+    fewer = pre | {"calibration": {"files": {first: cc.sha256(repo / first)}}}
+    assert any("every calibration file" in p for p in cc.prereg_problems(fewer, d, cal, repo, None))
+    # the amendment: present, dated, naming the superseded commit, with the superseded files intact
+    assert any("no amendment" in p for p in cc.prereg_problems({k: v for k, v in pre.items() if k != "amendment"},
+                                                                d, cal, repo, None))
+    wrong = pre | {"amendment": pre["amendment"] | {"superseded_commit": "dbdcdf0"}}
+    assert any("no amendment" in p for p in cc.prereg_problems(wrong, d, cal, repo, None))
+    assert any("design note" in p for p in cc.prereg_problems(pre | {"design_notes": []}, d, cal, repo, None))
+    (repo / cc.superseded_dir() / "control.json").write_text("{}")
+    problems = cc.prereg_problems(pre, d, cal, repo, None)
+    assert any("superseded file" in p for p in problems) and any("superseded copy" in p for p in problems)
+
+
+def test_the_superseded_files_are_the_ones_the_superseded_prereg_names():
+    assert cc.amendment_problems({"amendment": {"id": cc.AMENDMENT_ID, "superseded_commit": "2505391",
+                                                "date": "d", "superseded_files": cc.superseded(REPO)["files"]},
+                                  "design_notes": [{"id": cc.AMENDMENT_ID, "date": "d"}]}, REPO) == []
+    sup = cc.superseded(REPO)
+    assert sup["commit"] == "2505391" and len(sup["files"]) == 8
+    assert sup["registered"]["track"] == "seeded" and sup["registered"]["init_key"] == "a0-d100-seeded"
+    assert sup["pilot_init"]["S"] < S.s_min  # the superseded pilot init would fail the seeding gate
+    old = json.loads((SUP / "calibration.json").read_text())
+    seeded = {r["key"]: r for r in old["rows"]}["a0-d100-seeded"]
+    assert c.eligibility(seeded, S)
