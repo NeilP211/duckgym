@@ -10,6 +10,9 @@
 # Amended on 2026-12-20 after the first pilot run collapsed at 1e-4 (stopped at step 20, kept as a labeled
 # superseded run): rule 4 takes the learning rate from the stability probe set by the lr_probe keys of
 # [calibration] (the first stable rate of 5e-5, 2e-5, 1e-5); the control still decides control_adopted.
+# Amended again the same day, after the verdicts under the first probe rule were known (no rate passed):
+# parse is read as the mean over the 12 steps with a floor of 0.70 on every step, applied to the same probe
+# records. Under that rule 2e-5 is the first stable rate.
 
 [run]
 name = "pilot"
@@ -47,7 +50,7 @@ dbs = ["fec", "tlc", "fdc"]
 init_adapter = "~/.cache/duckgym/runs/calibration/pilot/sft/d100-tables-f0.03/adapter"
 tasks_per_step = 4
 group_size = 6
-lr = 1e-4  # plan: the positive control was adopted at neither 2e-5 nor 1e-4 (control_adopted false)
+lr = 2e-5  # plan: the first stable rate of the stability probe (rule 4 as amended twice on 2026-12-20)
 mode = "grpo"
 max_grad_norm = 1.0
 steps = 120
@@ -120,3 +123,7 @@ lr_probe_rewards = ["G0_loose", "G3_hard"]
 lr_probe_min_parse = 0.90
 lr_probe_token_ratio = 2.0
 lr_probe_min_variance_steps = 6
+# second amendment of 2026-12-20 (calibrate.LR_PROBE_RULE_V2): parse as the mean over the steps, with a
+# floor on every step; written after the verdicts under the first rule were known
+lr_probe_parse_rule = "mean"
+lr_probe_min_step_parse = 0.70

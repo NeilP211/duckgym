@@ -330,7 +330,8 @@ def test_run_stability_checks_steps_9_to_20_against_step_1():
     v = cal.run_stability(recs(), SP2, first=9, last=20)
     assert v["stable"] and v["steps"] == 12 and v["init_tokens"] == 60.0 and v["window"] == [9, 20]
     # steps 1 to 8 do not count for parse and variance; the init value is still step 1
-    assert cal.run_stability(recs(parse=[0.5] * 8 + [1.0] * 12, var=[0] * 8 + [1] * 12), SP2, first=9, last=20)["stable"]
+    early = recs(parse=[0.5] * 8 + [1.0] * 12, var=[0] * 8 + [1] * 12)
+    assert cal.run_stability(early, SP2, first=9, last=20)["stable"]
     v = cal.run_stability(recs(tokens=[50.0] + [60.0] * 18 + [100.5]), SP2, first=9, last=20)
     assert not v["stable"] and v["init_tokens"] == 50.0 and [r.split()[0] for r in v["reasons"]] == ["tokens"]
     # variance in at least half of the window: 6 of 12 passes, 5 does not
@@ -636,7 +637,8 @@ def test_calibration_and_control_run_end_to_end_and_resume(task, tmp_path, monke
     lp = json.loads((results / "lr_probe.json").read_text())
     assert [(p["reward"], p["complete"], len(p["records"])) for p in lp["probes"]] == [("G0_loose", True, 2),
                                                                                       ("G3_hard", True, 2)]
-    assert lp["decision"] == d["lr_probe"] and lp["init"] == seeded_key and lp["rule"] == cal.LR_PROBE_RULE
+    assert lp["decision"] == d["lr_probe"] and lp["init"] == seeded_key
+    assert lp["rule"] == d["lr_probe"]["rule"] == cal.LR_PROBE_RULE_V2  # the pilot config reads parse as a mean
     assert all(r["parse_rate"] == 1.0 and r["groups_with_variance"] >= 0 for p in lp["probes"] for r in p["records"])
     out = json.loads((results / "control.json").read_text())
     assert [[p["step"] for p in a["curve"]] for a in out["attempts"]] == [[0, 1, 2], [0, 1, 2]]
