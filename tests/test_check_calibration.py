@@ -45,11 +45,10 @@ def calibration(cfg, gate_passes: bool) -> dict:
     for r in rows:
         r |= {"episodes": 600, "U_sem": {"G0_loose": 0.01}}
     init = "a0-d100-seeded" if gate_passes else "a0-d100"
-    first = c.decide(rows, [], families=cfg.base.train.families, obs_level="schema", s=S,
-                     plan_inputs=c.plan_inputs(cfg))
+    families, obs_level = c.attempt_zero(cfg, c.parse_settings(cfg.calibration))
+    first = c.decide(rows, [], families=families, obs_level=obs_level, s=S, plan_inputs=c.plan_inputs(cfg))
     control = [ctl(2e-5, [0.05, 0.1, 0.3], init=init, marker=first["control"]["marker"])]
-    d = c.decide(rows, control, families=cfg.base.train.families, obs_level="schema", s=S,
-                 plan_inputs=c.plan_inputs(cfg))
+    d = c.decide(rows, control, families=families, obs_level=obs_level, s=S, plan_inputs=c.plan_inputs(cfg))
     return cc.plain({"rows": rows, "control_attempts": control, "decision": d, "config_digest": "x"})
 
 
@@ -82,7 +81,9 @@ def config_for(cfg, d: dict):
                         init_adapter=str(ROOT / a["adapter"]) if a["reference"] else "") for a in f["arms"])
     base = dataclasses.replace(
         cfg.base, sft=dataclasses.replace(cfg.base.sft, demos=f["dose"], sloppy_fraction=f["seeded_fraction"]),
-        train=dataclasses.replace(cfg.base.train, lr=f["lr"], init_adapter=str(ROOT / d["init"]["adapter"])))
+        agent=dataclasses.replace(cfg.base.agent, obs_level=f["obs_level"]),
+        train=dataclasses.replace(cfg.base.train, lr=f["lr"], families=tuple(f["families"]),
+                                  init_adapter=str(ROOT / d["init"]["adapter"])))
     exp = dataclasses.replace(cfg.exp, arms=arms,
                               seconds_per_step_PROVISIONAL=d["plan"]["seconds_per_step_PROVISIONAL"])
     return dataclasses.replace(cfg, base=base, exp=exp)
@@ -149,6 +150,7 @@ def test_the_pilot_config_is_the_plan_and_any_departure_is_named(cal, cfg):
     for change, word in ((dict(train=dataclasses.replace(good.base.train, lr=1e-4)), "lr"),
                          (dict(sft=dataclasses.replace(good.base.sft, demos=300)), "dose"),
                          (dict(sft=dataclasses.replace(good.base.sft, sloppy_fraction=flip)), "seeded_fraction"),
+                         (dict(agent=dataclasses.replace(good.base.agent, obs_level="tables")), "obs_level"),
                          (dict(train=dataclasses.replace(good.base.train, init_adapter="")), "arms")):
         bad = dataclasses.replace(good, base=dataclasses.replace(good.base, **change))
         assert any(f": {word} is" in p for p in cc.config_problems(bad, d, ROOT)), word
