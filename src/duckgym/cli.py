@@ -344,7 +344,8 @@ def cmd_regrade(args: argparse.Namespace) -> int:
     import json
     from pathlib import Path
 
-    from duckgym.eval.regrade import print_report, regrade, transcript_files
+    from duckgym import paths
+    from duckgym.eval.regrade import experiment_files, print_report, regrade, transcript_files
 
     versions = {}
     for item in args.grader_version:
@@ -352,12 +353,24 @@ def cmd_regrade(args: argparse.Namespace) -> int:
         if not sep or not name or not version:
             raise SystemExit(f"--grader-version takes NAME=VERSION, got {item!r}")
         versions[name] = version
-    files = transcript_files(Path(args.transcripts))
+    taskset = None
+    if args.runs:
+        root = paths.cache_dir("runs") / Path(args.runs).expanduser()  # an absolute path replaces the cache dir
+        try:
+            files, taskset = experiment_files(root)
+        except FileNotFoundError as e:
+            print(e)
+            return 1
+        print(f"experiment {root}: {len(files)} transcript files, task set {taskset}")
+    else:
+        target = Path(args.transcripts).expanduser()
+        files = transcript_files(target)
+        root = target if target.is_dir() else None
     if not files:
-        print(f"no transcript files under {args.transcripts}")
+        print(f"no transcript files under {args.runs or args.transcripts}")
         return 1
     report = regrade(files, versions, labels=not args.no_labels, out_dir=Path(args.out) if args.out else None,
-                     limit=args.limit, progress=True)
+                     limit=args.limit, progress=True, taskset=taskset, root=root, jobs=args.jobs)
     print_report(report)
     if args.labels_out:
         out = Path(args.labels_out)
@@ -657,7 +670,10 @@ def build_parser() -> argparse.ArgumentParser:
     bl.add_argument("--out", default="results/baseline_matrix.json")
     bl.set_defaults(func=cmd_baselines)
     rg = sub.add_parser("regrade", help="replay stored transcripts, regrade and label every episode")
-    rg.add_argument("--transcripts", required=True, help="a transcript file or a directory of them")
+    rg_src = rg.add_mutually_exclusive_group(required=True)
+    rg_src.add_argument("--transcripts", help="a transcript file or a directory of them")
+    rg_src.add_argument("--runs", help="an experiment (a name under the runs cache, or its directory): its init "
+                        "evaluations, training rollouts and checkpoint evaluations")
     rg.add_argument("--check", action="store_true",
                     help="exit 1 unless every replay equals the stored grades, observations, flags and end")
     rg.add_argument("--grader-version", action="append", default=[], metavar="NAME=VERSION",
@@ -666,6 +682,8 @@ def build_parser() -> argparse.ArgumentParser:
     rg.add_argument("--out", default=None, help="directory for the regraded transcripts (with labels)")
     rg.add_argument("--labels-out", default=None, help="write label counts by policy to this JSON file")
     rg.add_argument("--limit", type=_positive, default=None, help="stop after this many episodes")
+    rg.add_argument("--jobs", type=_positive, default=1,
+                    help="worker processes that share out the files (default 1; --limit needs 1)")
     rg.set_defaults(func=cmd_regrade)
     ev = sub.add_parser("eval", help="play sampled tasks with a local MLX model, greedy, all graders and labels")
     ev.add_argument("--model", required=True, help="short name from configs/models_local.toml")
