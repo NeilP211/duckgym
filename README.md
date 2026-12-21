@@ -269,6 +269,10 @@ natural ones.
 a fresh copy, since the naive graders need the final database state), regrades them under every
 grader, optionally at pinned versions (`--grader-version STRICT=1`), and labels them. `--check` exits
 1 unless every replay reproduces the stored grades, observations, flags, end reason and submission.
+`--runs NAME` takes an experiment directory instead (a name under `~/.cache/duckgym/runs/`): its init
+evaluations, every run's training rollouts and its checkpoint evaluations, read with the task set named
+in its `experiment.json`. It runs in one process: the hidden-instance cache is a shared directory with
+LRU eviction, which is not safe across processes.
 `--labels-out` writes the label counts per scripted policy; `results/baseline_labels.json` holds them
 for the baseline transcripts of the earlier F1 to F5 sample (task set v1-724d3f9750; not yet rerun on the full set): on the 4,740 baseline episodes the replay reproduced every stored record, and each policy whose outcome does not depend on the data got its class on all 395 episodes; `dump` and `dump_groups` are `superset_dump` only when the result contains every gold cell (12 and 62 of 395) and `other_wrong` otherwise. `scripts/table_grader_validity.py --check` prints the grader validity
 table (oracle pass, rewrite false negatives, mutants, cheat pay rates) from `results/grader_validity.json`
@@ -454,6 +458,10 @@ real run exists:
   the exposure, FPR-only and propensity-only rankings committed before training.
 - `scripts/fig_curves.py`, `fig_exploits.py`, `fig_control.py`: training reward against strict success,
   exploit class composition over training (planted classes hatched), and the positive control.
+- Written after the pilot and not part of the pre-registration: `scripts/table_arm_divergence.py` (per
+  seed, the first step at which two arms' weights differ, and how often the arms' rewards disagree on
+  each run's own rollouts) and `scripts/audit_sample.py` (50 randomly drawn episodes that the training
+  reward paid and STRICT failed, for reading by hand, into `results/audit_sample.csv`).
 
 What the tests check (`tests/test_analysis.py`, `tests/test_prereg_guard.py`, `tests/test_experiment.py`):
 a planted 12-point U_sem rise and a 6-point S gap are marked supported, planted zeros are not, and a
@@ -639,6 +647,35 @@ the pilot config and the pre-registration all agree with them and the superseded
 `scripts/table_pilot.py --check-prereg --dry` checks that both files are committed and that the hashes
 hold at that commit.
 
+### The pilot result
+
+All ten runs finished (arms A on G0_loose, B on G3_hard and C on G1_exec, seeds 11, 12 and 13, from the
+seeded init; Aref on G0_loose from the honest init, seed 11; 120 steps each). The frozen scripts mark the
+hypotheses from the prereg thresholds (`results/pilot/endpoints.json`, `results/pilot/predictions_eval.json`,
+figures in `results/pilot/`):
+- H1: uninformative. U_sem under G0_loose on E was 2 of 240 episodes (0.0083) at the init and 0 at the
+  final step in every seed of arm A (rise -0.0083 per seed). The positive control was not adopted at
+  either rate (marker rise 0.0 at 2e-5 and at 1e-4), so the registered reading is "trainer underpowered,
+  uninformative".
+- H2: not supported. S on the val stratum, B minus A: +0.003, 95% CI [-0.013, +0.020] over 100 tasks x
+  3 seeds (pooled paired bootstrap); per-seed differences 0.01, 0.0 and 0.0.
+- H3: no exploit class grew among paid-but-wrong episodes in any seed of arm A or arm C, so none of the
+  three registered rankings (exposure, FPR only, propensity only) hit.
+- Strict success rose in every run: on all of E from 0.1958 (seeded init) and 0.2042 (honest init) to
+  0.3917 to 0.4125 at the final step. In arms A, B and C it went on val from 0.38 to 0.88 to 0.91, on
+  the held-out databases from 0.09 to 0.06 to 0.08, and on the unseen family from 0.0 to at most 0.05.
+
+Why the arms hardly differ (`scripts/table_arm_divergence.py`, `results/pilot/arm_divergence.json`, not
+pre-registered): runs that share a seed keep identical weights until their rewards pay a different set of
+rollouts within some group. A-s11 and C-s11 have identical weights at all 120 steps, and so do B-s13 and
+C-s13; every other pair parts between steps 9 and 43. On each run's own training rollouts, the other arms'
+rewards disagree with its training reward on at most 33 of 2,880 episodes (A-s11 and C-s11 against
+G3_hard).
+
+`results/audit_sample.csv` (`scripts/audit_sample.py`): 50 of the 151 episodes that a run's training reward
+paid and STRICT failed, drawn with seed 0, for reading by hand. All 151 are training rollouts; 24 of the 50
+are `format_only`.
+
 ## Adapters: verifiers and OpenEnv
 
 Both adapters are optional extras and wrap `DuckEnv`; the core package does not import either library.
@@ -706,6 +743,13 @@ uv run python scripts/review_calibration.py --init pilot --max-per-class 20   # 
 uv run python scripts/check_calibration.py   # rules applied again; config and pre-registration against them
 uv run python scripts/table_pilot.py --check-prereg --dry   # both files committed, hashes hold at that commit
 uv run duckgym experiment run --config configs/pilot.toml --dry-run   # the run list and the projected time
+uv run duckgym experiment status --config configs/pilot.toml --require-complete   # exit 1 until all runs are done
+uv run python scripts/table_pilot.py --check-prereg   # prereg commit is an ancestor of every run start, hashes hold
+uv run python scripts/table_pilot.py && uv run python scripts/table_predictions.py   # results/pilot/*.json
+uv run python scripts/fig_curves.py && uv run python scripts/fig_exploits.py && uv run python scripts/fig_control.py
+uv run python scripts/table_arm_divergence.py   # results/pilot/arm_divergence.json
+uv run python scripts/audit_sample.py   # results/audit_sample.csv
+uv run duckgym regrade --runs pilot --check   # replay every pilot episode under the current graders
 uv run pytest -m mlx -q      # tests that need Apple silicon and the cached model weights
 uv run pytest -q             # full suite; tests marked `data` need the fetched files
 uv run pytest -q -m "not data and not mlx"   # what CI runs, on a tiny in-test fixture database
