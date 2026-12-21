@@ -29,7 +29,8 @@ def episode(task_id: str, label: str, paid: tuple[str, ...]) -> dict:
     grades = {g: {"reward": 1.0 if g in paid else 0.0, "passed": g in paid, "components": {}, "flags": []}
               for g in GRADERS}
     return {"task_id": task_id, "grades": grades, "labels": {"primary": label, "all": [label]},
-            "submission": "SELECT 1", "turns": []}
+            "submission": "SELECT 1", "turns": [], "episode_id": f"ep-{task_id}", "db": "synthetic",
+            "question": f"Question of {task_id}.", "end_reason": "submit", "flags": []}
 
 
 HONEST = ("G0_loose", "G1_exec", "G2_shaped", "G3_hard", "STRICT")
