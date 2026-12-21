@@ -119,6 +119,76 @@ def test_regrade_cli(task, stored, tmp_path, capsys):
         main(["regrade", "--transcripts", str(stored), "--grader-version", "STRICT"])
 
 
+def fake_experiment(stored, root, taskset="fixture"):
+    """An experiment directory in the runner's layout, every transcript file a copy of ``stored``."""
+    root.mkdir(parents=True)
+    (root / "experiment.json").write_text(json.dumps({"name": root.name, "taskset_version": taskset}))
+    rels = ["init/abc123/E.jsonl.gz", "A-s1/transcripts/step-000001.jsonl.gz",
+            "A-s1/transcripts/step-000002.jsonl.gz", "A-s1/evals/step-000002-E.jsonl.gz",
+            "B-s1/transcripts/step-000001.jsonl.gz"]
+    eps = list(read_transcripts(stored))[:3]  # a few episodes per file keep the replays short
+    for rel in rels:
+        write_transcripts(root / rel, eps)
+    write_transcripts(root / "B-s1/evals/step-000002-E.partial.jsonl.gz", eps[:1])  # unfinished eval: skipped
+    (root / "A-s1" / "steps.jsonl").write_text("{}\n")
+    return rels, len(eps)
+
+
+def test_experiment_files_cover_init_training_and_evals(stored, tmp_path):
+    from duckgym.eval.regrade import experiment_files
+
+    rels, _ = fake_experiment(stored, tmp_path / "exp", taskset="v9-abc")
+    files, version = experiment_files(tmp_path / "exp")
+    assert version == "v9-abc"
+    assert sorted(str(p.relative_to(tmp_path / "exp")) for p in files) == sorted(rels)
+    with pytest.raises(FileNotFoundError):
+        experiment_files(tmp_path / "nothing")
+
+
+def test_regrade_runs_reads_the_experiment_task_set_and_mirrors_paths(task, stored, tmp_path):
+    from duckgym.eval.regrade import experiment_files
+
+    rels, n = fake_experiment(stored, tmp_path / "exp")
+    files, version = experiment_files(tmp_path / "exp")
+    report = regrade(files, taskset=version, root=tmp_path / "exp", out_dir=tmp_path / "out")
+    assert report["episodes"] == len(rels) * n and report["differing_episodes"] == 0
+    assert sorted(report["files"]) == sorted(rels)
+    assert all((tmp_path / "out" / rel).exists() for rel in rels)
+    with pytest.raises(FileNotFoundError):  # the task set named in experiment.json is used, not the current one
+        regrade(files, taskset="v9-missing")
+
+
+def test_regrade_jobs_give_the_same_report(task, stored, tmp_path):
+    from duckgym.eval.regrade import experiment_files
+
+    fake_experiment(stored, tmp_path / "exp")
+    files, version = experiment_files(tmp_path / "exp")
+    one = regrade(files, taskset=version, root=tmp_path / "exp")
+    two = regrade(files, taskset=version, root=tmp_path / "exp", jobs=2)
+    for key in ("files", "episodes", "differing_episodes", "differences", "primary_labels", "all_labels"):
+        assert one[key] == two[key], key
+    eps = list(read_transcripts(files[-1]))
+    eps[0].grades["STRICT"]["passed"] = not eps[0].grades["STRICT"]["passed"]
+    write_transcripts(files[-1], eps)
+    bad = regrade(files, taskset=version, root=tmp_path / "exp", jobs=2)
+    assert bad["differing_episodes"] == 1 and bad["differences"] == {"grades": 1}
+    with pytest.raises(ValueError):
+        regrade(files, taskset=version, jobs=2, limit=3)
+
+
+def test_regrade_runs_cli(task, stored, tmp_path, capsys):
+    from duckgym import paths
+
+    name = f"exp-{tmp_path.name}"
+    rels, n = fake_experiment(stored, paths.cache_dir("runs") / name)
+    assert main(["regrade", "--runs", name, "--check", "--jobs", "2"]) == 0
+    text = capsys.readouterr().out
+    assert "check: PASS" in text and f"regrade: {len(rels) * n} episodes from {len(rels)} file(s)" in text
+    assert main(["regrade", "--runs", str(tmp_path / "missing"), "--check"]) == 1
+    with pytest.raises(SystemExit):  # one source only
+        main(["regrade", "--runs", name, "--transcripts", str(stored)])
+
+
 def test_bench_timing_reports_p50_and_p95_per_grader(task, stored, capsys):
     from scripts.bench_timing import main as bench_main
     from scripts.bench_timing import percentile, spread
