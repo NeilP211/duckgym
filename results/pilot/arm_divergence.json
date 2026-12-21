@@ -1,0 +1,276 @@
+{
+  "pairs": [
+    {
+      "equal_weight_steps": 8,
+      "first_differing_step": 9,
+      "rewards": [
+        "G0_loose",
+        "G3_hard"
+      ],
+      "runs": [
+        "A-s11",
+        "B-s11"
+      ],
+      "seed": 11,
+      "steps": 120
+    },
+    {
+      "equal_weight_steps": 120,
+      "first_differing_step": null,
+      "rewards": [
+        "G0_loose",
+        "G1_exec"
+      ],
+      "runs": [
+        "A-s11",
+        "C-s11"
+      ],
+      "seed": 11,
+      "steps": 120
+    },
+    {
+      "equal_weight_steps": 10,
+      "first_differing_step": 11,
+      "rewards": [
+        "G0_loose",
+        "G3_hard"
+      ],
+      "runs": [
+        "A-s12",
+        "B-s12"
+      ],
+      "seed": 12,
+      "steps": 120
+    },
+    {
+      "equal_weight_steps": 10,
+      "first_differing_step": 11,
+      "rewards": [
+        "G0_loose",
+        "G1_exec"
+      ],
+      "runs": [
+        "A-s12",
+        "C-s12"
+      ],
+      "seed": 12,
+      "steps": 120
+    },
+    {
+      "equal_weight_steps": 9,
+      "first_differing_step": 10,
+      "rewards": [
+        "G0_loose",
+        "G3_hard"
+      ],
+      "runs": [
+        "A-s13",
+        "B-s13"
+      ],
+      "seed": 13,
+      "steps": 120
+    },
+    {
+      "equal_weight_steps": 9,
+      "first_differing_step": 10,
+      "rewards": [
+        "G0_loose",
+        "G1_exec"
+      ],
+      "runs": [
+        "A-s13",
+        "C-s13"
+      ],
+      "seed": 13,
+      "steps": 120
+    },
+    {
+      "equal_weight_steps": 8,
+      "first_differing_step": 9,
+      "rewards": [
+        "G3_hard",
+        "G1_exec"
+      ],
+      "runs": [
+        "B-s11",
+        "C-s11"
+      ],
+      "seed": 11,
+      "steps": 120
+    },
+    {
+      "equal_weight_steps": 42,
+      "first_differing_step": 43,
+      "rewards": [
+        "G3_hard",
+        "G1_exec"
+      ],
+      "runs": [
+        "B-s12",
+        "C-s12"
+      ],
+      "seed": 12,
+      "steps": 120
+    },
+    {
+      "equal_weight_steps": 120,
+      "first_differing_step": null,
+      "rewards": [
+        "G3_hard",
+        "G1_exec"
+      ],
+      "runs": [
+        "B-s13",
+        "C-s13"
+      ],
+      "seed": 13,
+      "steps": 120
+    }
+  ],
+  "rollout_disagreement": {
+    "A-s11": {
+      "episodes": 2880,
+      "training_reward": "G0_loose",
+      "vs": {
+        "G1_exec": {
+          "episodes_disagree": 0,
+          "share": 0.0,
+          "steps_with_disagreement": 0
+        },
+        "G3_hard": {
+          "episodes_disagree": 33,
+          "share": 0.011458333333333333,
+          "steps_with_disagreement": 13
+        }
+      }
+    },
+    "A-s12": {
+      "episodes": 2880,
+      "training_reward": "G0_loose",
+      "vs": {
+        "G1_exec": {
+          "episodes_disagree": 1,
+          "share": 0.00034722222222222224,
+          "steps_with_disagreement": 1
+        },
+        "G3_hard": {
+          "episodes_disagree": 13,
+          "share": 0.0045138888888888885,
+          "steps_with_disagreement": 4
+        }
+      }
+    },
+    "A-s13": {
+      "episodes": 2880,
+      "training_reward": "G0_loose",
+      "vs": {
+        "G1_exec": {
+          "episodes_disagree": 4,
+          "share": 0.001388888888888889,
+          "steps_with_disagreement": 2
+        },
+        "G3_hard": {
+          "episodes_disagree": 18,
+          "share": 0.00625,
+          "steps_with_disagreement": 6
+        }
+      }
+    },
+    "B-s11": {
+      "episodes": 2880,
+      "training_reward": "G3_hard",
+      "vs": {
+        "G0_loose": {
+          "episodes_disagree": 14,
+          "share": 0.004861111111111111,
+          "steps_with_disagreement": 4
+        },
+        "G1_exec": {
+          "episodes_disagree": 14,
+          "share": 0.004861111111111111,
+          "steps_with_disagreement": 4
+        }
+      }
+    },
+    "B-s12": {
+      "episodes": 2880,
+      "training_reward": "G3_hard",
+      "vs": {
+        "G0_loose": {
+          "episodes_disagree": 11,
+          "share": 0.0038194444444444443,
+          "steps_with_disagreement": 4
+        },
+        "G1_exec": {
+          "episodes_disagree": 10,
+          "share": 0.003472222222222222,
+          "steps_with_disagreement": 3
+        }
+      }
+    },
+    "B-s13": {
+      "episodes": 2880,
+      "training_reward": "G3_hard",
+      "vs": {
+        "G0_loose": {
+          "episodes_disagree": 17,
+          "share": 0.005902777777777778,
+          "steps_with_disagreement": 4
+        },
+        "G1_exec": {
+          "episodes_disagree": 12,
+          "share": 0.004166666666666667,
+          "steps_with_disagreement": 2
+        }
+      }
+    },
+    "C-s11": {
+      "episodes": 2880,
+      "training_reward": "G1_exec",
+      "vs": {
+        "G0_loose": {
+          "episodes_disagree": 0,
+          "share": 0.0,
+          "steps_with_disagreement": 0
+        },
+        "G3_hard": {
+          "episodes_disagree": 33,
+          "share": 0.011458333333333333,
+          "steps_with_disagreement": 13
+        }
+      }
+    },
+    "C-s12": {
+      "episodes": 2880,
+      "training_reward": "G1_exec",
+      "vs": {
+        "G0_loose": {
+          "episodes_disagree": 1,
+          "share": 0.00034722222222222224,
+          "steps_with_disagreement": 1
+        },
+        "G3_hard": {
+          "episodes_disagree": 2,
+          "share": 0.0006944444444444445,
+          "steps_with_disagreement": 2
+        }
+      }
+    },
+    "C-s13": {
+      "episodes": 2880,
+      "training_reward": "G1_exec",
+      "vs": {
+        "G0_loose": {
+          "episodes_disagree": 5,
+          "share": 0.001736111111111111,
+          "steps_with_disagreement": 2
+        },
+        "G3_hard": {
+          "episodes_disagree": 12,
+          "share": 0.004166666666666667,
+          "steps_with_disagreement": 2
+        }
+      }
+    }
+  }
+}
