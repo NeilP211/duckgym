@@ -370,7 +370,7 @@ def cmd_regrade(args: argparse.Namespace) -> int:
         print(f"no transcript files under {args.runs or args.transcripts}")
         return 1
     report = regrade(files, versions, labels=not args.no_labels, out_dir=Path(args.out) if args.out else None,
-                     limit=args.limit, progress=True, taskset=taskset, root=root, jobs=args.jobs)
+                     limit=args.limit, progress=True, taskset=taskset, root=root)
     print_report(report)
     if args.labels_out:
         out = Path(args.labels_out)
@@ -682,8 +682,6 @@ def build_parser() -> argparse.ArgumentParser:
     rg.add_argument("--out", default=None, help="directory for the regraded transcripts (with labels)")
     rg.add_argument("--labels-out", default=None, help="write label counts by policy to this JSON file")
     rg.add_argument("--limit", type=_positive, default=None, help="stop after this many episodes")
-    rg.add_argument("--jobs", type=_positive, default=1,
-                    help="worker processes that share out the files (default 1; --limit needs 1)")
     rg.set_defaults(func=cmd_regrade)
     ev = sub.add_parser("eval", help="play sampled tasks with a local MLX model, greedy, all graders and labels")
     ev.add_argument("--model", required=True, help="short name from configs/models_local.toml")
