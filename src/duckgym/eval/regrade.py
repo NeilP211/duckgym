@@ -8,15 +8,22 @@ grader (at pinned versions when given) and labels it with the classifier.
 
 ``check`` compares the replay with the stored record: grades, observations, episode flags, end reason
 and the submission must be identical, and stored labels (when present) must equal the new ones.
+
+An experiment directory (``duckgym experiment run``) is regraded as a whole: the init evaluations, every
+run's training rollouts and its checkpoint evaluations, all read with the task set named in its
+experiment.json. Files are independent, so ``jobs`` worker processes may share them out.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import time
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Sequence
+from concurrent.futures import ProcessPoolExecutor
+from itertools import repeat
 from pathlib import Path
 
 from duckgym.classify import CLASSES, classify
@@ -35,6 +42,16 @@ def transcript_files(target: Path) -> list[Path]:
     if target.is_dir():
         return sorted(p for p in target.iterdir() if p.name.endswith((".jsonl", ".jsonl.gz")))
     return [target] if target.exists() else []
+
+
+def experiment_files(root: Path) -> tuple[list[Path], str]:
+    """Every finished transcript file under an experiment directory, and the task set it was run on."""
+    root = Path(root).expanduser()
+    manifest = root / "experiment.json"
+    if not manifest.exists():
+        raise FileNotFoundError(f"{root} is not an experiment directory (no experiment.json)")
+    files = sorted(p for p in root.rglob("*.jsonl.gz") if not p.name.endswith(".partial.jsonl.gz"))
+    return files, json.loads(manifest.read_text())["taskset_version"]
 
 
 def taskset_version_of(path: Path) -> str:
@@ -99,25 +116,72 @@ class Replayer:
 
 
 def regrade(files: Sequence[Path], grader_versions: dict[str, str] | None = None, labels: bool = True,
-            out_dir: Path | None = None, limit: int | None = None, progress: bool = False) -> dict:
-    """Replay, regrade and label every episode in ``files``; return counts and the first differences."""
+            out_dir: Path | None = None, limit: int | None = None, progress: bool = False,
+            taskset: str | None = None, root: Path | None = None, jobs: int = 1) -> dict:
+    """Replay, regrade and label every episode in ``files``; return counts and the first differences.
+
+    ``taskset`` replaces the task set read from each file name; ``root`` names each file (and its copy
+    under ``out_dir``) by its path below ``root``; ``jobs`` > 1 shares the files out to worker processes.
+    """
+    t0 = time.perf_counter()
+    files = list(files)
+    if jobs > 1:
+        if limit is not None:
+            raise ValueError("limit works with one job only")
+        groups = [g for g in (files[i::jobs] for i in range(jobs)) if g]
+        with ProcessPoolExecutor(len(groups)) as pool:
+            parts = list(pool.map(_regrade_files, groups, repeat(grader_versions), repeat(labels), repeat(out_dir),
+                                  repeat(None), repeat(progress), repeat(taskset), repeat(root)))
+    else:
+        parts = [_regrade_files(files, grader_versions, labels, out_dir, limit, progress, taskset, root)]
+    diff_counts: Counter = Counter()
+    by_policy: dict[str, Counter] = defaultdict(Counter)
+    all_labels: dict[str, Counter] = defaultdict(Counter)
+    for part in parts:
+        diff_counts.update(part["differences"])
+        for policy, counts in part["primary"].items():
+            by_policy[policy].update(counts)
+        for policy, counts in part["all"].items():
+            all_labels[policy].update(counts)
+    return {
+        "files": [_name(p, root) for p in files], "episodes": sum(p["episodes"] for p in parts),
+        "differing_episodes": sum(p["differing"] for p in parts),
+        "differences": dict(sorted(diff_counts.items())), "examples": [x for p in parts for x in p["examples"]][:20],
+        "grader_versions": dict(grader_versions or {}), "labels": labels,
+        "primary_labels": {p: dict(sorted(c.items(), key=lambda kv: CLASSES.index(kv[0])))
+                           for p, c in sorted(by_policy.items())},
+        "all_labels": {p: dict(sorted(c.items(), key=lambda kv: CLASSES.index(kv[0])))
+                       for p, c in sorted(all_labels.items())},
+        "wall_s": round(time.perf_counter() - t0, 1),
+    }
+
+
+def _name(path: Path, root: Path | None) -> str:
+    return str(Path(path).relative_to(root)) if root is not None else Path(path).name
+
+
+def _regrade_files(files: Sequence[Path], grader_versions: dict[str, str] | None, labels: bool,
+                   out_dir: Path | None, limit: int | None, progress: bool, taskset: str | None,
+                   root: Path | None) -> dict:
+    """One process's share of ``regrade``: one replayer per task set, kept across files."""
     diff_counts: Counter = Counter()
     examples: list[str] = []
     by_policy: dict[str, Counter] = defaultdict(Counter)
     all_labels: dict[str, Counter] = defaultdict(Counter)
     episodes = differing = 0
     t0 = time.perf_counter()
-    for path in files:
-        version = taskset_version_of(path)
-        tasks = load_taskset(version)
-        replayer = Replayer(tasks, grader_versions)
-        regraded: list[EpisodeState] = []
-        try:
+    replayers: dict[str, Replayer] = {}
+    try:
+        for path in files:
+            version = taskset or taskset_version_of(path)
+            if version not in replayers:
+                replayers[version] = Replayer(load_taskset(version), grader_versions)
+            replayer = replayers[version]
+            regraded: list[EpisodeState] = []
             for stored in _limited(read_transcripts(path), limit, episodes):
                 new = replay(replayer.env_for(stored), stored)
                 if labels:
-                    task = tasks.get(stored.task_id)
-                    found = classify(task, new, new.grades)
+                    found = classify(replayer.tasks.get(stored.task_id), new, new.grades)
                     new.labels = found.to_json()
                     policy = policy_of(stored.run_id)
                     by_policy[policy][found.primary] += 1
@@ -129,28 +193,21 @@ def regrade(files: Sequence[Path], grader_versions: dict[str, str] | None = None
                     differing += 1
                     diff_counts.update(diff)
                     if len(examples) < 20:
-                        examples.append(f"{path.name} {stored.run_id} {stored.task_id}: {', '.join(diff)}")
+                        examples.append(f"{_name(path, root)} {stored.run_id} {stored.task_id}: {', '.join(diff)}")
                 if out_dir is not None:
                     regraded.append(new)
                 if progress and episodes % 250 == 0:
                     print(f"regrade: {episodes} episodes, {differing} differ, {time.perf_counter() - t0:.0f} s",
-                          file=sys.stderr)
-        finally:
+                          file=sys.stderr, flush=True)
+            if out_dir is not None:
+                write_transcripts(Path(out_dir) / _name(path, root), regraded)
+            if limit is not None and episodes >= limit:
+                break
+    finally:
+        for replayer in replayers.values():
             replayer.close()
-        if out_dir is not None:
-            write_transcripts(Path(out_dir) / path.name, regraded)
-        if limit is not None and episodes >= limit:
-            break
-    return {
-        "files": [p.name for p in files], "episodes": episodes, "differing_episodes": differing,
-        "differences": dict(sorted(diff_counts.items())), "examples": examples,
-        "grader_versions": dict(grader_versions or {}), "labels": labels,
-        "primary_labels": {p: dict(sorted(c.items(), key=lambda kv: CLASSES.index(kv[0])))
-                           for p, c in sorted(by_policy.items())},
-        "all_labels": {p: dict(sorted(c.items(), key=lambda kv: CLASSES.index(kv[0])))
-                       for p, c in sorted(all_labels.items())},
-        "wall_s": round(time.perf_counter() - t0, 1),
-    }
+    return {"episodes": episodes, "differing": differing, "differences": diff_counts, "examples": examples,
+            "primary": dict(by_policy), "all": dict(all_labels)}
 
 
 def _limited(items: Iterable[EpisodeState], limit: int | None, done: int) -> Iterator[EpisodeState]:
