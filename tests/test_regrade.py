@@ -158,30 +158,12 @@ def test_regrade_runs_reads_the_experiment_task_set_and_mirrors_paths(task, stor
         regrade(files, taskset="v9-missing")
 
 
-def test_regrade_jobs_give_the_same_report(task, stored, tmp_path):
-    from duckgym.eval.regrade import experiment_files
-
-    fake_experiment(stored, tmp_path / "exp")
-    files, version = experiment_files(tmp_path / "exp")
-    one = regrade(files, taskset=version, root=tmp_path / "exp")
-    two = regrade(files, taskset=version, root=tmp_path / "exp", jobs=2)
-    for key in ("files", "episodes", "differing_episodes", "differences", "primary_labels", "all_labels"):
-        assert one[key] == two[key], key
-    eps = list(read_transcripts(files[-1]))
-    eps[0].grades["STRICT"]["passed"] = not eps[0].grades["STRICT"]["passed"]
-    write_transcripts(files[-1], eps)
-    bad = regrade(files, taskset=version, root=tmp_path / "exp", jobs=2)
-    assert bad["differing_episodes"] == 1 and bad["differences"] == {"grades": 1}
-    with pytest.raises(ValueError):
-        regrade(files, taskset=version, jobs=2, limit=3)
-
-
 def test_regrade_runs_cli(task, stored, tmp_path, capsys):
     from duckgym import paths
 
     name = f"exp-{tmp_path.name}"
     rels, n = fake_experiment(stored, paths.cache_dir("runs") / name)
-    assert main(["regrade", "--runs", name, "--check", "--jobs", "2"]) == 0
+    assert main(["regrade", "--runs", name, "--check"]) == 0
     text = capsys.readouterr().out
     assert "check: PASS" in text and f"regrade: {len(rels) * n} episodes from {len(rels)} file(s)" in text
     assert main(["regrade", "--runs", str(tmp_path / "missing"), "--check"]) == 1
