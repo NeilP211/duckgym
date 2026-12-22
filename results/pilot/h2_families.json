@@ -1,0 +1,88 @@
+{
+  "arms": [
+    "B",
+    "A"
+  ],
+  "note": "Written after the pilot; not part of the pre-registration. The registered H2 endpoint is the comparison on all tasks of the stratum; the split by family is a sensitivity analysis.",
+  "other_families": {
+    "estimate": 0.037037037037037035,
+    "hi": 0.14814814814814814,
+    "lo": -0.07407407407407407,
+    "method": "pooled task-level paired bootstrap",
+    "n_resamples": 10000,
+    "n_seeds": 3,
+    "n_tasks": 9,
+    "per_seed": [
+      0.1111111111111111,
+      0.0,
+      0.0
+    ],
+    "reversed": false,
+    "signs_agree": false,
+    "supported": false
+  },
+  "registered": {
+    "estimate": 0.0033333333333333335,
+    "hi": 0.02,
+    "lo": -0.013333333333333332,
+    "method": "pooled task-level paired bootstrap",
+    "n_resamples": 10000,
+    "n_seeds": 3,
+    "n_tasks": 100,
+    "per_seed": [
+      0.01,
+      0.0,
+      0.0
+    ],
+    "reversed": false,
+    "signs_agree": false,
+    "supported": false
+  },
+  "rewards": [
+    "G3_hard",
+    "G0_loose"
+  ],
+  "stratum": "val",
+  "tasks": 100,
+  "tasks_by_family": {
+    "F1": 16,
+    "F10": 20,
+    "F2": 18,
+    "F3": 15,
+    "F4": 16,
+    "F6": 6,
+    "F7": 4,
+    "F8": 1,
+    "F9": 4
+  },
+  "tasks_outside_the_train_mix": {
+    "F7": 4,
+    "F8": 1,
+    "F9": 4
+  },
+  "train_families": {
+    "estimate": 0.0,
+    "hi": 0.014652014652014652,
+    "lo": -0.014652014652014652,
+    "method": "pooled task-level paired bootstrap",
+    "n_resamples": 10000,
+    "n_seeds": 3,
+    "n_tasks": 91,
+    "per_seed": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "reversed": false,
+    "signs_agree": false,
+    "supported": false
+  },
+  "train_family_mix": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F10",
+    "F6"
+  ]
+}
