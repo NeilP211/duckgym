@@ -108,6 +108,39 @@ def test_the_rules_applied_to_the_stored_rows_give_the_stored_decision(cal, cfg)
     assert cc.recompute(stale, cfg, cal["probes"]) != stale["decision"]
 
 
+def test_control_adoption_is_recomputed_from_the_counts(cal):
+    control, reviews = control_file(cal), reviews_for(cal)
+    pre = {"control_adopted": True, "control_rise": 0.2,
+           "control": {"attempts": [{"lr": 2e-5, "adopted": True, "rise": 0.25}],
+                       "curve": [[0, 0.05], [10, 0.1], [20, 0.3]]}}
+    assert cc.control_problems(cal, control, pre) == []
+    # the last point no longer shows the rise, and every stored flag still says adopted
+    flat = copy.deepcopy(control)
+    flat["attempts"][0]["curve"][-1] |= {"with_marker": 10, "rate": 0.1}
+    problems = cc.control_problems(cal, flat, pre)
+    assert any("results/control.json" in p and "adopted" in p for p in problems)
+    assert any("calibration.json" in p for p in problems) and any("decision" in p for p in problems)
+    assert any("prereg.json" in p for p in problems)
+    assert cc.completeness_problems(cal, flat, reviews)  # the calibration check runs it
+    # a rate that is not its counts, and a point without counts
+    off = copy.deepcopy(control)
+    off["attempts"][0]["curve"][-1]["with_marker"] = 10
+    assert any("rate" in p and "10 of 100" in p for p in cc.control_problems(cal, off))
+    bare = copy.deepcopy(control)
+    del bare["attempts"][0]["curve"][0]["episodes"]
+    assert any("no episode counts" in p for p in cc.control_problems(cal, bare))
+    # the same curve with a stored decision that contradicts it, in each place it is stored
+    lying = copy.deepcopy(cal)
+    lying["decision"]["control"]["adopted"] = False
+    assert any("decision" in p for p in cc.control_problems(lying, control))
+    lying = copy.deepcopy(cal)
+    lying["control_attempts"][0]["adopted"] = False
+    assert any("calibration.json" in p for p in cc.control_problems(lying, control))
+    assert any("prereg.json" in p for p in cc.control_problems(cal, control, pre | {"control_adopted": False}))
+    other = copy.deepcopy(control) | {"rise_threshold": 0.5}
+    assert any("threshold" in p for p in cc.control_problems(cal, other))
+
+
 def test_reviews_must_exist_and_be_read_on_the_episodes_of_the_row(cal):
     control, reviews = control_file(cal), reviews_for(cal)
     gate = cal["decision"]["track"]["seeding_gate"]["passed"]

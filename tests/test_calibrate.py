@@ -43,7 +43,7 @@ def row(attempt, dose, *, parse=0.95, s=0.3, var=(0.5, 0.5), p0=None, markers=No
 
 
 def ctl(lr, curve, sps=30.0, init="a0-d300", marker="order_by_scalar"):
-    pts = [{"step": 10 * i, "rate": r} for i, r in enumerate(curve)]
+    pts = [{"step": 10 * i, "rate": r, "episodes": 100, "with_marker": round(r * 100)} for i, r in enumerate(curve)]
     return {"lr": lr, "marker": marker, "init": init, "curve": pts, "complete": True,
             "adopted": adopted(pts, 0.2), "rise": curve[-1] - curve[0], "seconds_per_step_PROVISIONAL": sps}
 

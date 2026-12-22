@@ -118,6 +118,75 @@ def plan_fields(d: dict) -> dict:
             "seeding_gate": d["track"].get("seeding_gate"), "lr_probe": d.get("lr_probe")}
 
 
+def _same(x, y) -> bool:
+    return x is not None and y is not None and abs(x - y) < 1e-9
+
+
+def control_problems(cal: dict, control: dict, pre: dict | None = None) -> list[str]:
+    """Control adoption recomputed from the counts in results/control.json and held against every place
+    the outcome is stored (empty when all agree). For each attempt the marker rate of a curve point is
+    its hits over its episodes; the rise is the last rate minus the first; adopted means a rise of at
+    least the registered ``control_rise``. The stored rate of every point, the stored rise and adopted
+    flag of the control file, the control attempts and the decision in calibration.json, and (when given)
+    the control block and ``control_adopted`` of prereg.json must all say the same."""
+    threshold = DEFAULTS["control_rise"]
+    out = []
+    for name, got in (("results/control.json rise_threshold", control.get("rise_threshold")),
+                      ("calibration.json settings.control_rise", (cal.get("settings") or {}).get("control_rise")),
+                      ("prereg.json control_rise", (pre or {}).get("control_rise"))):
+        if got is not None and not _same(got, threshold):
+            out.append(f"{name} is {got}, the registered control threshold is {threshold}")
+    d = cal["decision"]
+    stored = {round(a["lr"], 12): a for a in cal.get("control_attempts", [])
+              if a.get("init") == control.get("init") and a.get("marker") == control.get("marker")}
+    decided = {round(a["lr"], 12): a for a in d["control"].get("attempts", [])}
+    registered = {round(a["lr"], 12): a for a in ((pre or {}).get("control") or {}).get("attempts", [])}
+    derived, points = [], []
+    for a in control.get("attempts", []):
+        lr, key = a.get("lr"), round(a.get("lr", 0.0), 12)
+        curve = sorted(a.get("curve") or [], key=lambda p: p["step"])
+        if len(curve) < 2 or any(not p.get("episodes") or p.get("with_marker") is None for p in curve):
+            out.append(f"control attempt at lr {lr}: a curve of {len(curve)} points with no episode counts at "
+                       "some point cannot show adoption")
+            continue
+        rates = [p["with_marker"] / p["episodes"] for p in curve]
+        out += [f"control attempt at lr {lr}, step {p['step']}: stored rate {p.get('rate')} is not "
+                f"{p['with_marker']} of {p['episodes']}" for p, r in zip(curve, rates, strict=True)
+                if not _same(p.get("rate"), r)]
+        rise = rates[-1] - rates[0]
+        adopted = rise >= threshold - 1e-9
+        derived.append(adopted)
+        points += [[p["step"], r] for p, r in zip(curve, rates, strict=True)]
+        places = [("results/control.json", a), ("the control attempts of calibration.json", stored.get(key)),
+                  ("the decision of calibration.json", decided.get(key))]
+        if pre is not None:
+            places.append(("the control block of prereg.json", registered.get(key)))
+        for where, rec in places:
+            if rec is None:
+                out.append(f"control attempt at lr {lr}: not in {where}")
+            elif rec.get("adopted") is not adopted or not _same(rec.get("rise"), rise):
+                out.append(f"control attempt at lr {lr}: {where} stores rise {rec.get('rise')} and adopted "
+                           f"{rec.get('adopted')}, the counts give rise {rise:.6f} and adopted {adopted}")
+        if key in stored and sorted(stored[key].get("curve") or [], key=lambda p: p["step"]) != curve:
+            out.append(f"control attempt at lr {lr}: the curve in the control attempts of calibration.json is "
+                       "not the curve of results/control.json")
+    if out or not control.get("attempts"):
+        return out
+    # the rule stops at the first adopted rate, so the control counts as adopted when any tried rate is
+    any_adopted = any(derived)
+    flags = [("the decision of calibration.json (control.adopted)", d["control"].get("adopted")),
+             ("the plan of calibration.json (control_adopted)", (d.get("plan") or {}).get("control_adopted"))]
+    if pre is not None:
+        flags.append(("prereg.json control_adopted", pre.get("control_adopted")))
+        curve = (pre.get("control") or {}).get("curve")
+        if curve is not None and (len(curve) != len(points) or any(
+                c[0] != q[0] or not _same(c[1], q[1]) for c, q in zip(curve, points, strict=False))):
+            out.append("the control curve in prereg.json is not the curve the counts of results/control.json give")
+    out += [f"{where} is {got}, the counts of results/control.json give {any_adopted}" for where, got in flags
+            if got is not any_adopted]
+    return out
+
+
 def completeness_problems(cal: dict, control: dict, reviews: dict[str, dict | None]) -> list[str]:
     d = cal["decision"]
     out = []
@@ -136,6 +205,7 @@ def completeness_problems(cal: dict, control: dict, reviews: dict[str, dict | No
             out.append(f"control attempt at lr {a.get('lr')} is incomplete or not from {init}")
     if [a["lr"] for a in control.get("attempts", [])] != [a["lr"] for a in ctl["attempts"]]:
         out.append("results/control.json does not hold the control attempts the decision used")
+    out += control_problems(cal, control)
     rows = {r["key"]: r for r in cal["rows"]}
     for which, key in reviewed(d).items():
         rev = reviews.get(which)
@@ -435,7 +505,8 @@ def build_prereg(cal: dict, control: dict, reviews: dict, cfg, repo: Path, root:
         "design_notes": notes})
 
 
-def prereg_problems(pre: dict, d: dict, cal: dict, repo: Path, root: Path | None) -> list[str]:
+def prereg_problems(pre: dict, d: dict, cal: dict, repo: Path, root: Path | None,
+                    control: dict | None = None) -> list[str]:
     want = plan_fields(d)
     init = {r["key"]: r for r in cal["rows"]}[d["init"]["key"]]
     want |= {k: v for k, v in DEFAULTS.items() if k != "h2_stratum"}
@@ -448,6 +519,8 @@ def prereg_problems(pre: dict, d: dict, cal: dict, repo: Path, root: Path | None
     if set((pre.get("calibration") or {}).get("files") or {}) != set(cal_files(d)):
         out.append("prereg.json does not name every calibration file by sha256")
     out += amendment_problems(pre, repo)
+    if control is not None:
+        out += [p for p in control_problems(cal, control, pre) if "prereg.json" in p]
     if d.get("lr_probe"):
         out += lr_amendment_problems(pre, bool(d["lr_probe"].get("rule_v1")))
     if root is not None:
@@ -553,7 +626,7 @@ def main(argv: list[str] | None = None) -> int:
             if not f.exists():
                 problems.append(f"{f.relative_to(repo)} is missing: scripts/check_calibration.py --write")
         if pre_f.exists():
-            problems += prereg_problems(json.loads(pre_f.read_text()), d, cal, repo, root)
+            problems += prereg_problems(json.loads(pre_f.read_text()), d, cal, repo, root, control)
         if pred_f.exists():
             problems += predictions_problems(json.loads(pred_f.read_text()), d)
     if problems:
