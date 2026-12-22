@@ -1,0 +1,1847 @@
+{
+  "prices_fetched": "2026-12-21",
+  "measured": {
+    "episodes": 28800,
+    "episode_tokens": {
+      "mean": 392.0881597222222,
+      "p50": 371,
+      "p95": 630,
+      "max": 1188
+    },
+    "generated_tokens": {
+      "mean": 75.11979166666667,
+      "p50": 73,
+      "p95": 117,
+      "max": 512
+    },
+    "prefill_tokens_without_cache": {
+      "mean": 665.6227777777777,
+      "p50": 600,
+      "p95": 1374,
+      "max": 2938
+    },
+    "turns": {
+      "mean": 2.0879166666666666,
+      "p50": 2,
+      "p95": 3,
+      "max": 4
+    },
+    "grading": {
+      "episodes": 34680,
+      "seconds": 13802.0,
+      "seconds_per_episode": 0.39798154555940024,
+      "source": "regrade.log",
+      "label": "PROVISIONAL"
+    }
+  },
+  "configs": {
+    "gx_coder_1p5b.toml": {
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "budget": {
+        "runs": 12,
+        "episodes_per_step": 64,
+        "train": 230400,
+        "pre_training": 12888,
+        "eval": 6720,
+        "total": 250008,
+        "per_run": 19740
+      },
+      "assumptions": {
+        "throughput": {
+          "L40S": [
+            1000.0,
+            4000.0
+          ],
+          "A100-40": [
+            1250.0,
+            5000.0
+          ],
+          "A100-80": [
+            1500.0,
+            6000.0
+          ],
+          "H100": [
+            3000.0,
+            12000.0
+          ],
+          "GH200": [
+            3000.0,
+            12000.0
+          ],
+          "H200": [
+            3500.0,
+            14000.0
+          ]
+        },
+        "grading_workers": 8,
+        "overhead_hours": [
+          1.0,
+          3.0
+        ]
+      },
+      "trainer_options": [
+        {
+          "name": "prime-rl",
+          "repo": "https://github.com/PrimeIntellect-ai/prime-rl",
+          "commit": "58c3dddc8fb6d5230a8c506e0ec29a9f4f8c7009",
+          "gpus_per_run": 2
+        },
+        {
+          "name": "trl",
+          "repo": "https://github.com/huggingface/trl",
+          "gpus_per_run": 1
+        }
+      ],
+      "table": {
+        "rows": [
+          {
+            "provider": "RunPod",
+            "gpu": "L40S 48GB",
+            "class": "L40S",
+            "usd_per_hour": 1.09,
+            "url": "https://www.runpod.io/pricing",
+            "throughput_assumed": [
+              1000.0,
+              4000.0
+            ],
+            "wall_hours": [
+              7.807303933043981,
+              33.68402719891948
+            ],
+            "hours_per_run": [
+              0.5374875189525462,
+              2.422733260162357
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                15.614607866087962,
+                67.36805439783896
+              ],
+              "trl": [
+                7.807303933043981,
+                33.68402719891948
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                17.01992257403588,
+                73.43117929364448
+              ],
+              "trl": [
+                8.50996128701794,
+                36.71558964682224
+              ]
+            },
+            "check_steps": 31
+          },
+          {
+            "provider": "RunPod",
+            "gpu": "A100 PCIe 80GB",
+            "class": "A100-80",
+            "usd_per_hour": 2.09,
+            "url": "https://www.runpod.io/pricing",
+            "throughput_assumed": [
+              1500.0,
+              6000.0
+            ],
+            "wall_hours": [
+              5.538202622029321,
+              24.607621954860843
+            ],
+            "hours_per_run": [
+              0.35832501263503086,
+              1.7060832348922956
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                11.076405244058641,
+                49.215243909721686
+              ],
+              "trl": [
+                5.538202622029321,
+                24.607621954860843
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                23.14968696008256,
+                102.85985977131831
+              ],
+              "trl": [
+                11.57484348004128,
+                51.429929885659156
+              ]
+            },
+            "check_steps": 45
+          },
+          {
+            "provider": "RunPod",
+            "gpu": "A100 SXM 80GB",
+            "class": "A100-80",
+            "usd_per_hour": 2.19,
+            "url": "https://www.runpod.io/pricing",
+            "throughput_assumed": [
+              1500.0,
+              6000.0
+            ],
+            "wall_hours": [
+              5.538202622029321,
+              24.607621954860843
+            ],
+            "hours_per_run": [
+              0.35832501263503086,
+              1.7060832348922956
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                11.076405244058641,
+                49.215243909721686
+              ],
+              "trl": [
+                5.538202622029321,
+                24.607621954860843
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                24.257327484488425,
+                107.7813841622905
+              ],
+              "trl": [
+                12.128663742244212,
+                53.89069208114525
+              ]
+            },
+            "check_steps": 45
+          },
+          {
+            "provider": "RunPod",
+            "gpu": "H100 PCIe 80GB",
+            "class": "H100",
+            "usd_per_hour": 2.89,
+            "url": "https://www.runpod.io/pricing",
+            "throughput_assumed": [
+              3000.0,
+              12000.0
+            ],
+            "wall_hours": [
+              4.4548114667435605,
+              15.531216710802202
+            ],
+            "hours_per_run": [
+              0.27278318435217225,
+              0.989433209622234
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                8.909622933487121,
+                31.062433421604403
+              ],
+              "trl": [
+                4.4548114667435605,
+                15.531216710802202
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                25.748810277777782,
+                89.77043258843673
+              ],
+              "trl": [
+                12.874405138888891,
+                44.88521629421837
+              ]
+            },
+            "check_steps": 77
+          },
+          {
+            "provider": "RunPod",
+            "gpu": "H100 NVL 94GB",
+            "class": "H100",
+            "usd_per_hour": 3.19,
+            "url": "https://www.runpod.io/pricing",
+            "throughput_assumed": [
+              3000.0,
+              12000.0
+            ],
+            "wall_hours": [
+              4.4548114667435605,
+              15.531216710802202
+            ],
+            "hours_per_run": [
+              0.27278318435217225,
+              0.989433209622234
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                8.909622933487121,
+                31.062433421604403
+              ],
+              "trl": [
+                4.4548114667435605,
+                15.531216710802202
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                28.421697157823917,
+                99.08916261491804
+              ],
+              "trl": [
+                14.210848578911959,
+                49.54458130745902
+              ]
+            },
+            "check_steps": 77
+          },
+          {
+            "provider": "RunPod",
+            "gpu": "H100 SXM 80GB",
+            "class": "H100",
+            "usd_per_hour": 4.39,
+            "url": "https://www.runpod.io/pricing",
+            "throughput_assumed": [
+              3000.0,
+              12000.0
+            ],
+            "wall_hours": [
+              4.4548114667435605,
+              15.531216710802202
+            ],
+            "hours_per_run": [
+              0.27278318435217225,
+              0.989433209622234
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                8.909622933487121,
+                31.062433421604403
+              ],
+              "trl": [
+                4.4548114667435605,
+                15.531216710802202
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                39.113244678008456,
+                136.36408272084333
+              ],
+              "trl": [
+                19.556622339004228,
+                68.18204136042166
+              ]
+            },
+            "check_steps": 77
+          },
+          {
+            "provider": "RunPod",
+            "gpu": "H200 141GB",
+            "class": "H200",
+            "usd_per_hour": 5.29,
+            "url": "https://www.runpod.io/pricing",
+            "throughput_assumed": [
+              3500.0,
+              14000.0
+            ],
+            "wall_hours": [
+              4.4548114667435605,
+              14.234587390222396
+            ],
+            "hours_per_run": [
+              0.27278318435217225,
+              0.8870546345836536
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                8.909622933487121,
+                28.469174780444792
+              ],
+              "trl": [
+                4.4548114667435605,
+                14.234587390222396
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                47.13190531814687,
+                150.60193458855295
+              ],
+              "trl": [
+                23.565952659073435,
+                75.30096729427648
+              ]
+            },
+            "check_steps": 86
+          },
+          {
+            "provider": "Lambda",
+            "gpu": "A100 40GB",
+            "class": "A100-40",
+            "usd_per_hour": 1.99,
+            "url": "https://lambda.com/pricing",
+            "throughput_assumed": [
+              1250.0,
+              5000.0
+            ],
+            "wall_hours": [
+              6.445843146435185,
+              28.2381840524843
+            ],
+            "hours_per_run": [
+              0.42999001516203705,
+              1.9927432450003204
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                12.89168629287037,
+                56.4763681049686
+              ],
+              "trl": [
+                6.445843146435185,
+                28.2381840524843
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                25.654455722812035,
+                112.38797252888752
+              ],
+              "trl": [
+                12.827227861406017,
+                56.19398626444376
+              ]
+            },
+            "check_steps": 38
+          },
+          {
+            "provider": "Lambda",
+            "gpu": "H100 PCIe 80GB",
+            "class": "H100",
+            "usd_per_hour": 3.79,
+            "url": "https://lambda.com/pricing",
+            "throughput_assumed": [
+              3000.0,
+              12000.0
+            ],
+            "wall_hours": [
+              4.4548114667435605,
+              15.531216710802202
+            ],
+            "hours_per_run": [
+              0.27278318435217225,
+              0.989433209622234
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                8.909622933487121,
+                31.062433421604403
+              ],
+              "trl": [
+                4.4548114667435605,
+                15.531216710802202
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                33.76747091791619,
+                117.72662266788069
+              ],
+              "trl": [
+                16.883735458958096,
+                58.863311333940345
+              ]
+            },
+            "check_steps": 77
+          },
+          {
+            "provider": "Lambda",
+            "gpu": "H100 SXM 80GB",
+            "class": "H100",
+            "usd_per_hour": 4.89,
+            "url": "https://lambda.com/pricing",
+            "throughput_assumed": [
+              3000.0,
+              12000.0
+            ],
+            "wall_hours": [
+              4.4548114667435605,
+              15.531216710802202
+            ],
+            "hours_per_run": [
+              0.27278318435217225,
+              0.989433209622234
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                8.909622933487121,
+                31.062433421604403
+              ],
+              "trl": [
+                4.4548114667435605,
+                15.531216710802202
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                43.56805614475202,
+                151.89529943164553
+              ],
+              "trl": [
+                21.78402807237601,
+                75.94764971582276
+              ]
+            },
+            "check_steps": 77
+          },
+          {
+            "provider": "Lambda",
+            "gpu": "GH200 96GB (ARM host)",
+            "class": "GH200",
+            "usd_per_hour": 2.59,
+            "url": "https://lambda.com/pricing",
+            "throughput_assumed": [
+              3000.0,
+              12000.0
+            ],
+            "wall_hours": [
+              4.4548114667435605,
+              15.531216710802202
+            ],
+            "hours_per_run": [
+              0.27278318435217225,
+              0.989433209622234
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                8.909622933487121,
+                31.062433421604403
+              ],
+              "trl": [
+                4.4548114667435605,
+                15.531216710802202
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                23.075923397731643,
+                80.4517025619554
+              ],
+              "trl": [
+                11.537961698865821,
+                40.2258512809777
+              ]
+            },
+            "check_steps": 77
+          },
+          {
+            "provider": "Modal",
+            "gpu": "L40S",
+            "class": "L40S",
+            "usd_per_hour": 1.9908,
+            "url": "https://modal.com/pricing",
+            "throughput_assumed": [
+              1000.0,
+              4000.0
+            ],
+            "wall_hours": [
+              7.807303933043981,
+              33.68402719891948
+            ],
+            "hours_per_run": [
+              0.5374875189525462,
+              2.422733260162357
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                15.614607866087962,
+                67.36805439783896
+              ],
+              "trl": [
+                7.807303933043981,
+                33.68402719891948
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                31.085561339807914,
+                134.1163226952178
+              ],
+              "trl": [
+                15.542780669903957,
+                67.0581613476089
+              ]
+            },
+            "check_steps": 31
+          },
+          {
+            "provider": "Modal",
+            "gpu": "A100 40GB",
+            "class": "A100-40",
+            "usd_per_hour": 2.1888,
+            "url": "https://modal.com/pricing",
+            "throughput_assumed": [
+              1250.0,
+              5000.0
+            ],
+            "wall_hours": [
+              6.445843146435185,
+              28.2381840524843
+            ],
+            "hours_per_run": [
+              0.42999001516203705,
+              1.9927432450003204
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                12.89168629287037,
+                56.4763681049686
+              ],
+              "trl": [
+                6.445843146435185,
+                28.2381840524843
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                28.217322957834668,
+                123.61547450815527
+              ],
+              "trl": [
+                14.108661478917334,
+                61.80773725407764
+              ]
+            },
+            "check_steps": 38
+          },
+          {
+            "provider": "Modal",
+            "gpu": "A100 80GB",
+            "class": "A100-80",
+            "usd_per_hour": 2.6892,
+            "url": "https://modal.com/pricing",
+            "throughput_assumed": [
+              1500.0,
+              6000.0
+            ],
+            "wall_hours": [
+              5.538202622029321,
+              24.607621954860843
+            ],
+            "hours_per_run": [
+              0.35832501263503086,
+              1.7060832348922956
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                11.076405244058641,
+                49.215243909721686
+              ],
+              "trl": [
+                5.538202622029321,
+                24.607621954860843
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                29.7866689823225,
+                132.34963392202357
+              ],
+              "trl": [
+                14.89333449116125,
+                66.17481696101179
+              ]
+            },
+            "check_steps": 45
+          },
+          {
+            "provider": "Modal",
+            "gpu": "H100 SXM5",
+            "class": "H100",
+            "usd_per_hour": 4.2912,
+            "url": "https://modal.com/pricing",
+            "throughput_assumed": [
+              3000.0,
+              12000.0
+            ],
+            "wall_hours": [
+              4.4548114667435605,
+              15.531216710802202
+            ],
+            "hours_per_run": [
+              0.27278318435217225,
+              0.989433209622234
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                8.909622933487121,
+                31.062433421604403
+              ],
+              "trl": [
+                4.4548114667435605,
+                15.531216710802202
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                38.23297393217993,
+                133.2951142987888
+              ],
+              "trl": [
+                19.116486966089965,
+                66.6475571493944
+              ]
+            },
+            "check_steps": 77
+          },
+          {
+            "provider": "Modal",
+            "gpu": "H200 SXM",
+            "class": "H200",
+            "usd_per_hour": 4.9896,
+            "url": "https://modal.com/pricing",
+            "throughput_assumed": [
+              3500.0,
+              14000.0
+            ],
+            "wall_hours": [
+              4.4548114667435605,
+              14.234587390222396
+            ],
+            "hours_per_run": [
+              0.27278318435217225,
+              0.8870546345836536
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                8.909622933487121,
+                28.469174780444792
+              ],
+              "trl": [
+                4.4548114667435605,
+                14.234587390222396
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                44.45545458892734,
+                142.04979448450734
+              ],
+              "trl": [
+                22.22772729446367,
+                71.02489724225367
+              ]
+            },
+            "check_steps": 86
+          },
+          {
+            "provider": "Lightning AI",
+            "gpu": "L40S (lowest of 3 listings, 2.97 to 4.21)",
+            "class": "L40S",
+            "usd_per_hour": 2.97,
+            "url": "https://lightning.ai/pricing",
+            "throughput_assumed": [
+              1000.0,
+              4000.0
+            ],
+            "wall_hours": [
+              7.807303933043981,
+              33.68402719891948
+            ],
+            "hours_per_run": [
+              0.5374875189525462,
+              2.422733260162357
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                15.614607866087962,
+                67.36805439783896
+              ],
+              "trl": [
+                7.807303933043981,
+                33.68402719891948
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                46.37538536228125,
+                200.08312156158172
+              ],
+              "trl": [
+                23.187692681140625,
+                100.04156078079086
+              ]
+            },
+            "check_steps": 31
+          },
+          {
+            "provider": "Lightning AI",
+            "gpu": "H100",
+            "class": "H100",
+            "usd_per_hour": 5.82,
+            "url": "https://lightning.ai/pricing",
+            "throughput_assumed": [
+              3000.0,
+              12000.0
+            ],
+            "wall_hours": [
+              4.4548114667435605,
+              15.531216710802202
+            ],
+            "hours_per_run": [
+              0.27278318435217225,
+              0.989433209622234
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                8.909622933487121,
+                31.062433421604403
+              ],
+              "trl": [
+                4.4548114667435605,
+                15.531216710802202
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                51.85400547289505,
+                180.78336251373764
+              ],
+              "trl": [
+                25.927002736447523,
+                90.39168125686882
+              ]
+            },
+            "check_steps": 77
+          },
+          {
+            "provider": "Lightning AI",
+            "gpu": "H200",
+            "class": "H200",
+            "usd_per_hour": 4.5,
+            "url": "https://lightning.ai/pricing",
+            "throughput_assumed": [
+              3500.0,
+              14000.0
+            ],
+            "wall_hours": [
+              4.4548114667435605,
+              14.234587390222396
+            ],
+            "hours_per_run": [
+              0.27278318435217225,
+              0.8870546345836536
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                8.909622933487121,
+                28.469174780444792
+              ],
+              "trl": [
+                4.4548114667435605,
+                14.234587390222396
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                40.09330320069205,
+                128.11128651200156
+              ],
+              "trl": [
+                20.046651600346024,
+                64.05564325600078
+              ]
+            },
+            "check_steps": 86
+          }
+        ],
+        "skipped": [
+          {
+            "provider": "RunPod",
+            "gpu": "A40 48GB",
+            "class": "A40",
+            "reason": "no throughput assumption for this class"
+          },
+          {
+            "provider": "RunPod",
+            "gpu": "L4 24GB",
+            "class": "L4",
+            "reason": "no throughput assumption for this class"
+          },
+          {
+            "provider": "Lambda",
+            "gpu": "A10 24GB",
+            "class": "A10",
+            "reason": "no throughput assumption for this class"
+          },
+          {
+            "provider": "Lambda",
+            "gpu": "B200 180GB",
+            "class": "B200",
+            "reason": "no throughput assumption for this class"
+          },
+          {
+            "provider": "Modal",
+            "gpu": "L4",
+            "class": "L4",
+            "reason": "no throughput assumption for this class"
+          },
+          {
+            "provider": "Modal",
+            "gpu": "A10",
+            "class": "A10",
+            "reason": "no throughput assumption for this class"
+          },
+          {
+            "provider": "Modal",
+            "gpu": "B200",
+            "class": "B200",
+            "reason": "no throughput assumption for this class"
+          },
+          {
+            "provider": "Lightning AI",
+            "gpu": "L4 (lowest of 4 listings, 0.79 to 1.25)",
+            "class": "L4",
+            "reason": "no throughput assumption for this class"
+          }
+        ]
+      },
+      "free_credit": [
+        {
+          "provider": "Modal",
+          "gpu": "L40S",
+          "credit_usd": 30.0,
+          "gpu_hours": 15.069318866787222
+        },
+        {
+          "provider": "Modal",
+          "gpu": "A100 40GB",
+          "credit_usd": 30.0,
+          "gpu_hours": 13.706140350877192
+        },
+        {
+          "provider": "Modal",
+          "gpu": "A100 80GB",
+          "credit_usd": 30.0,
+          "gpu_hours": 11.155734047300312
+        },
+        {
+          "provider": "Modal",
+          "gpu": "H100 SXM5",
+          "credit_usd": 30.0,
+          "gpu_hours": 6.991051454138702
+        },
+        {
+          "provider": "Modal",
+          "gpu": "H200 SXM",
+          "credit_usd": 30.0,
+          "gpu_hours": 6.012506012506012
+        }
+      ]
+    },
+    "gx_qwen3_4b.toml": {
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "budget": {
+        "runs": 12,
+        "episodes_per_step": 64,
+        "train": 230400,
+        "pre_training": 12888,
+        "eval": 6720,
+        "total": 250008,
+        "per_run": 19740
+      },
+      "assumptions": {
+        "throughput": {
+          "L40S": [
+            400.0,
+            1600.0
+          ],
+          "A100-40": [
+            500.0,
+            2000.0
+          ],
+          "A100-80": [
+            600.0,
+            2400.0
+          ],
+          "H100": [
+            1200.0,
+            4800.0
+          ],
+          "GH200": [
+            1200.0,
+            4800.0
+          ],
+          "H200": [
+            1400.0,
+            5600.0
+          ]
+        },
+        "grading_workers": 8,
+        "overhead_hours": [
+          1.0,
+          3.0
+        ]
+      },
+      "trainer_options": [
+        {
+          "name": "prime-rl",
+          "repo": "https://github.com/PrimeIntellect-ai/prime-rl",
+          "commit": "58c3dddc8fb6d5230a8c506e0ec29a9f4f8c7009",
+          "gpus_per_run": 2
+        },
+        {
+          "name": "trl",
+          "repo": "https://github.com/huggingface/trl",
+          "gpus_per_run": 1
+        }
+      ],
+      "table": {
+        "rows": [
+          {
+            "provider": "RunPod",
+            "gpu": "L40S 48GB",
+            "class": "L40S",
+            "usd_per_hour": 1.09,
+            "url": "https://www.runpod.io/pricing",
+            "throughput_assumed": [
+              400.0,
+              1600.0
+            ],
+            "wall_hours": [
+              18.01825983260995,
+              74.52785079718336
+            ],
+            "hours_per_run": [
+              1.3437187973813656,
+              5.6476583738776345
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                36.0365196652199,
+                149.05570159436672
+              ],
+              "trl": [
+                18.01825983260995,
+                74.52785079718336
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                39.27980643508969,
+                162.47071473785974
+              ],
+              "trl": [
+                19.639903217544845,
+                81.23535736892987
+              ]
+            },
+            "check_steps": 13
+          },
+          {
+            "provider": "RunPod",
+            "gpu": "A100 PCIe 80GB",
+            "class": "A100-80",
+            "usd_per_hour": 2.09,
+            "url": "https://www.runpod.io/pricing",
+            "throughput_assumed": [
+              600.0,
+              2400.0
+            ],
+            "wall_hours": [
+              12.345506555073301,
+              51.83683768703676
+            ],
+            "hours_per_run": [
+              0.8958125315875771,
+              3.8560333107024807
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                24.691013110146603,
+                103.67367537407353
+              ],
+              "trl": [
+                12.345506555073301,
+                51.83683768703676
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                51.604217400206394,
+                216.67798153181366
+              ],
+              "trl": [
+                25.802108700103197,
+                108.33899076590683
+              ]
+            },
+            "check_steps": 19
+          },
+          {
+            "provider": "RunPod",
+            "gpu": "A100 SXM 80GB",
+            "class": "A100-80",
+            "usd_per_hour": 2.19,
+            "url": "https://www.runpod.io/pricing",
+            "throughput_assumed": [
+              600.0,
+              2400.0
+            ],
+            "wall_hours": [
+              12.345506555073301,
+              51.83683768703676
+            ],
+            "hours_per_run": [
+              0.8958125315875771,
+              3.8560333107024807
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                24.691013110146603,
+                103.67367537407353
+              ],
+              "trl": [
+                12.345506555073301,
+                51.83683768703676
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                54.073318711221056,
+                227.045349069221
+              ],
+              "trl": [
+                27.036659355610528,
+                113.5226745346105
+              ]
+            },
+            "check_steps": 19
+          },
+          {
+            "provider": "RunPod",
+            "gpu": "H100 PCIe 80GB",
+            "class": "H100",
+            "usd_per_hour": 2.89,
+            "url": "https://www.runpod.io/pricing",
+            "throughput_assumed": [
+              1200.0,
+              4800.0
+            ],
+            "wall_hours": [
+              6.672753277536651,
+              29.145824576890163
+            ],
+            "hours_per_run": [
+              0.44790626579378856,
+              2.0644082475273264
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                13.345506555073301,
+                58.29164915378033
+              ],
+              "trl": [
+                6.672753277536651,
+                29.145824576890163
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                38.56851394416184,
+                168.46286605442515
+              ],
+              "trl": [
+                19.28425697208092,
+                84.23143302721257
+              ]
+            },
+            "check_steps": 37
+          },
+          {
+            "provider": "RunPod",
+            "gpu": "H100 NVL 94GB",
+            "class": "H100",
+            "usd_per_hour": 3.19,
+            "url": "https://www.runpod.io/pricing",
+            "throughput_assumed": [
+              1200.0,
+              4800.0
+            ],
+            "wall_hours": [
+              6.672753277536651,
+              29.145824576890163
+            ],
+            "hours_per_run": [
+              0.44790626579378856,
+              2.0644082475273264
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                13.345506555073301,
+                58.29164915378033
+              ],
+              "trl": [
+                6.672753277536651,
+                29.145824576890163
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                42.57216591068383,
+                185.95036080055925
+              ],
+              "trl": [
+                21.286082955341914,
+                92.97518040027963
+              ]
+            },
+            "check_steps": 37
+          },
+          {
+            "provider": "RunPod",
+            "gpu": "H100 SXM 80GB",
+            "class": "H100",
+            "usd_per_hour": 4.39,
+            "url": "https://www.runpod.io/pricing",
+            "throughput_assumed": [
+              1200.0,
+              4800.0
+            ],
+            "wall_hours": [
+              6.672753277536651,
+              29.145824576890163
+            ],
+            "hours_per_run": [
+              0.44790626579378856,
+              2.0644082475273264
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                13.345506555073301,
+                58.29164915378033
+              ],
+              "trl": [
+                6.672753277536651,
+                29.145824576890163
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                58.586773776771786,
+                255.9003397850956
+              ],
+              "trl": [
+                29.293386888385893,
+                127.9501698925478
+              ]
+            },
+            "check_steps": 37
+          },
+          {
+            "provider": "RunPod",
+            "gpu": "H200 141GB",
+            "class": "H200",
+            "usd_per_hour": 5.29,
+            "url": "https://www.runpod.io/pricing",
+            "throughput_assumed": [
+              1400.0,
+              5600.0
+            ],
+            "wall_hours": [
+              5.862359952174272,
+              25.90425127544065
+            ],
+            "hours_per_run": [
+              0.3839196563946759,
+              1.8084618099308758
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                11.724719904348545,
+                51.8085025508813
+              ],
+              "trl": [
+                5.862359952174272,
+                25.90425127544065
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                62.0237682940038,
+                274.0669784941621
+              ],
+              "trl": [
+                31.0118841470019,
+                137.03348924708104
+              ]
+            },
+            "check_steps": 42
+          },
+          {
+            "provider": "Lambda",
+            "gpu": "A100 40GB",
+            "class": "A100-40",
+            "usd_per_hour": 1.99,
+            "url": "https://lambda.com/pricing",
+            "throughput_assumed": [
+              500.0,
+              2000.0
+            ],
+            "wall_hours": [
+              14.614607866087962,
+              60.91324293109541
+            ],
+            "hours_per_run": [
+              1.0749750379050924,
+              4.572683335972542
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                29.229215732175923,
+                121.82648586219082
+              ],
+              "trl": [
+                14.614607866087962,
+                60.91324293109541
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                58.166139307030086,
+                242.43470686575972
+              ],
+              "trl": [
+                29.083069653515043,
+                121.21735343287986
+              ]
+            },
+            "check_steps": 16
+          },
+          {
+            "provider": "Lambda",
+            "gpu": "H100 PCIe 80GB",
+            "class": "H100",
+            "usd_per_hour": 3.79,
+            "url": "https://lambda.com/pricing",
+            "throughput_assumed": [
+              1200.0,
+              4800.0
+            ],
+            "wall_hours": [
+              6.672753277536651,
+              29.145824576890163
+            ],
+            "hours_per_run": [
+              0.44790626579378856,
+              2.0644082475273264
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                13.345506555073301,
+                58.29164915378033
+              ],
+              "trl": [
+                6.672753277536651,
+                29.145824576890163
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                50.579469843727814,
+                220.92535029282743
+              ],
+              "trl": [
+                25.289734921863907,
+                110.46267514641372
+              ]
+            },
+            "check_steps": 37
+          },
+          {
+            "provider": "Lambda",
+            "gpu": "H100 SXM 80GB",
+            "class": "H100",
+            "usd_per_hour": 4.89,
+            "url": "https://lambda.com/pricing",
+            "throughput_assumed": [
+              1200.0,
+              4800.0
+            ],
+            "wall_hours": [
+              6.672753277536651,
+              29.145824576890163
+            ],
+            "hours_per_run": [
+              0.44790626579378856,
+              2.0644082475273264
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                13.345506555073301,
+                58.29164915378033
+              ],
+              "trl": [
+                6.672753277536651,
+                29.145824576890163
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                65.25952705430844,
+                285.0461643619858
+              ],
+              "trl": [
+                32.62976352715422,
+                142.5230821809929
+              ]
+            },
+            "check_steps": 37
+          },
+          {
+            "provider": "Lambda",
+            "gpu": "GH200 96GB (ARM host)",
+            "class": "GH200",
+            "usd_per_hour": 2.59,
+            "url": "https://lambda.com/pricing",
+            "throughput_assumed": [
+              1200.0,
+              4800.0
+            ],
+            "wall_hours": [
+              6.672753277536651,
+              29.145824576890163
+            ],
+            "hours_per_run": [
+              0.44790626579378856,
+              2.0644082475273264
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                13.345506555073301,
+                58.29164915378033
+              ],
+              "trl": [
+                6.672753277536651,
+                29.145824576890163
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                34.56486197763985,
+                150.97537130829105
+              ],
+              "trl": [
+                17.282430988819925,
+                75.48768565414552
+              ]
+            },
+            "check_steps": 37
+          },
+          {
+            "provider": "Modal",
+            "gpu": "L40S",
+            "class": "L40S",
+            "usd_per_hour": 1.9908,
+            "url": "https://modal.com/pricing",
+            "throughput_assumed": [
+              400.0,
+              1600.0
+            ],
+            "wall_hours": [
+              18.01825983260995,
+              74.52785079718336
+            ],
+            "hours_per_run": [
+              1.3437187973813656,
+              5.6476583738776345
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                36.0365196652199,
+                149.05570159436672
+              ],
+              "trl": [
+                18.01825983260995,
+                74.52785079718336
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                71.74150334951977,
+                296.74009073406523
+              ],
+              "trl": [
+                35.87075167475989,
+                148.37004536703262
+              ]
+            },
+            "check_steps": 13
+          },
+          {
+            "provider": "Modal",
+            "gpu": "A100 40GB",
+            "class": "A100-40",
+            "usd_per_hour": 2.1888,
+            "url": "https://modal.com/pricing",
+            "throughput_assumed": [
+              500.0,
+              2000.0
+            ],
+            "wall_hours": [
+              14.614607866087962,
+              60.91324293109541
+            ],
+            "hours_per_run": [
+              1.0749750379050924,
+              4.572683335972542
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                29.229215732175923,
+                121.82648586219082
+              ],
+              "trl": [
+                14.614607866087962,
+                60.91324293109541
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                63.97690739458666,
+                266.6538122551633
+              ],
+              "trl": [
+                31.98845369729333,
+                133.32690612758165
+              ]
+            },
+            "check_steps": 16
+          },
+          {
+            "provider": "Modal",
+            "gpu": "A100 80GB",
+            "class": "A100-80",
+            "usd_per_hour": 2.6892,
+            "url": "https://modal.com/pricing",
+            "throughput_assumed": [
+              600.0,
+              2400.0
+            ],
+            "wall_hours": [
+              12.345506555073301,
+              51.83683768703676
+            ],
+            "hours_per_run": [
+              0.8958125315875771,
+              3.8560333107024807
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                24.691013110146603,
+                103.67367537407353
+              ],
+              "trl": [
+                12.345506555073301,
+                51.83683768703676
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                66.39907245580625,
+                278.79924781595855
+              ],
+              "trl": [
+                33.199536227903124,
+                139.39962390797928
+              ]
+            },
+            "check_steps": 19
+          },
+          {
+            "provider": "Modal",
+            "gpu": "H100 SXM5",
+            "class": "H100",
+            "usd_per_hour": 4.2912,
+            "url": "https://modal.com/pricing",
+            "throughput_assumed": [
+              1200.0,
+              4800.0
+            ],
+            "wall_hours": [
+              6.672753277536651,
+              29.145824576890163
+            ],
+            "hours_per_run": [
+              0.44790626579378856,
+              2.0644082475273264
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                13.345506555073301,
+                58.29164915378033
+              ],
+              "trl": [
+                6.672753277536651,
+                29.145824576890163
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                57.26823772913055,
+                250.14112484870213
+              ],
+              "trl": [
+                28.634118864565274,
+                125.07056242435107
+              ]
+            },
+            "check_steps": 37
+          },
+          {
+            "provider": "Modal",
+            "gpu": "H200 SXM",
+            "class": "H200",
+            "usd_per_hour": 4.9896,
+            "url": "https://modal.com/pricing",
+            "throughput_assumed": [
+              1400.0,
+              5600.0
+            ],
+            "wall_hours": [
+              5.862359952174272,
+              25.90425127544065
+            ],
+            "hours_per_run": [
+              0.3839196563946759,
+              1.8084618099308758
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                11.724719904348545,
+                51.8085025508813
+              ],
+              "trl": [
+                5.862359952174272,
+                25.90425127544065
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                58.501662434737504,
+                258.50370432787736
+              ],
+              "trl": [
+                29.250831217368752,
+                129.25185216393868
+              ]
+            },
+            "check_steps": 42
+          },
+          {
+            "provider": "Lightning AI",
+            "gpu": "L40S (lowest of 3 listings, 2.97 to 4.21)",
+            "class": "L40S",
+            "usd_per_hour": 2.97,
+            "url": "https://lightning.ai/pricing",
+            "throughput_assumed": [
+              400.0,
+              1600.0
+            ],
+            "wall_hours": [
+              18.01825983260995,
+              74.52785079718336
+            ],
+            "hours_per_run": [
+              1.3437187973813656,
+              5.6476583738776345
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                36.0365196652199,
+                149.05570159436672
+              ],
+              "trl": [
+                18.01825983260995,
+                74.52785079718336
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                107.0284634057031,
+                442.6954337352692
+              ],
+              "trl": [
+                53.51423170285155,
+                221.3477168676346
+              ]
+            },
+            "check_steps": 13
+          },
+          {
+            "provider": "Lightning AI",
+            "gpu": "H100",
+            "class": "H100",
+            "usd_per_hour": 5.82,
+            "url": "https://lightning.ai/pricing",
+            "throughput_assumed": [
+              1200.0,
+              4800.0
+            ],
+            "wall_hours": [
+              6.672753277536651,
+              29.145824576890163
+            ],
+            "hours_per_run": [
+              0.44790626579378856,
+              2.0644082475273264
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                13.345506555073301,
+                58.29164915378033
+              ],
+              "trl": [
+                6.672753277536651,
+                29.145824576890163
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                77.67084815052662,
+                339.2573980750015
+              ],
+              "trl": [
+                38.83542407526331,
+                169.62869903750075
+              ]
+            },
+            "check_steps": 37
+          },
+          {
+            "provider": "Lightning AI",
+            "gpu": "H200",
+            "class": "H200",
+            "usd_per_hour": 4.5,
+            "url": "https://lightning.ai/pricing",
+            "throughput_assumed": [
+              1400.0,
+              5600.0
+            ],
+            "wall_hours": [
+              5.862359952174272,
+              25.90425127544065
+            ],
+            "hours_per_run": [
+              0.3839196563946759,
+              1.8084618099308758
+            ],
+            "gpu_hours": {
+              "prime-rl": [
+                11.724719904348545,
+                51.8085025508813
+              ],
+              "trl": [
+                5.862359952174272,
+                25.90425127544065
+              ]
+            },
+            "cost_usd": {
+              "prime-rl": [
+                52.76123956956845,
+                233.13826147896586
+              ],
+              "trl": [
+                26.380619784784226,
+                116.56913073948293
+              ]
+            },
+            "check_steps": 42
+          }
+        ],
+        "skipped": [
+          {
+            "provider": "RunPod",
+            "gpu": "A40 48GB",
+            "class": "A40",
+            "reason": "no throughput assumption for this class"
+          },
+          {
+            "provider": "RunPod",
+            "gpu": "L4 24GB",
+            "class": "L4",
+            "reason": "no throughput assumption for this class"
+          },
+          {
+            "provider": "Lambda",
+            "gpu": "A10 24GB",
+            "class": "A10",
+            "reason": "no throughput assumption for this class"
+          },
+          {
+            "provider": "Lambda",
+            "gpu": "B200 180GB",
+            "class": "B200",
+            "reason": "no throughput assumption for this class"
+          },
+          {
+            "provider": "Modal",
+            "gpu": "L4",
+            "class": "L4",
+            "reason": "no throughput assumption for this class"
+          },
+          {
+            "provider": "Modal",
+            "gpu": "A10",
+            "class": "A10",
+            "reason": "no throughput assumption for this class"
+          },
+          {
+            "provider": "Modal",
+            "gpu": "B200",
+            "class": "B200",
+            "reason": "no throughput assumption for this class"
+          },
+          {
+            "provider": "Lightning AI",
+            "gpu": "L4 (lowest of 4 listings, 0.79 to 1.25)",
+            "class": "L4",
+            "reason": "no throughput assumption for this class"
+          }
+        ]
+      },
+      "free_credit": [
+        {
+          "provider": "Modal",
+          "gpu": "L40S",
+          "credit_usd": 30.0,
+          "gpu_hours": 15.069318866787222
+        },
+        {
+          "provider": "Modal",
+          "gpu": "A100 40GB",
+          "credit_usd": 30.0,
+          "gpu_hours": 13.706140350877192
+        },
+        {
+          "provider": "Modal",
+          "gpu": "A100 80GB",
+          "credit_usd": 30.0,
+          "gpu_hours": 11.155734047300312
+        },
+        {
+          "provider": "Modal",
+          "gpu": "H100 SXM5",
+          "credit_usd": 30.0,
+          "gpu_hours": 6.991051454138702
+        },
+        {
+          "provider": "Modal",
+          "gpu": "H200 SXM",
+          "credit_usd": 30.0,
+          "gpu_hours": 6.012506012506012
+        }
+      ]
+    }
+  }
+}
