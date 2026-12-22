@@ -8,6 +8,16 @@
       "p95": 630,
       "max": 1188
     },
+    "rollout_sequence_tokens": {
+      "mean": 392.59479166666665,
+      "p50": 371,
+      "p95": 630,
+      "max": 1739
+    },
+    "overflow_rollouts": {
+      "count": 24,
+      "extra_tokens": 14591
+    },
     "generated_tokens": {
       "mean": 75.11979166666667,
       "p50": 73,
@@ -937,7 +947,11 @@
           "credit_usd": 30.0,
           "gpu_hours": 6.012506012506012
         }
-      ]
+      ],
+      "cost_high_over_low": {
+        "min": 3.195328802686186,
+        "max": 4.443250569594376
+      }
     },
     "gx_qwen3_4b.toml": {
       "model": "Qwen/Qwen3-4B-Instruct-2507",
@@ -1841,7 +1855,11 @@
           "credit_usd": 30.0,
           "gpu_hours": 6.012506012506012
         }
-      ]
+      ],
+      "cost_high_over_low": {
+        "min": 4.136240207963966,
+        "max": 4.418741170240341
+      }
     }
   }
 }

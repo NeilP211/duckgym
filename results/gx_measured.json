@@ -6,6 +6,16 @@
     "p95": 630,
     "max": 1188
   },
+  "rollout_sequence_tokens": {
+    "mean": 392.59479166666665,
+    "p50": 371,
+    "p95": 630,
+    "max": 1739
+  },
+  "overflow_rollouts": {
+    "count": 24,
+    "extra_tokens": 14591
+  },
   "generated_tokens": {
     "mean": 75.11979166666667,
     "p50": 73,
