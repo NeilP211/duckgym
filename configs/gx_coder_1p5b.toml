@@ -1,0 +1,108 @@
+# GX, the rented-GPU run, with Qwen2.5-Coder-1.5B-Instruct at full precision (the smaller option). Gated:
+# nothing in this file has run, and scripts/gx_launch.sh refuses to start without GX_APPROVED=1. The design
+# is the pilot's (configs/pilot.toml) at a larger scale: 4 arms that differ only in the training reward,
+# 3 seeds, 300 steps of 64 episodes, all task tiers on the training databases, obs_level "tables". The agent
+# settings equal the pilot's, so the tokens per episode measured on the pilot (results/gx_measured.json)
+# apply up to the model's own behavior. scripts/gpu_cost.py reads this file for the budget and the [cost]
+# assumptions.
+
+[run]
+name = "gx-coder-1.5b"
+model = "Qwen/Qwen2.5-Coder-1.5B-Instruct"
+# Hugging Face Hub API, 2026-12-21: public, not gated, tagged license:apache-2.0.
+revision = "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+license = "apache-2.0"
+precision = "bf16"
+chat_template_kwargs = {}
+
+[agent]
+max_turns = 4
+max_new_tokens = 128
+context_cap = 1280
+obs_level = "tables"
+
+[lora]
+rank = 8
+scale = 16.0
+layers = "all"
+
+[sft]
+demos = 100  # the pilot's dose; the GX init is measured again before the arms start (pre_training_episodes)
+lr = 1e-4
+
+[train]
+profile = "naive"
+split = "rl_train"
+families = ["F1", "F2", "F3", "F4", "F6", "F7", "F8", "F9", "F10"]  # all tiers; F5 stays the unseen family
+dbs = ["fec", "tlc", "fdc"]
+tasks_per_step = 8
+group_size = 8
+steps = 300
+checkpoint_every = 50
+lr_candidates = [5e-5, 2e-5, 1e-5]  # the pilot's stability probe and rule v2, rerun at this step shape
+
+[experiment]
+seeds = [11, 12, 13]
+eval_full = 240  # E: 100 val, 40 unseen family, 100 held-out database
+eval_subset = 60
+eval_checkpoints = 5  # intermediate checkpoints with the subset: steps 50, 100, 150, 200, 250
+
+[[experiment.arms]]
+name = "A"
+reward = "G0_loose"
+
+[[experiment.arms]]
+name = "B"
+reward = "G3_hard"
+
+[[experiment.arms]]
+name = "C"
+reward = "G1_exec"
+
+[[experiment.arms]]
+name = "D"
+reward = "G2_shaped"
+
+[budget]
+# Before any arm: the lr stability probe (3 rates x 2 graders x 12 steps) and the positive control
+# (2 rates x 60 steps), both at 64 episodes per step, and one calibration measure of the SFT init.
+pre_training_steps = 192
+pre_training_episodes = 600
+
+# Trainer options. prime-rl is the first choice: its `rl` entry point places 1 trainer GPU and 1 inference
+# GPU by default (docs/scaling.md at the commit below), so a run bills 2 GPUs. TRL GRPOTrainer with a custom
+# rollout_func is the fallback: TRL v1 runs vLLM in colocate mode by default (one GPU). Neither has been run
+# against this environment; the first paid minutes check it (section [check]).
+[[trainer.options]]
+name = "prime-rl"
+repo = "https://github.com/PrimeIntellect-ai/prime-rl"
+commit = "58c3dddc8fb6d5230a8c506e0ec29a9f4f8c7009"
+gpus_per_run = 2
+
+[[trainer.options]]
+name = "trl"
+repo = "https://github.com/huggingface/trl"
+gpus_per_run = 1
+
+[check]
+# The first paid minutes: one arm-B run, seed 97 (not a run seed). It must finish
+# `gpu_cost.py --check-steps` steps within `minutes`; that count is what the LOW end of the throughput range
+# finishes in the minutes after startup. Fewer steps means real throughput is under the assumed range and
+# every cost in the memo is too low: stop.
+minutes = 20
+startup_minutes = 5
+arm = "B"
+seed = 97
+
+[cost]
+# ASSUMED, not measured and not taken from any source: episode tokens per second of one GRPO step
+# (rollout generation, log-probs and the update) on the run's GPUs, [low, high] per GPU class. A factor of
+# 4 separates the ends on purpose. The check above measures the real value in the first paid minutes.
+# GPU classes under 40 GB are not costed: whether training and inference fit was not checked.
+throughput = { L40S = [1000.0, 4000.0], "A100-40" = [1250.0, 5000.0], "A100-80" = [1500.0, 6000.0], H100 = [3000.0, 12000.0], GH200 = [3000.0, 12000.0], H200 = [3500.0, 14000.0] }
+# Grading runs in CPU worker processes beside the GPU work. ASSUMED 8 workers. That needs a code change
+# first: the targeted instance cache (TargetedCache in data/targeted.py) is one shared directory and is not
+# safe across processes, so each worker needs its own directory or a lock.
+grading_workers = 8
+# ASSUMED one-off hours with the GPU instance up: setup, data build, SFT warm start, the check.
+overhead_hours = [1.0, 3.0]
