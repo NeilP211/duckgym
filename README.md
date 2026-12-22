@@ -701,6 +701,23 @@ is an `openenv.core.Environment` with `reset(task_id=...)`, `step(DuckAction(too
 OpenEnv's pydantic action, observation and state types. Rewards are 0.0 until the end; the final
 observation carries every grade in `metadata`. No server is started.
 
+## A rented-GPU run: prepared, not run
+
+A scaled-up run (4 arms with G0 to G3 as the reward, 3 seeds, 300 steps of 64 episodes, all tiers, on
+Qwen3-4B-Instruct-2507 or Qwen2.5-Coder-1.5B-Instruct at bf16) is packaged in `configs/gx_qwen3_4b.toml`
+and `configs/gx_coder_1p5b.toml`. It has not run. `scripts/gx_launch.sh` exits unless `GX_APPROVED=1` is
+set; it checks the host, rebuilds data and checks the graders there, installs prime-rl at a pinned
+commit and runs a 20-minute throughput check before any arm. The trainer integration, a CUDA SFT warm
+start and parallel grading are not built or tested.
+
+`uv run python scripts/gpu_cost.py` prints the cost per provider and GPU and writes
+`results/gx_cost.json`. Its inputs: tokens per training episode measured on the pilot (mean 392.1 over
+28,800 rollouts) and grading time per episode from the pilot regrade (0.398 s, PROVISIONAL), both in
+`results/gx_measured.json` (`--measure` rebuilds it from the pilot cache); the list prices in
+`configs/gpu_prices.toml` with their source pages and fetch date; and an assumed throughput range per
+GPU class in the GX configs, which the check run measures. The throughput is an assumption, not a
+measurement, and every cost inherits its factor-of-4 range.
+
 ## Usage
 
 ```
