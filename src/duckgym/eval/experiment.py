@@ -230,7 +230,9 @@ def check_prereg(repo: Path, prereg: str, predictions: str, config: str | None =
         except json.JSONDecodeError as e:
             raise PreregError(f"{prereg} is not valid JSON: {e}") from e
         want = (pre.get("sha256") or {}).get(config)
-        if want is not None and want != file_sha256(repo / config):
+        if want is None:  # a committed config the pre-registration does not name is not the registered one
+            problems.append(f"{prereg} holds no sha256 for {config}")
+        elif want != file_sha256(repo / config):
             problems.append(f"{config} does not match the sha256 recorded in {prereg}")
     if problems:
         raise PreregError("pre-registration check failed: " + "; ".join(problems))

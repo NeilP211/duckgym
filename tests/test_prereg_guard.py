@@ -106,6 +106,15 @@ def test_a_modified_or_mismatched_config_is_refused(repo, capsys):
     assert "does not match the sha256" in refused(repo, capsys)
 
 
+def test_a_config_with_no_registered_hash_is_refused(repo, capsys):
+    write_prereg(repo)  # clean and committed, but the pre-registration names no hash for this config
+    commit(repo)
+    assert "holds no sha256 for configs/pilot.toml" in refused(repo, capsys)
+    write_prereg(repo, sha256={"configs/other.toml": "0" * 64})
+    commit(repo, "prereg that registers another config")
+    assert "holds no sha256 for configs/pilot.toml" in refused(repo, capsys)
+
+
 def test_clean_committed_files_pass_and_are_stamped(repo):
     write_prereg(repo, sha256={"configs/pilot.toml": ex.file_sha256(repo / "configs" / "pilot.toml")})
     sha = commit(repo)
