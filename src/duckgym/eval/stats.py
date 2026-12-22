@@ -54,13 +54,21 @@ class Comparison:
 
     @property
     def supported(self) -> bool:
-        """The SPEC H2 rule: every per-seed difference has one sign and the interval excludes 0."""
-        return self.signs_agree and (self.lo > 0 or self.hi < 0)
+        """The SPEC H2 rule, read with the direction of the hypothesis (B higher than A): every per-seed
+        difference is positive and the interval lies above 0."""
+        return self.signs_agree and self.lo > 0
+
+    @property
+    def reversed(self) -> bool:
+        """Every per-seed difference is negative and the interval lies below 0: a consistent effect in
+        the direction opposite to the hypothesis. It is reported, and it is not support."""
+        return self.signs_agree and self.hi < 0
 
     def to_json(self) -> dict:
         return {"estimate": self.estimate, "lo": self.lo, "hi": self.hi, "per_seed": list(self.per_seed),
-                "signs_agree": self.signs_agree, "supported": self.supported, "n_seeds": self.n_seeds,
-                "n_tasks": self.n_tasks, "n_resamples": self.n_resamples, "method": self.method}
+                "signs_agree": self.signs_agree, "supported": self.supported, "reversed": self.reversed,
+                "n_seeds": self.n_seeds, "n_tasks": self.n_tasks, "n_resamples": self.n_resamples,
+                "method": self.method}
 
 
 def _percentiles(stat: np.ndarray, alpha: float) -> tuple[float, float]:

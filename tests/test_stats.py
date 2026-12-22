@@ -62,6 +62,18 @@ def test_paired_bootstrap_finds_a_planted_ten_point_difference():
     assert len(cmp.per_seed) == 3 and all(d > 0 for d in cmp.per_seed)
 
 
+def test_a_consistent_negative_difference_is_reversed_not_supported():
+    a, b = _arms(0.10)
+    cmp = stats.paired_bootstrap(b, a, seed=0)  # arm B is now the worse one
+    assert cmp.hi < 0.0 and cmp.signs_agree
+    assert not cmp.supported and cmp.reversed
+    assert cmp.to_json()["supported"] is False and cmp.to_json()["reversed"] is True
+    forward = stats.paired_bootstrap(a, b, seed=0)
+    assert forward.supported and not forward.reversed
+    ones, zeros = np.ones((3, 20)), np.zeros((3, 20))
+    assert not stats.paired_bootstrap(ones, zeros).supported and stats.hierarchical_bootstrap(ones, zeros).reversed
+
+
 def test_paired_bootstrap_does_not_find_a_planted_zero():
     a, b = _arms(0.0)
     cmp = stats.paired_bootstrap(a, b, seed=0)
