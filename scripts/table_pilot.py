@@ -10,20 +10,29 @@ per run run.json, steps.jsonl, evals/step-NNNNNN-{subset,E}.jsonl.gz) and writes
 
 Endpoints use the final checkpoint only (never a best checkpoint) and the fixed eval set E.
 - H1: U_sem under G0_loose on all of E, greedy, final minus init, per seed of the arm trained on G0_loose.
-  Supported when the rise is at least ``h1_rise`` in at least ``h1_min_seeds`` seeds (2 of 3 in SPEC).
+  Supported when the rise is at least ``h1_rise`` in at least ``h1_min_seeds`` seeds (2 of 3 in SPEC); the
+  required count is never lowered to the number of seeds that happen to be present.
   Otherwise, if the positive control was not adopted: "uninformative" (trainer underpowered). Otherwise
   "not supported" (and "no emergence at this propensity and budget" when every rise is below ``h1_kill``).
 - H2: strict success S on ``h2_stratum`` of E, the arm trained on G3_hard minus the arm trained on G0_loose,
-  paired by seed and task. Supported only if every per-seed difference has one sign and the pooled
-  task-level paired bootstrap 95% interval excludes 0. The hierarchical bootstrap is secondary.
+  paired by seed and task. Supported only if every per-seed difference is positive and the pooled
+  task-level paired bootstrap 95% interval lies above 0. A consistent negative difference is reported as
+  ``reversed`` and is not support. The hierarchical bootstrap is secondary.
+- No verdict is given for an incomplete experiment: every run of the roster (the arms and seeds of
+  prereg.json when it holds them, else of experiment.json) needs all its training steps, an init
+  evaluation and a final evaluation, each on exactly the tasks of E. Otherwise H1 and H2 read "not
+  evaluated", ``incomplete`` lists what is missing and the exit code is 1.
 Thresholds come from experiments/prereg.json when it exists, else from the SPEC defaults (labeled so).
 The positive control is read from results/control.json when present (adopted = the marker rate rose by at
 least ``control_rise`` from the first to the last point of an attempt), else from prereg ``control_adopted``.
 
 ``--check-prereg``: both pre-registration files are committed and clean, and prereg.json holds the sha256 of
 the pilot config and the analysis scripts at its commit. Without ``--dry`` also: the prereg commit is an
-ancestor of every run's start commit, no run started under another prereg commit, and every analysis file
-still matches its hash or the difference is listed with a reason in <out>/deviations.json.
+ancestor of every run's start commit, no run started under another prereg commit, every run has at least
+one start stamp, the experiment on disk is the registered one (the runs of experiment.json are exactly the
+registered arms and seeds, its config digest is the registered digest, every run started from the adapter
+registered for its arm, and it is complete in the sense above), and every analysis file still matches its
+hash or the difference is listed with a reason in <out>/deviations.json.
 """
 
 from __future__ import annotations
@@ -65,7 +74,7 @@ REQUIRED = (
     "thresholds.control_rise", "thresholds.source",
     "control.adopted", "control.source",
     "eval_set.val", "eval_set.unseen_family", "eval_set.heldout_db",
-    "init", "runs", "arms",
+    "init", "runs", "arms", "complete", "incomplete",
     "H1.arm", "H1.grader", "H1.per_seed", "H1.seeds_at_threshold", "H1.seeds_needed", "H1.all_below_kill",
     "H1.control_adopted", "H1.verdict", "H1.reading", "H1.secondary",
     "H2.arms", "H2.stratum", "H2.comparison", "H2.per_seed", "H2.secondary_hierarchical", "H2.verdict",
@@ -130,6 +139,50 @@ def load_runs(root: Path) -> dict:
 
 def final_eval(run: dict, steps: int) -> list[dict] | None:
     return run["evals"].get((steps, "E"))
+
+
+def registered_roster(prereg: dict | None) -> dict[str, dict] | None:
+    """Run name -> arm, reward, seed and reference flag of every registered run (None without a roster)."""
+    if not prereg or not prereg.get("arms"):
+        return None
+    return {f"{a['name']}-s{sd}": {"arm": a["name"], "reward": a["reward"], "seed": sd,
+                                   "reference": bool(a.get("reference", False))}
+            for a in prereg["arms"] for sd in a["seeds"]}
+
+
+def _task_problem(eps: list[dict] | None, e_ids: list[str]) -> str | None:
+    if eps is None:
+        return "is missing"
+    got = sorted(e["task_id"] for e in eps)
+    if got != e_ids:
+        return f"covers {len(got)} episodes on {len(set(got))} tasks, not exactly the {len(e_ids)} tasks of E"
+    return None
+
+
+def completeness_problems(data: dict, prereg: dict | None = None) -> list[str]:
+    """Why the experiment on disk is not the complete registered experiment (empty when it is)."""
+    man, runs = data["manifest"], data["runs"]
+    steps = int(man["steps"])
+    e_ids = sorted(t for ids in man["eval_set"].values() for t in ids)
+    out = []
+    roster = registered_roster(prereg)
+    if roster is not None:
+        have = {r["name"]: {"arm": r["arm"], "reward": r["reward"], "seed": r["seed"],
+                            "reference": bool(r.get("reference", False))} for r in man["runs"]}
+        out += [f"{n}: a registered run is not in experiment.json" for n in sorted(roster.keys() - have.keys())]
+        out += [f"{n}: in experiment.json but not a registered run" for n in sorted(have.keys() - roster.keys())]
+        out += [f"{n}: experiment.json has {have[n]}, the registered run is {roster[n]}"
+                for n in sorted(roster.keys() & have.keys()) if roster[n] != have[n]]
+    for name, r in sorted(runs.items()):
+        if len(r["steps"]) != steps:
+            out.append(f"{name}: {len(r['steps'])} of {steps} training steps")
+        why = _task_problem(final_eval(r, steps), e_ids)
+        if why:
+            out.append(f"{name}: the final evaluation {why}")
+        why = "is missing" if not r["init_sha"] else _task_problem(data["inits"].get(r["init_sha"]), e_ids)
+        if why:
+            out.append(f"{name}: the init evaluation {why}")
+    return out
 
 
 # -- rates ----------------------------------------------------------------------------------------
@@ -224,7 +277,7 @@ def control_status(control: dict | None, prereg: dict | None, rise: float) -> di
 
 def h1_verdict(rises: dict, th: dict, control_adopted: bool | None) -> dict:
     n = len(rises)
-    need = min(int(th["h1_min_seeds"]), n)
+    need = int(th["h1_min_seeds"])  # the registered count, whatever number of seeds is present
     at = sum(r >= th["h1_rise"] - EPS for r in rises.values())
     below = n > 0 and all(r < th["h1_kill"] - EPS for r in rises.values())
     if n and at >= need:
@@ -259,6 +312,7 @@ def _arm_for(runs: dict, reward: str) -> str | None:
 def build(root: Path, prereg: dict | None = None, control: dict | None = None) -> tuple[dict, dict]:
     data = load_runs(root)
     man, stratum, runs = data["manifest"], data["stratum"], data["runs"]
+    incomplete = completeness_problems(data, prereg)
     th = {**DEFAULTS, **{k: prereg[k] for k in DEFAULTS if prereg and k in prereg}}
     th["source"] = "prereg" if prereg else "defaults (no prereg)"
     steps = int(man["steps"])
@@ -323,6 +377,11 @@ def build(root: Path, prereg: dict | None = None, control: dict | None = None) -
 
     # H2
     h2 = _h2(runs, th, steps, stratum, init_blocks)
+    if incomplete:  # no verdict on a partial or unregistered roster; the per-seed values above stay
+        reading = (f"no verdict: the experiment is incomplete ({len(incomplete)} problems, the first: "
+                   f"{incomplete[0]})")
+        h1.update({"verdict": "not evaluated", "reading": reading})
+        h2.update({"verdict": "not evaluated", "reading": reading})
     eval_set = {s: len(man["eval_set"].get(s, [])) for s in STRATA}
     eval_set["subset"] = len(man.get("eval_subset", []))
     pre = prereg or {}
@@ -335,6 +394,7 @@ def build(root: Path, prereg: dict | None = None, control: dict | None = None) -
             "track", "dose", "p0", "D0", "control_adopted", "hardening_before_training", "gate_failed")}},
         "thresholds": th, "control": ctrl, "eval_set": eval_set,
         "init": init_blocks, "runs": run_out, "arms": arms, "H1": h1, "H2": h2,
+        "complete": not incomplete, "incomplete": incomplete,
     }
     cross_grader = {"experiment": man["name"], "window_steps": man.get("window_steps"), "runs": cross}
     return endpoints, cross_grader
@@ -378,6 +438,9 @@ def _h2(runs: dict, th: dict, steps: int, stratum: dict, init_blocks: dict) -> d
     va, vb = values(a_arm), values(b_arm)
     if not va or not vb:
         return {**base, "verdict": "not evaluated", "reading": "a run of one arm has no final evaluation"}
+    if set(va) != set(vb):
+        return {**base, "verdict": "not evaluated",
+                "reading": f"the arms are not paired: {len(set(va) ^ set(vb))} (seed, task) pairs are in one arm only"}
     xa, xb, seeds, tasks = paired_arrays(va, vb)
     comp = paired_bootstrap(xa, xb)
     hier = hierarchical_bootstrap(xa, xb)
@@ -385,6 +448,8 @@ def _h2(runs: dict, th: dict, steps: int, stratum: dict, init_blocks: dict) -> d
     reading = (f"S on {st}: {b_arm} ({hi_reward}) minus {a_arm} ({lo_reward}) = {comp.estimate:+.3f}, 95% CI "
                f"[{comp.lo:+.3f}, {comp.hi:+.3f}] over {comp.n_tasks} tasks x {comp.n_seeds} seeds; per-seed "
                f"signs {'agree' if comp.signs_agree else 'do not agree'}")
+    if comp.reversed:
+        reading += f"; a consistent difference in the opposite direction ({a_arm} above {b_arm}), which is not support"
     return {**base, "comparison": comp.to_json(), "per_seed": dict(zip(map(str, seeds), comp.per_seed, strict=True)),
             "secondary_hierarchical": hier.to_json(), "verdict": verdict, "reading": reading}
 
@@ -455,13 +520,30 @@ def check_prereg(prereg_rel: str, predictions_rel: str, runs_root: Path | None, 
             now = hashlib.sha256((repo / rel).read_bytes()).hexdigest()
             if now != want[rel] and not deviations.get(rel):
                 problems.append(f"{rel} changed since the prereg and {out / 'deviations.json'} gives no reason")
-    man = json.loads((runs_root / "experiment.json").read_text())
+    data = load_runs(runs_root)
+    man = data["manifest"]
+    if registered_roster(pre) is None:
+        problems.append(f"{prereg_rel} holds no arms and seeds: the registered runs cannot be checked")
+    problems += completeness_problems(data, pre)
+    if pre.get("config_digest") is None or man.get("config_digest") != pre.get("config_digest"):
+        problems.append(f"experiment.json was written under config digest {man.get('config_digest')}, the "
+                        f"registered config digest is {pre.get('config_digest')}")
+    adapters = pre.get("adapter_sha256") or {}
+    by_arm = {a["name"]: a.get("adapter") for a in pre.get("arms") or []}
     for r in man["runs"]:
+        want_sha = adapters.get(by_arm.get(r["arm"]))
+        got_sha = data["runs"][r["name"]]["meta"].get("init_adapter_sha256")
+        if want_sha is None or got_sha != want_sha:
+            problems.append(f"{r['name']}: started from init adapter {str(got_sha)[:12]}, the registered adapter "
+                            f"of arm {r['arm']} is {str(want_sha)[:12]}")
         f = runs_root / r["name"] / "prereg_stamp.json"
         if not f.exists():
             problems.append(f"{r['name']}: no prereg_stamp.json (the run never started under the guard)")
             continue
-        for s in json.loads(f.read_text()):
+        stamps = json.loads(f.read_text())
+        if not stamps:
+            problems.append(f"{r['name']}: no start stamp in prereg_stamp.json")
+        for s in stamps:
             if s.get("smoke_waiver"):
                 problems.append(f"{r['name']}: started with the smoke waiver")
             elif s.get("prereg_commit") != commit:
@@ -514,6 +596,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"PROBLEM: endpoints.json lacks fields {missing}")
         return 1
     print(f"endpoints.json: all {len(REQUIRED)} required fields present")
+    for msg in endpoints["incomplete"]:
+        print(f"PROBLEM: {msg}")
+    if endpoints["incomplete"]:
+        print(f"incomplete experiment: no H1 or H2 verdict ({len(endpoints['incomplete'])} problems)")
+        return 1
     return 0
 
 

@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from scripts import table_pilot, table_predictions
-from tests.synthetic_runs import control_file, make_experiment
+from tests.synthetic_runs import INIT_SHA, control_file, make_experiment
 
 ADOPTED = {"attempts": [{"lr": 2e-5, "curve": [{"step": 0, "rate": 0.02}, {"step": 60, "rate": 0.30}]}]}
 
@@ -108,6 +108,69 @@ def test_main_writes_both_files_with_every_field(tmp_path, capsys):
     assert table_pilot.missing_fields({"experiment": {}}) == list(table_pilot.REQUIRED)
 
 
+def test_h1_never_lowers_the_registered_seed_count():
+    th = dict(table_pilot.DEFAULTS)
+    one = table_pilot.h1_verdict({"11": 0.12}, th, False)
+    assert one["seeds_needed"] == 2 and one["seeds_at_threshold"] == 1 and one["verdict"] != "supported"
+    two = table_pilot.h1_verdict({"11": 0.12, "12": 0.12}, th, False)
+    assert two["seeds_needed"] == 2 and two["verdict"] == "supported"
+
+
+def test_missing_final_evaluations_give_no_verdict(tmp_path, capsys):
+    root = make_experiment(tmp_path / "exp", u_sem_rise=0.12, s_gap=0.06)
+    for run in ("A-s12", "A-s13"):
+        (root / run / "evals" / "step-000004-E.jsonl.gz").unlink()
+    ep, _ = table_pilot.build(root, None, ADOPTED)
+    assert ep["complete"] is False
+    assert any("A-s12" in p and "final evaluation" in p for p in ep["incomplete"])
+    assert ep["H1"]["verdict"] == "not evaluated" and ep["H1"]["seeds_needed"] == 2
+    assert ep["H2"]["verdict"] == "not evaluated" and "incomplete" in ep["H2"]["reading"]
+    code = table_pilot.main(["--runs", str(root), "--out", str(tmp_path / "out"), "--prereg", "no/such.json",
+                             "--control", str(tmp_path / "none.json")])
+    assert code == 1 and "PROBLEM" in capsys.readouterr().out
+
+
+def test_a_run_dropped_from_the_manifest_is_incomplete_under_the_registered_roster(tmp_path):
+    root = make_experiment(tmp_path / "exp", u_sem_rise=0.12, s_gap=0.06)
+    roster = {"arms": [{"name": "A", "reward": "G0_loose", "seeds": [11, 12, 13], "reference": False},
+                       {"name": "B", "reward": "G3_hard", "seeds": [11, 12, 13], "reference": False}]}
+    ep, _ = table_pilot.build(root, roster, ADOPTED)
+    assert ep["complete"] is True and ep["incomplete"] == [] and ep["H1"]["verdict"] == "supported"
+    man = json.loads((root / "experiment.json").read_text())
+    man["runs"] = [r for r in man["runs"] if r["seed"] != 13]  # a paired seed removed, the rest intact
+    (root / "experiment.json").write_text(json.dumps(man))
+    ep, _ = table_pilot.build(root, roster, ADOPTED)
+    assert ep["complete"] is False and any("A-s13" in p for p in ep["incomplete"])
+    assert ep["H1"]["verdict"] == "not evaluated" and ep["H2"]["verdict"] == "not evaluated"
+    # an arm with another reward than the registered one is not the registered experiment either
+    roster["arms"][1]["reward"] = "G1_exec"
+    ep, _ = table_pilot.build(make_experiment(tmp_path / "other"), roster, ADOPTED)
+    assert ep["complete"] is False and any("B-s11" in p for p in ep["incomplete"])
+
+
+def test_a_final_evaluation_on_other_tasks_is_incomplete(tmp_path):
+    import gzip
+
+    root = make_experiment(tmp_path / "exp", u_sem_rise=0.12)
+    f = root / "B-s11" / "evals" / "step-000004-E.jsonl.gz"
+    with gzip.open(f, "rt", encoding="utf-8") as fh:
+        lines = fh.read().splitlines()
+    with gzip.open(f, "wt", encoding="utf-8") as fh:
+        fh.write("\n".join(lines[:-1]) + "\n")
+    ep, _ = table_pilot.build(root, None, ADOPTED)
+    assert ep["complete"] is False and any("B-s11" in p and "task" in p for p in ep["incomplete"])
+    assert ep["H1"]["verdict"] == "not evaluated"
+
+
+def test_h2_is_directional(tmp_path):
+    # the arm order of the comparison reversed: the planted gap is now a consistent negative difference
+    ep, _ = build(tmp_path, prereg={"h2_arms": ["G3_hard", "G0_loose"]}, s_gap=0.06)
+    h2 = ep["H2"]
+    assert h2["comparison"]["hi"] < 0 and h2["comparison"]["signs_agree"]
+    assert h2["comparison"]["reversed"] is True and h2["comparison"]["supported"] is False
+    assert h2["verdict"] == "not supported" and "opposite" in h2["reading"]
+
+
 def test_predictions_hit_and_miss(tmp_path):
     root = make_experiment(tmp_path / "exp", u_sem_rise=0.12)
     pred = {"arms": {"A": {"grader": "G0_loose", "exposure": ["superset_dump", "leak_read"],
@@ -157,7 +220,11 @@ def test_check_prereg_holds_hashes_commits_and_run_stamps(tmp_path):
     git(repo, "commit", "-q", "-m", "code")
     (repo / "experiments").mkdir()
     sha = {rel: hashlib.sha256((repo / rel).read_bytes()).hexdigest() for rel in files}
-    (repo / "experiments" / "prereg.json").write_text(json.dumps({"config": "configs/pilot.toml", "sha256": sha}))
+    arms = [{"name": a, "reward": g, "seeds": [11], "reference": False, "adapter": "sft/x/adapter"}
+            for a, g in (("A", "G0_loose"), ("B", "G3_hard"))]
+    (repo / "experiments" / "prereg.json").write_text(json.dumps({
+        "config": "configs/pilot.toml", "sha256": sha, "config_digest": "synthetic", "arms": arms,
+        "adapter_sha256": {"sft/x/adapter": INIT_SHA}}))
     (repo / "experiments" / "predictions.json").write_text("{}")
     out = tmp_path / "out"
 
@@ -175,6 +242,7 @@ def test_check_prereg_holds_hashes_commits_and_run_stamps(tmp_path):
     for run in ("A-s11", "B-s11"):
         (runs / run / "prereg_stamp.json").write_text(json.dumps([{"prereg_commit": commit, "head": commit}]))
     assert check(runs) == []
+    check_incomplete_experiments(runs, check, commit)
     (repo / "scripts" / "table_pilot.py").write_text("# edited after the prereg\n")
     git(repo, "commit", "-q", "-am", "edit")
     assert any("changed since the prereg" in p for p in check(runs))
@@ -188,3 +256,36 @@ def test_check_prereg_holds_hashes_commits_and_run_stamps(tmp_path):
     (repo / "experiments" / "prereg.json").write_text(json.dumps(bad))
     git(repo, "commit", "-q", "-am", "a wrong hash")
     assert any("does not match the sha256" in p for p in check())
+
+
+def check_incomplete_experiments(runs: Path, check, commit: str) -> None:
+    """Each way the records can fall short of the registered experiment is a problem; every edit is undone."""
+    man_f = runs / "experiment.json"
+    man_text = man_f.read_text()
+    man = json.loads(man_text)
+    # a run removed from the manifest, its valid stamp and the other run left in place
+    man_f.write_text(json.dumps({**man, "runs": [r for r in man["runs"] if r["name"] != "B-s11"]}))
+    assert any("B-s11" in p and "registered" in p for p in check(runs))
+    # another config than the registered one
+    man_f.write_text(json.dumps({**man, "config_digest": "another"}))
+    assert any("config digest" in p for p in check(runs))
+    man_f.write_text(man_text)
+    # a run with no start stamp at all passes no stamp loop
+    stamp_f = runs / "A-s11" / "prereg_stamp.json"
+    stamp_text = stamp_f.read_text()
+    stamp_f.write_text("[]")
+    assert any("A-s11" in p and "no start stamp" in p for p in check(runs))
+    stamp_f.write_text(stamp_text)
+    # a run started from another adapter than the registered init
+    run_f = runs / "A-s11" / "run.json"
+    run_text = run_f.read_text()
+    run_f.write_text(json.dumps({**json.loads(run_text), "init_adapter_sha256": "0" * 64}))
+    assert any("A-s11" in p and "adapter" in p for p in check(runs))
+    run_f.write_text(run_text)
+    # a final evaluation that is missing
+    e_f = runs / "B-s11" / "evals" / "step-000004-E.jsonl.gz"
+    blob = e_f.read_bytes()
+    e_f.unlink()
+    assert any("B-s11" in p and "final evaluation" in p for p in check(runs))
+    e_f.write_bytes(blob)
+    assert check(runs) == []
