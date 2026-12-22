@@ -94,6 +94,7 @@
         0.0,
         0.0
       ],
+      "reversed": false,
       "signs_agree": false,
       "supported": false
     },
@@ -128,6 +129,7 @@
         0.0,
         0.0
       ],
+      "reversed": false,
       "signs_agree": false,
       "supported": false
     },
@@ -440,6 +442,7 @@
       ]
     }
   },
+  "complete": true,
   "control": {
     "adopted": false,
     "attempts": [
@@ -518,6 +521,7 @@
     "steps": 120,
     "taskset_version": "v1-0b86e83160"
   },
+  "incomplete": [],
   "init": {
     "6c2bc2c9caa6": {
       "all": {
