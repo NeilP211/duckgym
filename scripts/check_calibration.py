@@ -465,7 +465,8 @@ def build_prereg(cal: dict, control: dict, reviews: dict, cfg, repo: Path, root:
     return plain({
         "registered_on": date, "config": rel, "config_digest": cfg.digest,
         "sha256": {rel: sha256(repo / rel)} | {f: sha256(repo / f) for f in HASHED},
-        "calibration": {"config_digest_at_calibration": cal["config_digest"],
+        "calibration": {"config_digest_of_decision": cal["config_digest"],
+                        "config_digest_of_rows": {r["key"]: r.get("config_digest") for r in cal["rows"]},
                         "files": {f: sha256(repo / f) for f in files},
                         "reviews": {k: {"init": r["init"], "episodes_read": r["all"]["episodes"],
                                         "label_disagreements": r["label_disagreements"]}

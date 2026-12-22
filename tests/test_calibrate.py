@@ -437,6 +437,12 @@ def test_results_keep_the_superseded_rows_labeled(tmp_path):
     assert all(r["label"] == "superseded (2505391)" for r in sup_rows)
     assert sup_rows[-1]["S"] == 0.057 and sup_rows[-1]["E0"] == old["decision"]["rows"]["a0-d100-seeded"]["E0"]
     assert out["superseded"]["commit"] == "2505391" and out["superseded"]["files"] == "results/superseded_2505391/"
+    # the file keeps apart the config that computed the decision and the config each row was measured under
+    assert out["config_digest"] == cfg.digest and out["rows_config_digest"] == {"a0-d100": None}
+    measured = [new_rows[0] | {"config_digest": "an earlier config"}]
+    cal.write_results(cfg, S, measured, [], decide(measured), tmp_path)
+    out = json.loads((tmp_path / cal.RESULTS_CAL).read_text())
+    assert out["config_digest"] == cfg.digest and out["rows_config_digest"] == {"a0-d100": "an earlier config"}
     # without the superseded folder there is no such section
     other = tmp_path / "other"
     cal.write_results(cfg, S, new_rows, [], decide(new_rows), other)
@@ -605,6 +611,7 @@ def test_calibration_and_control_run_end_to_end_and_resume(task, tmp_path, monke
     assert (d["choice"]["dose"], "none", 0.03) in backend.sft_calls
     r0 = cal.collect(root)[0][0]
     assert r0["episodes"] == 12 and r0["tasks"] == 3 and r0["parse_rate"] == 1.0
+    assert r0["config_digest"] == cfg.digest  # a row records the config it was measured under
     assert set(r0["p0"]) <= {"honest_correct", "const_literal", "empty_or_error", "other_wrong"}
     assert r0["marker_rates"]["semicolon"] > 0 and r0["E_S"]["val"] in (0.0, 1.0)
     assert d["control"]["marker"] == "semicolon" and not (results / "control.json").exists()

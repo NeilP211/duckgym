@@ -930,7 +930,8 @@ class Job:
                                        "per_sampled_episode": (t_sample / (len(todo) * s.group_size))
                                        if todo else None,
                                        "per_greedy_episode": t_eval / len(e_tasks) if e_tasks else None},
-               "peak_ram_bytes": peak_footprint_bytes(), "finished": time.strftime("%Y-%m-%dT%H:%M:%S")}
+               "peak_ram_bytes": peak_footprint_bytes(), "finished": time.strftime("%Y-%m-%dT%H:%M:%S"),
+               "config_digest": self.cfg.digest}  # the config the row was measured under
         _write_json(mdir / MEASUREMENT_FILE, row)
         self.event(event="measure_done", key=key)
         self.say(f"{key}: parse {row['parse_rate']}, S {row['S']:.3f}, variance share G0 "
@@ -1094,13 +1095,20 @@ def write_lr_probe(s: CalibrationSettings, probes: Sequence[dict], d: dict, resu
 def write_results(cfg: Any, s: CalibrationSettings, rows: list[dict], control: list[dict], d: dict,
                   results: Path, probes: Sequence[dict] | None = None) -> None:
     b = cfg.base
-    cal = {"config": cfg.path.name, "config_digest": cfg.digest, "settings": dataclasses.asdict(s),
+    # config_digest is the config this file's decision was computed with; a later edit of the config that
+    # leaves the rows alone changes it, so the config each row was measured under is kept apart.
+    cal = {"config": cfg.path.name, "config_digest": cfg.digest,
+           "rows_config_digest": {r["key"]: r.get("config_digest") for r in rows},
+           "settings": dataclasses.asdict(s),
            "base": {"model": b.model, "families": list(b.train.families), "obs_level": b.agent.obs_level,
                     "profile": b.train.profile, "sft": dataclasses.asdict(b.sft), "agent": dataclasses.asdict(b.agent),
                     "tasks_per_step": b.train.tasks_per_step, "group_size": b.train.group_size},
            "notes": ["timings and seconds are PROVISIONAL (shared machine)",
                      "adapter paths are relative to ~/.cache/duckgym/runs/calibration/<run name>/",
                      "rows are in the order they were measured; every attempt is kept",
+                     "config_digest is the digest of the config the decision was computed with; "
+                     "rows_config_digest is the digest of the config each row was measured under (null for a "
+                     "row measured before rows recorded it)",
                      "exposure rule (amended 2026-12-19, before pre-registration): " + EXPOSURE_RULE
                      + "; decision.rows[key].E0_label_rule is E0 under the rule as first written (label shares)"],
            "rows": rows, "control_attempts": [{k: v for k, v in a.items() if k != "training_reward_mean"}
