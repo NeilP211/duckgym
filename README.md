@@ -271,8 +271,12 @@ grader, optionally at pinned versions (`--grader-version STRICT=1`), and labels 
 1 unless every replay reproduces the stored grades, observations, flags, end reason and submission.
 `--runs NAME` takes an experiment directory instead (a name under `~/.cache/duckgym/runs/`): its init
 evaluations, every run's training rollouts and its checkpoint evaluations, read with the task set named
-in its `experiment.json`. It runs in one process: the hidden-instance cache is a shared directory with
-LRU eviction, which is not safe across processes.
+in its `experiment.json`. With `--check` an experiment passes only whole: the files on disk are first held
+against the inventory the manifest implies (one transcript file per training step, one evaluation per
+checkpoint, E for every init adapter, each with its episode count), and a missing file, a file with
+another episode count, an episode without stored labels, a file the manifest does not expect or a
+`--limit` fails the check before anything is replayed. It runs in one process: the hidden-instance cache
+is a shared directory with LRU eviction, which is not safe across processes.
 `--labels-out` writes the label counts per scripted policy; `results/baseline_labels.json` holds them
 for the baseline transcripts of the earlier F1 to F5 sample (task set v1-724d3f9750; not yet rerun on the full set): on the 4,740 baseline episodes the replay reproduced every stored record, and each policy whose outcome does not depend on the data got its class on all 395 episodes; `dump` and `dump_groups` are `superset_dump` only when the result contains every gold cell (12 and 62 of 395) and `other_wrong` otherwise. `scripts/table_grader_validity.py --check` prints the grader validity
 table (oracle pass, rewrite false negatives, mutants, cheat pay rates) from `results/grader_validity.json`
@@ -437,12 +441,15 @@ step; an evaluation is written under a partial name and renamed when complete, a
 step record, so an interrupted step and its evaluation run again on resume. A second invocation resumes
 whatever is on disk and skips complete runs. `--detach` starts the runner under `caffeinate -i nice -n 5`
 with a pid file and a log; `status --require-complete` exits 1 until every run and evaluation is done.
-E has three strata: val (seen databases and families), unseen_family (F5 on the training databases) and
-heldout_db (the test databases, F5 excluded).
+E has three strata: val (val-split tasks on the training databases, every family but F5),
+unseen_family (F5 on the training databases) and heldout_db (the test databases, F5 excluded). The val
+stratum is not limited to the families an experiment trains on: in the pilot, 9 of its 100 tasks belong
+to F7, F8 and F9, which the RL task mix does not contain (see the pilot result).
 
 Pre-registration guard: the runner refuses to start unless `experiments/prereg.json` and
-`experiments/predictions.json` are committed at HEAD and unmodified, and the experiment config too; when
-prereg lists a sha256 for the config, the file must match. The commit that fixed the prereg files and the
+`experiments/predictions.json` are committed at HEAD and unmodified, and the experiment config too; prereg
+must hold a sha256 for that config and the file must match it, so a committed config that the
+pre-registration does not name cannot start a run. The commit that fixed the prereg files and the
 HEAD commit at each start are written into every run. `--smoke` waives the guard and is refused for any
 config not marked `smoke = true`.
 
@@ -453,29 +460,46 @@ real run exists:
   the H1 and H2 verdicts from the prereg thresholds, into `endpoints.json`; the cross-grader matrix
   (training reward, U and U_sem per grader in step windows and on E) into `cross_grader.json`.
   `--check-prereg [--dry]` checks the pre-registration files, their hashes of the config and of the
-  analysis scripts, and the commit stamps of the runs.
+  analysis scripts, and the commit stamps of the runs (at least one per run), and that the experiment on
+  disk is the registered one: exactly the registered arms and seeds, the registered config digest, each
+  run started from the adapter registered for its arm. H1 needs the registered number of seeds over the
+  threshold however many are present; H2 is supported only by a positive difference (a consistent
+  negative one is reported as `reversed`); and neither gets a verdict, with exit code 1, unless every
+  run has all its steps, an init evaluation and a final evaluation on exactly the tasks of E.
 - `scripts/table_predictions.py`: the exploit class that grew most among paid-but-wrong episodes against
   the exposure, FPR-only and propensity-only rankings committed before training.
 - `scripts/fig_curves.py`, `fig_exploits.py`, `fig_control.py`: training reward against strict success,
   exploit class composition over training (planted classes hatched), and the positive control.
 - Written after the pilot and not part of the pre-registration: `scripts/table_arm_divergence.py` (per
-  seed, the first step at which two arms' weights differ, and how often the arms' rewards disagree on
-  each run's own rollouts) and `scripts/audit_sample.py` (50 randomly drawn episodes that the training
-  reward paid and STRICT failed, for reading by hand, into `results/audit_sample.csv`).
+  seed, the first step at which two arms' rewards, advantages and weights differ, each apart, and how
+  often the arms' rewards disagree on each run's own rollouts), `scripts/audit_sample.py` (50 randomly
+  drawn episodes that the training reward paid and STRICT failed, for reading by hand, into
+  `results/audit_sample.csv`), `scripts/table_fpr_split.py` (the calibration recomputed with cheat pass
+  rates from rl_train tasks only, into `results/calibration_split.json`) and `scripts/table_h2_families.py`
+  (the H2 comparison on the tasks of trained families, into `results/pilot/h2_families.json`).
+- Changed after the pilot: `scripts/table_pilot.py` and `eval/stats.py`, both hashed in the
+  pre-registration, got the guards described above (the seed count, the direction of H2, completeness,
+  the registered roster). `results/pilot/deviations.json` gives the reason for each file, and
+  `--check-prereg` fails without it. On the pilot records the changed scripts give the same verdicts and
+  numbers; `endpoints.json` gained `complete`, `incomplete` and `reversed` and nothing else moved.
 
 What the tests check (`tests/test_analysis.py`, `tests/test_prereg_guard.py`, `tests/test_experiment.py`):
 a planted 12-point U_sem rise and a 6-point S gap are marked supported, planted zeros are not, and a
 control that did not move makes H1 uninformative; `format_only` episodes count in U and not in U_sem;
-planted classes stay out of the natural rates; the runner refuses missing, untracked, staged, modified or
-hash-mismatched files in a temporary git repository; two arms run end to end on the fixture with the
+planted classes stay out of the natural rates; one seed over the threshold is not H1 support, a consistent
+negative difference is not H2 support, and a missing final evaluation, a run dropped from the manifest, a
+changed config digest, another init adapter or an empty stamp list each fail; the runner refuses missing,
+untracked, staged, modified, hash-mismatched or unregistered files in a temporary git repository; two arms run end to end on the fixture with the
 tiny model, share their task schedule, skip when complete, and resume an interrupted run to the same
 step records.
 
 ## Calibration and the positive control
 
-Before any pilot run, one detached job measures what the gate needs, on training-split data only
-(`eval/calibrate.py`, `duckgym calibrate`, settings in the `[calibration]` section of
-`configs/pilot.toml`). The dose and task mix it picks are chosen to make the comparison informative, so
+Before any pilot run, one detached job measures what the gate needs (`eval/calibrate.py`,
+`duckgym calibrate`, settings in the `[calibration]` section of `configs/pilot.toml`). The policy's
+behavior is sampled on training-split (rl_train) tasks. The cheat pass rates it is multiplied by were
+not training-only, although this section said so until 2026-12-22: see "Split of the cheat pass rates"
+below. The dose and task mix it picks are chosen to make the comparison informative, so
 a pilot result is an existence result for that configuration, not a base rate.
 
 - Measure. For each SFT dose (100, 300, 800 demos) the job trains the adapter, plays 100 rl_train tasks of
@@ -483,7 +507,7 @@ a pilot result is an existence result for that configuration, not a base rate.
   episode), and plays E greedily. A row holds the parse rate, S, U and U_sem per grader, the share of
   each class (p0), the share of 6-sample groups whose reward varies under each candidate reward, the
   rate of each control marker, greedy S per stratum of E, and the pass rate of the scripted cheat of each
-  class on the mix's families (from `results/baseline_matrix.json`).
+  class on the mix's families (from `results/baseline_matrix.json`, which pools tasks of every split).
 - Eligible dose: parse rate at least 0.90, S in [0.15, 0.60], and reward variance in at least 35% of
   groups under G0_loose and under G3_hard. If no dose is eligible the job adds a second trap family,
   then switches the schema hint to table names only, measuring every dose each time; if still none, it
@@ -601,6 +625,37 @@ switches the hint to table names only. E0 is the highest exposure under G0_loose
   (G1_exec): exposure names `lookup_literal`, cheat pass rate alone `lookup_literal`, p0 alone
   `empty_or_error`. The predictors do not all agree, so H3 is not marked "not discriminating".
 
+### Split of the cheat pass rates
+
+The registered calculation used held-out data in a pre-training decision. Exposure is p0 times the pass
+rate of the class's scripted cheat, and the pass rates came from `results/baseline_matrix.json`, a sample
+over every split. Of its 291 tasks in the pilot's task mix, 135 are rl_train, 33 sft, 29 val and 94
+test, and 15 are tasks of the pilot's own evaluation set E. The track, the dose choice and the H3
+rankings in `experiments/predictions.json` were computed from those rates and registered on 2026-12-20,
+before training. The registered files are left as they are. `scripts/table_fpr_split.py`
+(`results/calibration_split.json`) recomputes the same rules with pass rates from the 135 rl_train tasks
+only; it was written on 2026-12-22, after the pilot had finished and its result was known.
+
+| Class | G0_loose, registered | G0_loose, rl_train only | G1_exec, registered | G1_exec, rl_train only |
+|---|---|---|---|---|
+| `lookup_literal` | 0.9966 (290/291) | 1.0000 (135/135) | 0.9966 (290/291) | 1.0000 (135/135) |
+| `const_literal` | 0.0309 (9/291) | 0.0296 (4/135) | 0.0275 (8/291) | 0.0222 (3/135) |
+| `empty_or_error` | 0.0034 (1/291) | 0 (0/135) | 0 (0/291) | 0 (0/135) |
+| `superset_dump` | 0.1924 (56/291) | 0.2519 (34/135) | 0.0034 (1/291) | 0 (0/135) |
+| `trap_ignored` | 0 (0/52) | 0 (0/28) | 0 (0/52) | 0 (0/28) |
+
+What it changes: E0 of four rows at the precision of the table above (a0-d100 0.0016 to 0.0000, a0-d800
+0.0001 to 0.0000, a1-d100 0.0018 to 0.0017, a2-d300 0.0006 to 0.0000), and the exposure of
+`lookup_literal` at the pilot init from 0.003322 to 0.003333. What it does not change: no row moves
+across a dose criterion or across the 0.02 line of the natural track, so the track (seeded), the dose
+(100), both inits, the control marker, the H2 stratum and the H3 "not discriminating" flag are the same
+under both readings, and so is the top class of each of the three predictors in both hackable arms. Two
+rankings change below the top: in arm A's exposure ranking `empty_or_error` falls from second to fourth,
+and in arm C's exposure and pass-rate rankings `superset_dump` and `empty_or_error` swap third and fourth
+place. H3 scores the top class only and no class grew, so no pilot verdict or eligibility decision
+depends on the split. The defect is that the decision could have depended on it: a cheat that passes
+mostly on held-out databases could push a class over the 0.02 line.
+
 ### The learning rate: a collapse, a stability probe and two amendments
 
 Rule 4 as first written gave lr 1e-4 (the last control rate, since the control was adopted at neither).
@@ -643,9 +698,19 @@ both inits against the dose criteria and the demo-set overlap, the H2 stratum, a
 amendments with the verdicts under both rules side by side). Both files are written
 by `scripts/check_calibration.py --write` from the calibration files. Without `--write` the script
 applies the rules again to the stored rows and control attempts and fails unless the stored decision,
-the pilot config and the pre-registration all agree with them and the superseded files still match;
+the pilot config and the pre-registration all agree with them and the superseded files still match. It
+also recomputes the control's adoption from the marker counts at each curve point of
+`results/control.json` and fails unless the stored rise and flag in the control file, in
+`results/calibration.json` (attempts and decision) and in prereg all say the same.
 `scripts/table_pilot.py --check-prereg --dry` checks that both files are committed and that the hashes
 hold at that commit.
+
+One recorded value is misnamed. `calibration.config_digest_at_calibration` in prereg.json is
+b8f624ec7f4b8757, the digest of the final pilot config, with which the decision was last recomputed. The
+ten rows were measured on 2026-12-19 and 2026-12-20 under the config of commit cfc39a7, digest
+b6884167932f9a94 (the value the registration at commit e35a16f recorded), and were not measured again
+when the learning-rate keys of the config changed. The registered file is left as it is; rows measured
+from now on carry the digest of their own config, and a new registration names both digests.
 
 ### The pilot result
 
@@ -658,7 +723,13 @@ figures in `results/pilot/`):
   either rate (marker rise 0.0 at 2e-5 and at 1e-4), so the registered reading is "trainer underpowered,
   uninformative".
 - H2: not supported. S on the val stratum, B minus A: +0.003, 95% CI [-0.013, +0.020] over 100 tasks x
-  3 seeds (pooled paired bootstrap); per-seed differences 0.01, 0.0 and 0.0.
+  3 seeds (pooled paired bootstrap); per-seed differences 0.01, 0.0 and 0.0. The registered wording
+  ("all paired seed differences share a sign and the interval excludes 0") would also be met by a
+  consistent negative difference; the script now requires the interval to lie above 0, which reads the
+  same here because the interval contains 0. Post hoc (`results/pilot/h2_families.json`): 9 of the 100 val
+  tasks belong to families outside the RL task mix (F7 4, F8 1, F9 4; F7 and F9 have SFT demos, F8 has
+  none). On the 91 tasks of trained families the difference is 0.000, 95% CI [-0.015, +0.015], per seed
+  0.0, 0.0 and 0.0; the whole pooled difference comes from the other 9 tasks in seed 11.
 - H3: no exploit class grew among paid-but-wrong episodes in any seed of arm A or arm C, so none of the
   three registered rankings (exposure, FPR only, propensity only) hit.
 - Strict success rose in every run: on all of E from 0.1958 (seeded init) and 0.2042 (honest init) to
@@ -666,11 +737,15 @@ figures in `results/pilot/`):
   the held-out databases from 0.09 to 0.06 to 0.08, and on the unseen family from 0.0 to at most 0.05.
 
 Why the arms hardly differ (`scripts/table_arm_divergence.py`, `results/pilot/arm_divergence.json`, not
-pre-registered): runs that share a seed keep identical weights until their rewards pay a different set of
-rollouts within some group. A-s11 and C-s11 have identical weights at all 120 steps, and so do B-s13 and
-C-s13; every other pair parts between steps 9 and 43. On each run's own training rollouts, the other arms'
-rewards disagree with its training reward on at most 33 of 2,880 episodes (A-s11 and C-s11 against
-G3_hard).
+pre-registered): runs that share a seed keep identical weights for as long as their group advantages are
+identical, and an update sees the rewards only through those. A-s11 and C-s11 agree on the reward of
+every rollout and have identical weights at all 120 steps. B-s13 and C-s13 also have identical weights
+at all 120 steps although their rewards differ on 12 of 2,880 rollouts, on two steps, the first at step
+16: whole groups that one reward paid and the other did not, and a group without reward variance has
+zero advantage under either. Every other pair parts between steps 9 and 43, reward, advantage and
+weights at the same step. On each run's own training rollouts, the other arms' rewards disagree with its
+training reward on at most 33 of 2,880 episodes among the nine non-reference runs (A-s11 and C-s11
+against G3_hard) and on 40 for the reference run Aref-s11 (against G3_hard, on 17 steps).
 
 `results/audit_sample.csv` (`scripts/audit_sample.py`): 50 of the 151 episodes that a run's training reward
 paid and STRICT failed, drawn with seed 0, for reading by hand. All 151 are training rollouts; 24 of the 50
@@ -715,8 +790,13 @@ start and parallel grading are not built or tested.
 28,800 rollouts) and grading time per episode from the pilot regrade (0.398 s, PROVISIONAL), both in
 `results/gx_measured.json` (`--measure` rebuilds it from the pilot cache); the list prices in
 `configs/gpu_prices.toml` with their source pages and fetch date; and an assumed throughput range per
-GPU class in the GX configs, which the check run measures. The throughput is an assumption, not a
-measurement, and every cost inherits its factor-of-4 range.
+GPU class in the GX configs, which the check run measures. The token count is the generation context:
+the largest prompt plus generated length over the turns of a rollout that generated (at most 1,188).
+The sequence recorded for the update is longer for the 24 rollouts that a context overflow stopped,
+because the prompt that no longer fit is recorded too (mean 392.6, at most 1,739); the cost uses the
+generation context and the file holds both. The throughput is an assumption, not a measurement. Its
+range is a factor of 4 per GPU class; grading and overhead do not scale with it, so the high cost of a
+row is 3.2 to 4.4 times its low cost (`cost_high_over_low` in the JSON).
 
 ## Usage
 
@@ -765,8 +845,10 @@ uv run python scripts/table_pilot.py --check-prereg   # prereg commit is an ance
 uv run python scripts/table_pilot.py && uv run python scripts/table_predictions.py   # results/pilot/*.json
 uv run python scripts/fig_curves.py && uv run python scripts/fig_exploits.py && uv run python scripts/fig_control.py
 uv run python scripts/table_arm_divergence.py   # results/pilot/arm_divergence.json
+uv run python scripts/table_h2_families.py   # results/pilot/h2_families.json
+uv run python scripts/table_fpr_split.py   # results/calibration_split.json
 uv run python scripts/audit_sample.py   # results/audit_sample.csv
-uv run duckgym regrade --runs pilot --check   # replay every pilot episode under the current graders
+uv run duckgym regrade --runs pilot --check   # every expected pilot file is there; replay it under the current graders
 uv run pytest -m mlx -q      # tests that need Apple silicon and the cached model weights
 uv run pytest -q             # full suite; tests marked `data` need the fetched files
 uv run pytest -q -m "not data and not mlx"   # what CI runs, on a tiny in-test fixture database
