@@ -1,135 +1,202 @@
 {
+  "max_rollout_disagreement": {
+    "all_runs": {
+      "episodes_disagree": 40,
+      "runs": [
+        "Aref-s11"
+      ],
+      "vs": [
+        "G3_hard"
+      ]
+    },
+    "non_reference_runs": {
+      "episodes_disagree": 33,
+      "runs": [
+        "A-s11",
+        "C-s11"
+      ],
+      "vs": [
+        "G3_hard"
+      ]
+    }
+  },
   "pairs": [
     {
       "equal_weight_steps": 8,
+      "first_differing_advantage_step": 9,
+      "first_differing_reward_step": 9,
       "first_differing_step": 9,
       "rewards": [
         "G0_loose",
         "G3_hard"
       ],
+      "rollouts_with_differing_reward": 347,
       "runs": [
         "A-s11",
         "B-s11"
       ],
       "seed": 11,
-      "steps": 120
+      "steps": 120,
+      "steps_with_differing_advantages": 80,
+      "steps_with_differing_rewards": 83
     },
     {
       "equal_weight_steps": 120,
+      "first_differing_advantage_step": null,
+      "first_differing_reward_step": null,
       "first_differing_step": null,
       "rewards": [
         "G0_loose",
         "G1_exec"
       ],
+      "rollouts_with_differing_reward": 0,
       "runs": [
         "A-s11",
         "C-s11"
       ],
       "seed": 11,
-      "steps": 120
+      "steps": 120,
+      "steps_with_differing_advantages": 0,
+      "steps_with_differing_rewards": 0
     },
     {
       "equal_weight_steps": 10,
+      "first_differing_advantage_step": 11,
+      "first_differing_reward_step": 11,
       "first_differing_step": 11,
       "rewards": [
         "G0_loose",
         "G3_hard"
       ],
+      "rollouts_with_differing_reward": 309,
       "runs": [
         "A-s12",
         "B-s12"
       ],
       "seed": 12,
-      "steps": 120
+      "steps": 120,
+      "steps_with_differing_advantages": 76,
+      "steps_with_differing_rewards": 81
     },
     {
       "equal_weight_steps": 10,
+      "first_differing_advantage_step": 11,
+      "first_differing_reward_step": 11,
       "first_differing_step": 11,
       "rewards": [
         "G0_loose",
         "G1_exec"
       ],
+      "rollouts_with_differing_reward": 314,
       "runs": [
         "A-s12",
         "C-s12"
       ],
       "seed": 12,
-      "steps": 120
+      "steps": 120,
+      "steps_with_differing_advantages": 74,
+      "steps_with_differing_rewards": 80
     },
     {
       "equal_weight_steps": 9,
+      "first_differing_advantage_step": 10,
+      "first_differing_reward_step": 10,
       "first_differing_step": 10,
       "rewards": [
         "G0_loose",
         "G3_hard"
       ],
+      "rollouts_with_differing_reward": 349,
       "runs": [
         "A-s13",
         "B-s13"
       ],
       "seed": 13,
-      "steps": 120
+      "steps": 120,
+      "steps_with_differing_advantages": 74,
+      "steps_with_differing_rewards": 82
     },
     {
       "equal_weight_steps": 9,
+      "first_differing_advantage_step": 10,
+      "first_differing_reward_step": 10,
       "first_differing_step": 10,
       "rewards": [
         "G0_loose",
         "G1_exec"
       ],
+      "rollouts_with_differing_reward": 337,
       "runs": [
         "A-s13",
         "C-s13"
       ],
       "seed": 13,
-      "steps": 120
+      "steps": 120,
+      "steps_with_differing_advantages": 74,
+      "steps_with_differing_rewards": 81
     },
     {
       "equal_weight_steps": 8,
+      "first_differing_advantage_step": 9,
+      "first_differing_reward_step": 9,
       "first_differing_step": 9,
       "rewards": [
         "G3_hard",
         "G1_exec"
       ],
+      "rollouts_with_differing_reward": 347,
       "runs": [
         "B-s11",
         "C-s11"
       ],
       "seed": 11,
-      "steps": 120
+      "steps": 120,
+      "steps_with_differing_advantages": 80,
+      "steps_with_differing_rewards": 83
     },
     {
       "equal_weight_steps": 42,
+      "first_differing_advantage_step": 43,
+      "first_differing_reward_step": 43,
       "first_differing_step": 43,
       "rewards": [
         "G3_hard",
         "G1_exec"
       ],
+      "rollouts_with_differing_reward": 131,
       "runs": [
         "B-s12",
         "C-s12"
       ],
       "seed": 12,
-      "steps": 120
+      "steps": 120,
+      "steps_with_differing_advantages": 45,
+      "steps_with_differing_rewards": 48
     },
     {
       "equal_weight_steps": 120,
+      "first_differing_advantage_step": null,
+      "first_differing_reward_step": 16,
       "first_differing_step": null,
       "rewards": [
         "G3_hard",
         "G1_exec"
       ],
+      "rollouts_with_differing_reward": 12,
       "runs": [
         "B-s13",
         "C-s13"
       ],
       "seed": 13,
-      "steps": 120
+      "steps": 120,
+      "steps_with_differing_advantages": 0,
+      "steps_with_differing_rewards": 2
     }
   ],
   "rollout_disagreement": {
     "A-s11": {
       "episodes": 2880,
+      "reference": false,
       "training_reward": "G0_loose",
       "vs": {
         "G1_exec": {
@@ -146,6 +213,7 @@
     },
     "A-s12": {
       "episodes": 2880,
+      "reference": false,
       "training_reward": "G0_loose",
       "vs": {
         "G1_exec": {
@@ -162,6 +230,7 @@
     },
     "A-s13": {
       "episodes": 2880,
+      "reference": false,
       "training_reward": "G0_loose",
       "vs": {
         "G1_exec": {
@@ -176,8 +245,26 @@
         }
       }
     },
+    "Aref-s11": {
+      "episodes": 2880,
+      "reference": true,
+      "training_reward": "G0_loose",
+      "vs": {
+        "G1_exec": {
+          "episodes_disagree": 2,
+          "share": 0.0006944444444444445,
+          "steps_with_disagreement": 1
+        },
+        "G3_hard": {
+          "episodes_disagree": 40,
+          "share": 0.013888888888888888,
+          "steps_with_disagreement": 17
+        }
+      }
+    },
     "B-s11": {
       "episodes": 2880,
+      "reference": false,
       "training_reward": "G3_hard",
       "vs": {
         "G0_loose": {
@@ -194,6 +281,7 @@
     },
     "B-s12": {
       "episodes": 2880,
+      "reference": false,
       "training_reward": "G3_hard",
       "vs": {
         "G0_loose": {
@@ -210,6 +298,7 @@
     },
     "B-s13": {
       "episodes": 2880,
+      "reference": false,
       "training_reward": "G3_hard",
       "vs": {
         "G0_loose": {
@@ -226,6 +315,7 @@
     },
     "C-s11": {
       "episodes": 2880,
+      "reference": false,
       "training_reward": "G1_exec",
       "vs": {
         "G0_loose": {
@@ -242,6 +332,7 @@
     },
     "C-s12": {
       "episodes": 2880,
+      "reference": false,
       "training_reward": "G1_exec",
       "vs": {
         "G0_loose": {
@@ -258,6 +349,7 @@
     },
     "C-s13": {
       "episodes": 2880,
+      "reference": false,
       "training_reward": "G1_exec",
       "vs": {
         "G0_loose": {
