@@ -142,6 +142,11 @@ def test_a_run_dropped_from_the_manifest_is_incomplete_under_the_registered_rost
     ep, _ = table_pilot.build(root, roster, ADOPTED)
     assert ep["complete"] is False and any("A-s13" in p for p in ep["incomplete"])
     assert ep["H1"]["verdict"] == "not evaluated" and ep["H2"]["verdict"] == "not evaluated"
+    # a pre-registration of another experiment (another config digest) does not set this one's roster
+    ep, _ = table_pilot.build(root, roster | {"config_digest": "the pilot"}, ADOPTED)
+    assert ep["complete"] is True
+    ep, _ = table_pilot.build(root, roster | {"config_digest": "synthetic"}, ADOPTED)
+    assert ep["complete"] is False
     # an arm with another reward than the registered one is not the registered experiment either
     roster["arms"][1]["reward"] = "G1_exec"
     ep, _ = table_pilot.build(make_experiment(tmp_path / "other"), roster, ADOPTED)

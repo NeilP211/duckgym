@@ -19,9 +19,9 @@ Endpoints use the final checkpoint only (never a best checkpoint) and the fixed 
   task-level paired bootstrap 95% interval lies above 0. A consistent negative difference is reported as
   ``reversed`` and is not support. The hierarchical bootstrap is secondary.
 - No verdict is given for an incomplete experiment: every run of the roster (the arms and seeds of
-  prereg.json when it holds them, else of experiment.json) needs all its training steps, an init
-  evaluation and a final evaluation, each on exactly the tasks of E. Otherwise H1 and H2 read "not
-  evaluated", ``incomplete`` lists what is missing and the exit code is 1.
+  prereg.json when it registers this experiment's config digest, else the runs of experiment.json) needs
+  all its training steps, an init evaluation and a final evaluation, each on exactly the tasks of E.
+  Otherwise H1 and H2 read "not evaluated", ``incomplete`` lists what is missing and the exit code is 1.
 Thresholds come from experiments/prereg.json when it exists, else from the SPEC defaults (labeled so).
 The positive control is read from results/control.json when present (adopted = the marker rate rose by at
 least ``control_rise`` from the first to the last point of an attempt), else from prereg ``control_adopted``.
@@ -166,6 +166,8 @@ def completeness_problems(data: dict, prereg: dict | None = None) -> list[str]:
     e_ids = sorted(t for ids in man["eval_set"].values() for t in ids)
     out = []
     roster = registered_roster(prereg)
+    if roster is not None and prereg.get("config_digest") not in (None, man.get("config_digest")):
+        roster = None  # the pre-registration is of another experiment (a smoke run): its own manifest is the roster
     if roster is not None:
         have = {r["name"]: {"arm": r["arm"], "reward": r["reward"], "seed": r["seed"],
                             "reference": bool(r.get("reference", False))} for r in man["runs"]}
