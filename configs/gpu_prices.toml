@@ -1,0 +1,87 @@
+# On-demand list prices for the gated rented-GPU run (GX), read from each provider's pricing page on the
+# date below. Every page was fetched again on that date; numbers are copied as shown, before tax. A price
+# page can change without notice: refetch before any spend. `class` names the throughput assumption in
+# configs/gx_*.toml that the cost script applies to the GPU. Free tiers have no price and are listed under
+# [free] with what the page says about them.
+
+fetched = "2026-12-21"
+
+[providers.runpod]
+name = "RunPod"
+url = "https://www.runpod.io/pricing"
+fetched = "2026-12-21"
+billing = "per second, no commitment; the page labels these Secure Cloud and shows no Community Cloud prices"
+account = "an account is needed to launch; the page does not say whether prepaid credit is required"
+gpus = [
+    { gpu = "L40S 48GB", class = "L40S", usd_per_hour = 1.09 },
+    { gpu = "A100 PCIe 80GB", class = "A100-80", usd_per_hour = 2.09 },
+    { gpu = "A100 SXM 80GB", class = "A100-80", usd_per_hour = 2.19 },
+    { gpu = "H100 PCIe 80GB", class = "H100", usd_per_hour = 2.89 },
+    { gpu = "H100 NVL 94GB", class = "H100", usd_per_hour = 3.19 },
+    { gpu = "H100 SXM 80GB", class = "H100", usd_per_hour = 4.39 },
+    { gpu = "H200 141GB", class = "H200", usd_per_hour = 5.29 },
+    { gpu = "A40 48GB", class = "A40", usd_per_hour = 0.59 },
+    { gpu = "L4 24GB", class = "L4", usd_per_hour = 0.69 },
+]
+
+[providers.lambda]
+name = "Lambda"
+url = "https://lambda.com/pricing"  # lambda.ai/pricing answers 301 to this address
+fetched = "2026-12-21"
+billing = "per GPU hour, 1x instances, plus applicable sales tax"
+account = "self-serve account; the page does not say whether a card is required"
+gpus = [
+    { gpu = "A10 24GB", class = "A10", usd_per_hour = 1.29 },
+    { gpu = "A100 40GB", class = "A100-40", usd_per_hour = 1.99 },
+    { gpu = "H100 PCIe 80GB", class = "H100", usd_per_hour = 3.79 },
+    { gpu = "H100 SXM 80GB", class = "H100", usd_per_hour = 4.89 },
+    { gpu = "GH200 96GB (ARM host)", class = "GH200", usd_per_hour = 2.59 },
+    { gpu = "B200 180GB", class = "B200", usd_per_hour = 7.99 },
+]
+
+[providers.modal]
+name = "Modal"
+url = "https://modal.com/pricing"
+fetched = "2026-12-21"
+billing = "per second; Starter plan 0 USD plus compute, 30 USD of free credits a month"
+account = "account needed; the page does not say whether a card is required"
+monthly_free_credit_usd = 30.0
+gpus = [
+    { gpu = "L4", class = "L4", usd_per_second = 0.000206 },
+    { gpu = "A10", class = "A10", usd_per_second = 0.000275 },
+    { gpu = "L40S", class = "L40S", usd_per_second = 0.000553 },
+    { gpu = "A100 40GB", class = "A100-40", usd_per_second = 0.000608 },
+    { gpu = "A100 80GB", class = "A100-80", usd_per_second = 0.000747 },
+    { gpu = "H100 SXM5", class = "H100", usd_per_second = 0.001192 },
+    { gpu = "H200 SXM", class = "H200", usd_per_second = 0.001386 },
+    { gpu = "B200", class = "B200", usd_per_second = 0.002081 },
+]
+
+[providers.lightning]
+name = "Lightning AI"
+url = "https://lightning.ai/pricing"
+fetched = "2026-12-21"
+billing = "per hour; several listings per GPU type at different configurations, the lowest is kept here"
+account = "free plan: no credit card, phone number required; A100, H100 and H200 sessions capped at 4 hours on it"
+gpus = [
+    { gpu = "L4 (lowest of 4 listings, 0.79 to 1.25)", class = "L4", usd_per_hour = 0.79 },
+    { gpu = "L40S (lowest of 3 listings, 2.97 to 4.21)", class = "L40S", usd_per_hour = 2.97 },
+    { gpu = "H100", class = "H100", usd_per_hour = 5.82 },
+    { gpu = "H200", class = "H200", usd_per_hour = 4.50 },
+]
+
+[free.modal]
+url = "https://modal.com/pricing"
+note = "30 USD of free credits each month on the Starter plan; whether a card is required is not stated"
+
+[free.lightning]
+url = "https://lightning.ai/pricing"
+note = "free plan with no card and phone verification; the monthly credit amount on the page could not be assigned to a plan column; 4-hour cap on A100, H100 and H200 sessions"
+
+[free.colab]
+url = "https://research.google.com/colaboratory/faq.html"
+note = "free tier: limits are not published and fluctuate, GPU types vary, notebooks run at most 12 hours"
+
+[free.kaggle]
+url = "https://www.kaggle.com/docs/efficient-gpu-usage"
+note = "the page renders in the browser only and no text could be read on the fetch date; quota and verification rules are unverified"
