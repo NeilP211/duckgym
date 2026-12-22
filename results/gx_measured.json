@@ -1,0 +1,34 @@
+{
+  "episodes": 28800,
+  "episode_tokens": {
+    "mean": 392.0881597222222,
+    "p50": 371,
+    "p95": 630,
+    "max": 1188
+  },
+  "generated_tokens": {
+    "mean": 75.11979166666667,
+    "p50": 73,
+    "p95": 117,
+    "max": 512
+  },
+  "prefill_tokens_without_cache": {
+    "mean": 665.6227777777777,
+    "p50": 600,
+    "p95": 1374,
+    "max": 2938
+  },
+  "turns": {
+    "mean": 2.0879166666666666,
+    "p50": 2,
+    "p95": 3,
+    "max": 4
+  },
+  "grading": {
+    "episodes": 34680,
+    "seconds": 13802.0,
+    "seconds_per_episode": 0.39798154555940024,
+    "source": "regrade.log",
+    "label": "PROVISIONAL"
+  }
+}
