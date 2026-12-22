@@ -71,6 +71,9 @@ def test_cost_table_skips_gpus_without_a_throughput_assumption_and_says_so():
             {"gpu": "H100 SXM", "class": "H100", "usd_per_hour": 2.0},
             {"gpu": "T4", "class": "T4", "usd_per_hour": 0.5}]}}}
     table = gpu_cost.cost_table(small_cfg(), measured, prices)
+    spread = gpu_cost.cost_spread(table)
+    ratios = [hi / lo for row in table["rows"] for lo, hi in row["cost_usd"].values()]
+    assert spread == {"min": min(ratios), "max": max(ratios)} and spread["min"] > 1.0
     assert [r["gpu"] for r in table["rows"]] == ["H100 SXM"]
     assert table["skipped"] == [{"provider": "P", "gpu": "T4", "class": "T4",
                                  "reason": "no throughput assumption for this class"}]
@@ -116,6 +119,26 @@ def test_measure_reads_training_rollouts_and_the_regrade_log(tmp_path):
     assert m["turns"]["mean"] == pytest.approx(2.0)
     assert m["grading"] == {"episodes": 400, "seconds": 200.0, "seconds_per_episode": 0.5,
                             "source": "regrade.log", "label": "PROVISIONAL"}
+    # no rollout overflowed: the sequence an update replays is the largest generation context
+    assert m["rollout_sequence_tokens"] == m["episode_tokens"]
+    assert m["overflow_rollouts"] == {"count": 0, "extra_tokens": 0}
+
+
+def test_measure_keeps_the_generation_context_and_the_replayed_sequence_apart(tmp_path):
+    root = tmp_path / "pilot"
+    root.mkdir()
+    (root / "experiment.json").write_text(json.dumps({"runs": [{"name": "A-s1"}]}))
+    # the second rollout stopped on a context overflow: its last prompt (900 tokens) was rendered and
+    # recorded for the update, and no generation ran on it
+    over = episode([100, 300], [10, 20])
+    over["tokens"] |= {"overflow": True, "overflow_prompt": 900}
+    write_run(root / "A-s1" / "transcripts" / "step-000001.jsonl.gz", [episode([100], [50]), over])
+    (root / "regrade.log").write_text("regrade: 2 episodes from 1 file(s), 1.0 s (timing PROVISIONAL)\n")
+    m = gpu_cost.measure(root)
+    assert m["episode_tokens"]["mean"] == pytest.approx((150 + 320) / 2) and m["episode_tokens"]["max"] == 320
+    assert m["rollout_sequence_tokens"]["mean"] == pytest.approx((150 + 900) / 2)
+    assert m["rollout_sequence_tokens"]["max"] == 900
+    assert m["overflow_rollouts"] == {"count": 1, "extra_tokens": 580}
 
 
 @pytest.mark.parametrize("path", GX_CONFIGS, ids=lambda p: p.name)

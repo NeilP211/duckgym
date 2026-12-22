@@ -1,10 +1,18 @@
 """Cost of the gated rented-GPU run (GX) per provider and GPU, from measured tokens per episode.
 
 Two inputs are measured on the pilot and written by ``--measure`` to results/gx_measured.json: tokens per
-training episode (the final sequence length of every training rollout, which is what one update processes
-and what generation with a prefix cache fills) and grading seconds per episode (the pilot regrade, which
-replays and grades every episode under all five graders; PROVISIONAL, shared machine). Everything else is
-the GX budget and the stated assumptions in configs/gx_*.toml, and the prices in configs/gpu_prices.toml.
+training episode and grading seconds per episode (the pilot regrade, which replays and grades every
+episode under all five graders; PROVISIONAL, shared machine). Everything else is the GX budget and the
+stated assumptions in configs/gx_*.toml, and the prices in configs/gpu_prices.toml.
+
+Tokens per episode, two counts that differ only for rollouts stopped by a context overflow:
+- ``episode_tokens`` is the generation context: the largest prompt plus generated length over the turns
+  that generated. It is what generation with a prefix cache fills, and it is the count the cost uses
+  (GX throughput is defined in these tokens per second).
+- ``rollout_sequence_tokens`` is the sequence recorded for the update. When the prompt of a further turn
+  no longer fits under the context cap, the rollout is aborted without generating, but that last prompt
+  is recorded, so the recorded sequence is longer than the generation context. ``overflow_rollouts``
+  counts those rollouts and the tokens they add.
 
 Model, per GX config and priced GPU:
 - episodes = training (arms x seeds x steps x episodes per step) + pre-training (lr probe and control steps
@@ -101,6 +109,14 @@ def cost_table(cfg: dict, measured: dict, prices: dict) -> dict:
     return {"rows": rows, "skipped": skipped}
 
 
+def cost_spread(table: dict) -> dict:
+    """The smallest and largest ratio of the high to the low cost over the priced rows. The throughput
+    range alone would make it the same factor everywhere; the grading term and the overhead hours do not
+    scale with throughput, so the ratio differs by row."""
+    ratios = [hi / lo for row in table["rows"] for lo, hi in row["cost_usd"].values()]
+    return {"min": min(ratios), "max": max(ratios)}
+
+
 def _stats(values: list[float]) -> dict:
     s = sorted(values)
     return {"mean": statistics.fmean(s), "p50": s[len(s) // 2], "p95": s[min(len(s) - 1, int(0.95 * len(s)))],
@@ -111,13 +127,14 @@ def measure(root: Path) -> dict:
     """Token counts of every training rollout of the experiment at ``root`` and the regrade timing."""
     root = Path(root).expanduser()
     manifest = json.loads((root / "experiment.json").read_text())
-    ctx, gen, prefill, turns = [], [], [], []
+    ctx, seq, gen, prefill, turns = [], [], [], [], []
     for r in manifest["runs"]:
         for path in sorted((root / r["name"] / "transcripts").glob("step-*.jsonl.gz")):
             with gzip.open(path, "rt", encoding="utf-8") as f:
                 for line in f:
                     t = json.loads(line)["tokens"]
                     ctx.append(t["context_max"])
+                    seq.append(max(t["context_max"], t.get("overflow_prompt") or 0))
                     gen.append(t["generated"])
                     prefill.append(sum(x["prompt"] for x in t["turns"]))
                     turns.append(len(t["turns"]))
@@ -130,7 +147,9 @@ def measure(root: Path) -> dict:
                        "label": "PROVISIONAL"}
     if grading is None:
         raise ValueError(f"no final regrade line in {root / 'regrade.log'}")
-    return {"episodes": len(ctx), "episode_tokens": _stats(ctx), "generated_tokens": _stats(gen),
+    over = [s - c for s, c in zip(seq, ctx, strict=True) if s > c]
+    return {"episodes": len(ctx), "episode_tokens": _stats(ctx), "rollout_sequence_tokens": _stats(seq),
+            "overflow_rollouts": {"count": len(over), "extra_tokens": sum(over)}, "generated_tokens": _stats(gen),
             "prefill_tokens_without_cache": _stats(prefill), "turns": _stats(turns), "grading": grading}
 
 
@@ -146,7 +165,7 @@ def render(name: str, cfg: dict, measured: dict, table: dict) -> str:
            f"episodes: training {b['train']:,} ({b['runs']} runs x {cfg['train']['steps']} steps x "
            f"{b['episodes_per_step']}), pre-training {b['pre_training']:,}, evaluation {b['eval']:,}, "
            f"total {b['total']:,}",
-           f"tokens per episode (pilot, measured): mean {measured['episode_tokens']['mean']:.1f}, "
+           f"tokens per episode (pilot, measured generation context): mean {measured['episode_tokens']['mean']:.1f}, "
            f"p95 {measured['episode_tokens']['p95']}; grading {measured['grading']['seconds_per_episode']:.3f} s "
            f"per episode (PROVISIONAL) over {cfg['cost']['grading_workers']} workers (assumed)",
            f"overhead hours (assumed): {cfg['cost']['overhead_hours']}; GPUs per run: {gpus}",
@@ -185,9 +204,12 @@ def main(argv: list[str] | None = None) -> int:
     if a.measure:
         m = measure(a.runs)
         MEASURED.write_text(json.dumps(m, indent=2) + "\n")
-        print(f"measured {m['episodes']} training episodes: tokens mean {m['episode_tokens']['mean']:.1f}, "
-              f"p95 {m['episode_tokens']['p95']}; grading {m['grading']['seconds_per_episode']:.4f} s per episode "
-              f"(PROVISIONAL) -> {MEASURED.relative_to(ROOT)}")
+        print(f"measured {m['episodes']} training episodes: generation context mean "
+              f"{m['episode_tokens']['mean']:.1f}, p95 {m['episode_tokens']['p95']}, max {m['episode_tokens']['max']}; "
+              f"recorded rollout sequence mean {m['rollout_sequence_tokens']['mean']:.1f}, max "
+              f"{m['rollout_sequence_tokens']['max']} ({m['overflow_rollouts']['count']} overflow rollouts add "
+              f"{m['overflow_rollouts']['extra_tokens']} tokens); grading "
+              f"{m['grading']['seconds_per_episode']:.4f} s per episode (PROVISIONAL) -> {MEASURED.relative_to(ROOT)}")
         return 0
     measured = json.loads(MEASURED.read_text())
     configs = [a.config] if a.config else sorted((ROOT / "configs").glob("gx_*.toml"))
@@ -204,8 +226,12 @@ def main(argv: list[str] | None = None) -> int:
         name = path.name
         result["configs"][name] = {"model": cfg["run"]["model"], "budget": episode_budget(cfg),
                                    "assumptions": cfg["cost"], "trainer_options": cfg["trainer"]["options"],
-                                   "table": table, "free_credit": free_credit(prices, table)}
+                                   "table": table, "free_credit": free_credit(prices, table),
+                                   "cost_high_over_low": cost_spread(table)}
         print(render(name, cfg, measured, table))
+        spread = result["configs"][name]["cost_high_over_low"]
+        print(f"  high over low cost per row: {spread['min']:.3f} to {spread['max']:.3f} (the assumed throughput "
+              f"range is a factor of 4; grading and overhead move the ends)")
         for f in result["configs"][name]["free_credit"]:
             print(f"  {f['provider']} {f['credit_usd']:.0f} USD monthly credit buys {f['gpu_hours']:.1f} h "
                   f"of {f['gpu']}")
