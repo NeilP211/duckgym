@@ -11,11 +11,14 @@ and the submission must be identical, and stored labels (when present) must equa
 
 An experiment directory (``duckgym experiment run``) is regraded as a whole: the init evaluations, every
 run's training rollouts and its checkpoint evaluations, all read with the task set named in its
-experiment.json.
+experiment.json. A check of an experiment first holds the files on disk against the inventory its
+manifest implies (``expected_inventory``): a missing file, a file with another episode count, an episode
+without stored labels or a file the manifest does not expect fails the check before anything is replayed.
 """
 
 from __future__ import annotations
 
+import gzip
 import json
 import re
 import sys
@@ -50,6 +53,62 @@ def experiment_files(root: Path) -> tuple[list[Path], str]:
         raise FileNotFoundError(f"{root} is not an experiment directory (no experiment.json)")
     files = sorted(p for p in root.rglob("*.jsonl.gz") if not p.name.endswith(".partial.jsonl.gz"))
     return files, json.loads(manifest.read_text())["taskset_version"]
+
+
+def expected_inventory(root: Path) -> dict[str, int]:
+    """Every transcript file a complete experiment holds, by its path below ``root``, with its episode
+    count: per run one file per training step (tasks per step x group size episodes), one evaluation per
+    checkpoint (the subset, or E at the last step), and E for every init adapter the runs started from."""
+    root = Path(root).expanduser()
+    man = json.loads((root / "experiment.json").read_text())
+    try:
+        steps, every = int(man["steps"]), int(man["checkpoint_every"])
+        n_e, n_sub = sum(len(v) for v in man["eval_set"].values()), len(man["eval_subset"])
+        runs = [r["name"] for r in man["runs"]]
+    except (KeyError, TypeError) as e:
+        raise ValueError(f"{root / 'experiment.json'} does not describe the runs and evaluations of the "
+                         f"experiment (no {e})") from e
+    out: dict[str, int] = {}
+    for name in runs:
+        try:
+            meta = json.loads((root / name / "run.json").read_text())
+            per_step = int(meta["config"]["train"]["tasks_per_step"]) * int(meta["config"]["train"]["group_size"])
+            sha = str(meta["init_adapter_sha256"])[:12]
+        except (FileNotFoundError, KeyError, TypeError) as e:
+            raise ValueError(f"{name}/run.json does not give the init adapter and the rollouts per step "
+                             f"({e!r})") from e
+        out[f"init/{sha}/E.jsonl.gz"] = n_e
+        for s in range(1, steps + 1):
+            out[f"{name}/transcripts/step-{s:06d}.jsonl.gz"] = per_step
+            if s % every == 0 or s == steps:
+                which = "E" if s == steps else "subset"
+                out[f"{name}/evals/step-{s:06d}-{which}.jsonl.gz"] = n_e if s == steps else n_sub
+    return out
+
+
+def inventory_problems(root: Path, require_labels: bool = True) -> list[str]:
+    """Where the transcript files of an experiment directory fall short of ``expected_inventory`` (empty
+    when they do not). Reads every file once; nothing is replayed."""
+    root = Path(root).expanduser()
+    try:
+        want = expected_inventory(root)
+    except ValueError as e:
+        return [str(e)]
+    have = {str(p.relative_to(root)) for p in experiment_files(root)[0]}
+    out = [f"{rel}: missing" for rel in sorted(want.keys() - have)]
+    out += [f"{rel}: not in the experiment's inventory" for rel in sorted(have - want.keys())]
+    for rel in sorted(want.keys() & have):
+        n = unlabeled = 0
+        with gzip.open(root / rel, "rt", encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    n += 1
+                    unlabeled += not json.loads(line).get("labels")
+        if n != want[rel]:
+            out.append(f"{rel}: {n} episodes, expected {want[rel]}")
+        if require_labels and unlabeled:
+            out.append(f"{rel}: {unlabeled} episodes carry no stored labels")
+    return out
 
 
 def taskset_version_of(path: Path) -> str:

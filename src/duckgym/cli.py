@@ -345,7 +345,14 @@ def cmd_regrade(args: argparse.Namespace) -> int:
     from pathlib import Path
 
     from duckgym import paths
-    from duckgym.eval.regrade import experiment_files, print_report, regrade, transcript_files
+    from duckgym.eval.regrade import (
+        expected_inventory,
+        experiment_files,
+        inventory_problems,
+        print_report,
+        regrade,
+        transcript_files,
+    )
 
     versions = {}
     for item in args.grader_version:
@@ -353,7 +360,7 @@ def cmd_regrade(args: argparse.Namespace) -> int:
         if not sep or not name or not version:
             raise SystemExit(f"--grader-version takes NAME=VERSION, got {item!r}")
         versions[name] = version
-    taskset = None
+    taskset = expected = None
     if args.runs:
         root = paths.cache_dir("runs") / Path(args.runs).expanduser()  # an absolute path replaces the cache dir
         try:
@@ -362,6 +369,18 @@ def cmd_regrade(args: argparse.Namespace) -> int:
             print(e)
             return 1
         print(f"experiment {root}: {len(files)} transcript files, task set {taskset}")
+        if args.check:  # an experiment passes only whole: hold the files against the manifest before replaying
+            problems = inventory_problems(root, require_labels=not args.no_labels)
+            if args.limit is not None:
+                problems.append("--limit replays part of the experiment; a check of an experiment needs all of it")
+            for msg in problems[:20]:
+                print(f"PROBLEM: {msg}")
+            if problems:
+                print(f"check: FAIL ({len(problems)} problems with the experiment's files; nothing replayed)")
+                return 1
+            expected = sum(expected_inventory(root).values())
+            print(f"inventory: all {len(files)} expected files present, {expected} episodes, stored labels "
+                  + ("not required" if args.no_labels else "on every episode"))
     else:
         target = Path(args.transcripts).expanduser()
         files = transcript_files(target)
@@ -381,6 +400,9 @@ def cmd_regrade(args: argparse.Namespace) -> int:
         print(f"wrote {out}")
     if args.check:
         ok = report["episodes"] > 0 and report["differing_episodes"] == 0
+        if expected is not None and report["episodes"] != expected:
+            print(f"PROBLEM: replayed {report['episodes']} episodes, the experiment holds {expected}")
+            ok = False
         print("check: PASS" if ok else "check: FAIL")
         return 0 if ok else 1
     return 0
