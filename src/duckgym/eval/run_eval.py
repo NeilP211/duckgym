@@ -61,8 +61,9 @@ def select_tasks(tasks: Sequence[Task], split: str, n: int, seed: int) -> tuple[
     return picked, skipped
 
 
-def read_complete(path: Path) -> list[EpisodeState]:
-    """Episodes of a transcript file, dropping a torn record at the end (and rewriting the file without it)."""
+def read_complete(path: Path, repair: bool = True) -> list[EpisodeState]:
+    """Episodes of a transcript file, dropping a torn record at the end. The file is rewritten without it
+    unless ``repair`` is false (a reader of a file another process may be appending to)."""
     path = Path(path)
     if not path.exists():
         return []
@@ -75,7 +76,7 @@ def read_complete(path: Path) -> list[EpisodeState]:
                     states.append(EpisodeState.from_json(json.loads(line)))
     except (EOFError, OSError, zlib.error, json.JSONDecodeError, TypeError):
         torn = True
-    if torn:
+    if torn and repair:
         write_transcripts(path, states)
     return states
 
