@@ -90,3 +90,23 @@ def test_a_provisional_row_and_a_busy_end_are_labeled(doc, tmp_path, monkeypatch
     _, text, _ = _run(doc, tmp_path, monkeypatch, capsys)
     line = next(x for x in text.splitlines() if x.startswith("| base-a | 1.75"))
     assert "PROVISIONAL" in line and "load over 2.0 at the end" in line
+
+
+def test_the_submit_rate_stands_beside_the_parse_rate_of_a_model(doc, tmp_path, monkeypatch, capsys):
+    doc["rows"][1]["strata"]["val"].update(parse_rate=0.51, submit_rate=0.04)
+    _, text, _ = _run(doc, tmp_path, monkeypatch, capsys)
+    cells = [c.strip() for c in _line(text, "base-a").split("|")]
+    header = [c.strip() for c in _line(text, "row", "stratum").split("|")]
+    assert (cells[header.index("parse")], cells[header.index("submit")]) == ("0.510", "0.040")
+    assert [c.strip() for c in _line(text, "oracle").split("|")][header.index("submit")] == "-"
+
+
+def test_a_rate_of_zero_comes_with_its_exact_bound(doc, tmp_path, monkeypatch, capsys):
+    _, text, _ = _run(doc, tmp_path, monkeypatch, capsys)
+    assert "exact 95% interval" in text  # the oracle's 1.0 has a bootstrap interval of zero width too
+    doc["rows"] = doc["rows"][1:]
+    _, text, _ = _run(doc, tmp_path, monkeypatch, capsys)
+    assert "exact 95% interval" not in text
+    doc["rows"][0]["strata"]["heldout_db"]["S"] = {"estimate": 0.0, "lo": 0.0, "hi": 0.0}
+    _, text, _ = _run(doc, tmp_path, monkeypatch, capsys)
+    assert "exact 95% interval of 0 of 100 is [0, 0.036]" in text  # 1 - 0.025 ** (1 / 100) = 0.03622
