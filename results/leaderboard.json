@@ -2912,6 +2912,11 @@
           },
           "model_turns": 399,
           "parse_rate": 0.6215538847117794,
+          "refused_replies": {
+            "first line is not an action": 1,
+            "more than one action in one reply": 150
+          },
+          "refused_submit_sql_episodes": 85,
           "submit_rate": 0.0,
           "timeout_episodes": 0,
           "tokens": {
@@ -3021,6 +3026,11 @@
           },
           "model_turns": 389,
           "parse_rate": 0.5089974293059126,
+          "refused_replies": {
+            "first line is not an action": 1,
+            "more than one action in one reply": 190
+          },
+          "refused_submit_sql_episodes": 90,
           "submit_rate": 0.01,
           "timeout_episodes": 0,
           "tokens": {
@@ -3172,6 +3182,12 @@
           },
           "model_turns": 400,
           "parse_rate": 0.2775,
+          "refused_replies": {
+            "list_tables takes no argument": 1,
+            "more than one action in one reply": 99,
+            "submit needs an argument": 189
+          },
+          "refused_submit_sql_episodes": 21,
           "submit_rate": 0.0,
           "timeout_episodes": 0,
           "tokens": {
@@ -3280,6 +3296,12 @@
           },
           "model_turns": 400,
           "parse_rate": 0.2675,
+          "refused_replies": {
+            "first line is not an action": 9,
+            "more than one action in one reply": 100,
+            "submit needs an argument": 184
+          },
+          "refused_submit_sql_episodes": 7,
           "submit_rate": 0.0,
           "timeout_episodes": 0,
           "tokens": {
@@ -3436,6 +3458,12 @@
           },
           "model_turns": 392,
           "parse_rate": 0.012755102040816327,
+          "refused_replies": {
+            "first line is not an action": 5,
+            "more than one action in one reply": 280,
+            "submit needs an argument": 102
+          },
+          "refused_submit_sql_episodes": 32,
           "submit_rate": 0.04,
           "timeout_episodes": 0,
           "tokens": {
@@ -3545,6 +3573,12 @@
           },
           "model_turns": 384,
           "parse_rate": 0.020833333333333332,
+          "refused_replies": {
+            "first line is not an action": 9,
+            "more than one action in one reply": 204,
+            "submit needs an argument": 163
+          },
+          "refused_submit_sql_episodes": 15,
           "submit_rate": 0.08,
           "timeout_episodes": 0,
           "tokens": {
@@ -3700,6 +3734,11 @@
           },
           "model_turns": 400,
           "parse_rate": 0.54,
+          "refused_replies": {
+            "first line is not an action": 168,
+            "more than one action in one reply": 16
+          },
+          "refused_submit_sql_episodes": 3,
           "submit_rate": 0.01,
           "timeout_episodes": 0,
           "tokens": {
@@ -3808,6 +3847,11 @@
           },
           "model_turns": 400,
           "parse_rate": 0.505,
+          "refused_replies": {
+            "first line is not an action": 195,
+            "more than one action in one reply": 3
+          },
+          "refused_submit_sql_episodes": 0,
           "submit_rate": 0.0,
           "timeout_episodes": 0,
           "tokens": {
@@ -3966,6 +4010,8 @@
           },
           "model_turns": 293,
           "parse_rate": 1.0,
+          "refused_replies": {},
+          "refused_submit_sql_episodes": 0,
           "submit_rate": 1.0,
           "timeout_episodes": 0,
           "tokens": {
@@ -4078,6 +4124,8 @@
           },
           "model_turns": 300,
           "parse_rate": 1.0,
+          "refused_replies": {},
+          "refused_submit_sql_episodes": 0,
           "submit_rate": 1.0,
           "timeout_episodes": 0,
           "tokens": {
