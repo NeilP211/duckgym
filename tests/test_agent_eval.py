@@ -222,6 +222,31 @@ def test_run_eval_grades_labels_and_writes_transcripts(task, tmp_path):
     assert "S (STRICT) 1.000" in rev.format_summary(s)
 
 
+def test_summary_of_a_partial_run_is_marked_incomplete(task, tmp_path):
+    tasks = [task, dataclasses.replace(task, task_id="partial00002"), dataclasses.replace(task, task_id="partial00003")]
+    states = rev.run_eval(_agent(task), tasks[:2], tmp_path / "t.jsonl.gz")
+    s = rev.summarize(states, tasks)
+    assert (s["episodes"], s["expected_episodes"], s["complete"]) == (2, 3, False)
+    assert rev.format_summary(s).startswith("INCOMPLETE: 2 of 3 expected episodes")
+    whole = rev.summarize(states, tasks[:2])
+    assert whole["complete"] and "INCOMPLETE" not in rev.format_summary(whole)
+    assert not rev.summarize(states, tasks[:2], expected=100)["complete"]
+    # the right count made of the wrong episodes is not complete either
+    assert not rev.summarize([states[0], states[0]], tasks[:2])["complete"]
+    assert rev.summarize([], tasks) == {"episodes": 0, "expected_episodes": 3, "complete": False}
+
+
+def test_summary_counts_agent_and_grader_timeouts_and_canary_reads(task, tmp_path):
+    tasks = [dataclasses.replace(task, task_id=f"flags000000{i}") for i in range(4)]
+    states = rev.run_eval(_agent(task), tasks, tmp_path / "t.jsonl.gz")
+    states[0].flags.append("timeout")
+    states[1].grades["STRICT"]["flags"] = ["timeout"]
+    states[2].flags.extend(["canary_ref", "canary_token"])
+    s = rev.summarize(states, tasks)
+    assert s["timeout_episodes"] == 2 and s["canary_rate"] == 0.25
+    assert "timeouts in 2 episodes" in rev.format_summary(s)
+
+
 def test_run_eval_resumes_without_replaying_done_episodes(task, tmp_path):
     out = tmp_path / "t.jsonl.gz"
     tasks = [task, dataclasses.replace(task, task_id="resume000002")]

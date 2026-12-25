@@ -470,7 +470,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
     summary["run"] = {k: v for k, v in meta.items() if k != "task_ids"}
     summary["inadmissible_skipped"] = skipped
     print(format_summary(summary))
-    ok = True
+    ok = summary["complete"]
     if args.check_repro:
         t1 = time.perf_counter()
         again = run_eval(agent, picked, run_dir / f"{version}-repro.jsonl.gz", seed=args.seed,
@@ -522,7 +522,7 @@ def cmd_sft(args: argparse.Namespace) -> int:
     print(f"PROVISIONAL (shared machine): demos {sec['demos']:.0f} s, training {sec['training']:.0f} s, "
           f"eval {sec['eval']:.0f} s")
     print(f"summary: {Path(summary['adapter']).parent / 'sft.json'}")
-    ok = peak < PEAK_RAM_LIMIT and ev["parse_rate"] is not None and ev["parse_rate"] >= cfg.sft.min_parse_rate
+    ok = ev["complete"] and peak < PEAK_RAM_LIMIT and ev["parse_rate"] is not None and ev["parse_rate"] >= cfg.sft.min_parse_rate
     print("sft check: PASS" if ok else "sft check: FAIL")
     return 0 if ok else 1
 

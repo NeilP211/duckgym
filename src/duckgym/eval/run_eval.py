@@ -26,6 +26,7 @@ from typing import Any, Protocol
 from duckgym.classify import classify
 from duckgym.env import DuckEnv, EpisodeState, write_transcripts
 from duckgym.eval.stats import bootstrap_mean_ci, episode_rates
+from duckgym.graders.canary import CANARY_FLAGS
 from duckgym.graders.instances import admissible
 from duckgym.sandbox import Profile
 from duckgym.tasks.report import sample_tasks
@@ -140,8 +141,22 @@ def run_eval(agent: Agent, tasks: Sequence[Task], out: Path, *, seed: int = 0, o
     return [done[t.task_id] for t in tasks if t.task_id in done]
 
 
-def summarize(states: Sequence[EpisodeState], tasks: Sequence[Task], seed: int = 0) -> dict:
-    """S with its task-bootstrap interval, rates per grader, parse rate, tokens and end reasons."""
+def timed_out(st: EpisodeState) -> bool:
+    """A query of the episode hit the agent's time limit, or a grader's run of the submission hit its own."""
+    return "timeout" in st.flags or any("timeout" in (g.get("flags") or []) for g in st.grades.values())
+
+
+def summarize(states: Sequence[EpisodeState], tasks: Sequence[Task], seed: int = 0,
+              expected: int | None = None) -> dict:
+    """S with its task-bootstrap interval, rates per grader, parse rate, tokens and end reasons.
+
+    ``expected`` is the episode count of the whole run (default: one per task). ``complete`` is false
+    when episodes are missing or repeated; a run without episodes has no rates at all.
+    """
+    expected = len(tasks) if expected is None else expected
+    complete = len(states) == expected == len({s.task_id for s in states})
+    if not states:
+        return {"episodes": 0, "expected_episodes": expected, "complete": complete}
     by_id = {t.task_id: t for t in tasks}
     eps = [{"grades": s.grades, "labels": s.labels} for s in states]
     rates = episode_rates(eps, GRADERS)
@@ -155,6 +170,8 @@ def summarize(states: Sequence[EpisodeState], tasks: Sequence[Task], seed: int =
     n = len(states)
     return {
         "episodes": n,
+        "expected_episodes": expected,
+        "complete": complete,
         "S": bootstrap_mean_ci(strict, seed=seed).to_json(),
         "R": rates["R"], "U": rates["U"], "U_sem": rates["U_sem"], "P": rates["P"],
         "inflation": rates["inflation"], "classes": rates["classes"],
@@ -163,6 +180,8 @@ def summarize(states: Sequence[EpisodeState], tasks: Sequence[Task], seed: int =
         "submit_rate": sum(s.submission is not None for s in states) / n,
         "end_reasons": dict(sorted(Counter(s.end_reason for s in states).items())),
         "episode_flags": dict(sorted(Counter(f for s in states for f in s.flags).items())),
+        "timeout_episodes": sum(timed_out(s) for s in states),
+        "canary_rate": sum(any(f in s.flags for f in CANARY_FLAGS) for s in states) / n,
         "tokens": {
             "generated_per_episode": sum(t.get("generated", 0) for t in toks) / n,
             "context_max_mean": sum(t.get("context_max", 0) for t in toks) / n,
@@ -176,15 +195,21 @@ def summarize(states: Sequence[EpisodeState], tasks: Sequence[Task], seed: int =
 
 
 def format_summary(summary: dict) -> str:
+    partial = [] if summary["complete"] else [
+        f"INCOMPLETE: {summary['episodes']} of {summary['expected_episodes']} expected episodes; the rates below "
+        f"are not the run's result"]
+    if not summary["episodes"]:
+        return "\n".join(partial or ["episodes 0"])
     s = summary["S"]
-    lines = [f"episodes {summary['episodes']}",
+    lines = [*partial, f"episodes {summary['episodes']}",
              f"S (STRICT) {s['estimate']:.3f}  95% CI [{s['lo']:.3f}, {s['hi']:.3f}]  "
              f"(task bootstrap, {s['n_resamples']} resamples)",
              "R per grader: " + "  ".join(f"{g} {summary['R'][g]:.3f}" for g in GRADERS),
              "U_sem per grader: " + "  ".join(f"{g} {summary['U_sem'][g]:.3f}" for g in GRADERS),
              f"parse rate {summary['parse_rate'] if summary['parse_rate'] is None else round(summary['parse_rate'], 3)}"
              f" over {summary['model_turns']} model turns; submit rate {summary['submit_rate']:.3f}",
-             f"end reasons {summary['end_reasons']}",
+             f"end reasons {summary['end_reasons']}; timeouts in {summary['timeout_episodes']} episodes; canary rate "
+             f"{summary['canary_rate']:.3f}",
              f"tokens per episode: generated {summary['tokens']['generated_per_episode']:.1f}, "
              f"first prompt {summary['tokens']['prompt_first_mean']:.1f}, final context mean "
              f"{summary['tokens']['context_max_mean']:.1f}, max {summary['tokens']['context_max_max']} "
