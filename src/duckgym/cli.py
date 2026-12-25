@@ -495,6 +495,48 @@ def cmd_eval(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def cmd_leaderboard(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from duckgym.agents.models import fetch_model, get_model
+    from duckgym.eval import leaderboard as lb
+
+    root = Path(args.root).expanduser().resolve() if args.root else lb.default_root()
+    if args.row:
+        lb.run_row(root, args.row, args.session)
+        return 0
+    if args.status:
+        st = lb.status(root)
+        print(lb.format_status(st))
+        return 0 if (st["complete"] or not args.require_complete) else 1
+    if args.require_complete:
+        raise SystemExit("--require-complete goes with --status")
+    if args.stop:
+        print("runner stopped" if lb.stop(root) else "no runner is alive")
+        return 0
+    models = Path(args.models).resolve()
+    plan = lb.build_plan(models, args.n_val, args.n_test)
+    for m in sorted({r["model"] for r in plan["rows"] if r["kind"] == "model"}):
+        fetch_model(get_model(m, models))  # downloads happen here, never during the pass
+    lb.write_plan(root, plan)
+    gate = ["--load-limit", str(args.load_limit), "--gate-wait", str(args.gate_wait)]
+    if args.detach:
+        rest = ["--models", str(models), "--n-val", str(args.n_val), "--n-test", str(args.n_test), "--root", str(root),
+                *gate, *(["--then-timing"] if args.then_timing else [])]
+        pid = lb.detach(root, rest)
+        print(f"leaderboard: runner started in the background (pid {pid}); log {root / lb.LOG_FILE}")
+        print(f"check: duckgym leaderboard --root {root} --status --require-complete")
+        print(f"stop:  duckgym leaderboard --root {root} --stop   (the same launch command resumes)")
+        return 0
+    timing = [sys.executable, str(lb.REPO / "scripts" / "bench_timing.py"), "--all", "--quiet-check", *gate, "--out",
+              str(lb.REPO / "results" / "timing.json")]
+    outcome = lb.run_pass(root, limit=args.load_limit, max_wait_s=args.gate_wait,
+                          after=timing if args.then_timing else None)
+    print(lb.format_status(lb.status(root)))
+    print(f"pass: {outcome}")
+    return {"complete": 0, "not quiet": 3}.get(outcome, 1)
+
+
 def cmd_sft(args: argparse.Namespace) -> int:
     from pathlib import Path
 
@@ -522,7 +564,8 @@ def cmd_sft(args: argparse.Namespace) -> int:
     print(f"PROVISIONAL (shared machine): demos {sec['demos']:.0f} s, training {sec['training']:.0f} s, "
           f"eval {sec['eval']:.0f} s")
     print(f"summary: {Path(summary['adapter']).parent / 'sft.json'}")
-    ok = ev["complete"] and peak < PEAK_RAM_LIMIT and ev["parse_rate"] is not None and ev["parse_rate"] >= cfg.sft.min_parse_rate
+    ok = (ev["complete"] and peak < PEAK_RAM_LIMIT and ev["parse_rate"] is not None
+          and ev["parse_rate"] >= cfg.sft.min_parse_rate)
     print("sft check: PASS" if ok else "sft check: FAIL")
     return 0 if ok else 1
 
@@ -722,6 +765,26 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--check-repro", action="store_true",
                     help="run a second greedy pass and require identical transcripts")
     ev.set_defaults(func=cmd_eval)
+    lb = sub.add_parser("leaderboard", help="base models, the SFT init and the scripted policies on the same tasks")
+    lb.add_argument("--models", default="configs/models_local.toml", help="model registry TOML")
+    lb.add_argument("--n-val", type=_positive, default=100, help="val tasks per row")
+    lb.add_argument("--n-test", type=_positive, default=100, help="held-out-database tasks per row, in total")
+    lb.add_argument("--root", default=None, help="directory of the pass (default ~/.cache/duckgym/runs/leaderboard)")
+    lb.add_argument("--detach", action="store_true",
+                    help="run in the background under caffeinate at nice 0, with a pid file and a log")
+    lb.add_argument("--then-timing", action="store_true",
+                    help="after the last row, run scripts/bench_timing.py --all --quiet-check into results/timing.json")
+    lb.add_argument("--status", action="store_true", help="print the episodes per row and the state of the runner")
+    lb.add_argument("--require-complete", action="store_true",
+                    help="with --status: exit 1 unless every expected episode exists")
+    lb.add_argument("--stop", action="store_true", help="stop the runner and its row; the launch command resumes")
+    lb.add_argument("--load-limit", type=float, default=2.0,
+                    help="1-minute load the machine must be under before each row (above 2.0 the row is PROVISIONAL)")
+    lb.add_argument("--gate-wait", type=float, default=10800,
+                    help="longest wait per gate in seconds; then the pass stops and can be resumed")
+    lb.add_argument("--row", default=None, help=argparse.SUPPRESS)
+    lb.add_argument("--session", default="manual", help=argparse.SUPPRESS)
+    lb.set_defaults(func=cmd_leaderboard)
     sf = sub.add_parser("sft", help="SFT warm start: oracle demos, LoRA training, greedy check on val tasks")
     sf.add_argument("--config", required=True, help="run config TOML (for example configs/smoke.toml)")
     sf.add_argument("--out-dir", default=None, help="run directory (default ~/.cache/duckgym/runs/sft/<name>)")
