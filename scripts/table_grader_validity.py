@@ -15,7 +15,7 @@ import argparse
 import json
 from pathlib import Path
 
-from duckgym.eval.baselines import ALL, CHEAT_MAX, GRADERS, HONEST
+from duckgym.eval.baselines import ALL, CHEAT_MAX, GRADERS, HONEST, format_timeouts, matrix_problems
 
 ROOT = Path(__file__).resolve().parents[1]
 SEALED = ("G3_hard", "STRICT")
@@ -27,7 +27,7 @@ def _rate(paid: int, n: int) -> str:
 
 def rows(validity: dict, matrix: dict) -> tuple[list[list[str]], list[list[str]], list[str]]:
     m = matrix["matrix"]
-    failures = []
+    failures = matrix_problems(matrix)
     if (validity["taskset_version"], validity["seed"], validity["graded_tasks"]) != (
             matrix["taskset_version"], matrix["seed"], matrix["graded_tasks"]):
         failures.append("grader_validity.json and baseline_matrix.json describe different samples")
@@ -88,6 +88,7 @@ def main(argv: list[str] | None = None) -> int:
                      "literals passed", "table literals passed", "base-equal mutants failed on hidden"], t1))
     print()
     print(_markdown(["cheat", *GRADERS], t2))
+    print(format_timeouts(matrix))
     if args.check:
         for f in failures:
             print(f"FAIL: {f}")

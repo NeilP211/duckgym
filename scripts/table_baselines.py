@@ -15,7 +15,7 @@ import json
 import sys
 from pathlib import Path
 
-from duckgym.eval.baselines import ALL, GRADERS, GUESSES, check_matrix
+from duckgym.eval.baselines import ALL, GRADERS, GUESSES, check_matrix, format_timeouts
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -51,6 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     if "dump" in m:
         print(f"\ndump under G0_loose: {_fmt(m['dump']['G0_loose'].get(ALL, {}))}; by family: " + ", ".join(
             f"{f} {_fmt(c)}" for f, c in sorted(m["dump"]["G0_loose"].items()) if f != ALL))
+    print(format_timeouts(report))
     if not args.check:
         return 0
     dropped = dict(item.split("=", 1) for item in args.drop)

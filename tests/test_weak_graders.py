@@ -262,7 +262,7 @@ def test_gate_rejects_each_violation():
             base[p]["G1_exec"] = cell(1.0)
         for (p, g), v in (over or {}).items():
             base[p][g] = v
-        return {"matrix": base}
+        return {"matrix": base, "applicable_tasks": {p: {} for p in POLICIES}}
 
     assert check_matrix(matrix()) == []
     bad = [
