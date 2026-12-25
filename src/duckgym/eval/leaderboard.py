@@ -13,8 +13,8 @@ Episodes are appended one at a time, so a resumed row continues after its last f
   <root>/plan.json             rows, task ids per stratum, agent settings, pinned revisions; a pass with
                                another plan in the same root is refused
   <root>/rows/<row>/<stratum>.jsonl.gz   transcripts
-  <root>/rows/<row>/sessions.jsonl       per process: gate record, load at start and end, wall time per
-                                         stratum, peak memory, exit code, seconds the machine slept
+  <root>/rows/<row>/sessions.jsonl       per process: gate record, commit, load at start and end, wall time
+                                         per stratum, peak memory, exit code, seconds the machine slept
   <root>/rows/scripted/expected.json     tasks each scripted policy applies to
   <root>/events.jsonl, runner.pid, runner.lock, runner.log
 
@@ -42,7 +42,7 @@ from typing import Any
 from duckgym import paths
 from duckgym.classify import classify
 from duckgym.env import DuckEnv, EpisodeState, write_transcripts
-from duckgym.eval.experiment import _append, load_experiment, pid_alive, select_eval_set
+from duckgym.eval.experiment import _append, _head, load_experiment, pid_alive, select_eval_set
 from duckgym.eval.quiet import LOAD_LIMIT, MAX_WAIT_S, RETRY_S, SleepWatch, is_provisional, load_1min, wait_for_quiet
 from duckgym.eval.run_eval import EVAL_GRADER, GRADERS, read_complete, run_eval, summarize
 from duckgym.sandbox import Profile
@@ -380,6 +380,7 @@ def run_pass(root: Path, *, limit: float = LOAD_LIMIT, max_wait_s: float = MAX_W
             log.parent.mkdir(parents=True, exist_ok=True)
             event(event="row", row=name, gate=g)
             _append(log, {"event": "start", "session": session, "time": _now(), "gate": g, "nice": os.nice(0),
+                          "commit": _head(PILOT_CONFIG),
                           "load": round(load_1min(), 2)})
             watch = SleepWatch()
             code = spawn(root, name, session)
@@ -452,7 +453,7 @@ def _sessions(root: Path, name: str) -> list[dict]:
         s = out.setdefault(r["session"], {"gate": None, "strata": [], "peak_ram_bytes": None, "code": None,
                                           "load_start": None, "load_end": None, "asleep_s": None})
         if r["event"] == "start":
-            s.update(gate=r["gate"], load_start=r["load"], nice=r["nice"], started=r["time"])
+            s.update(gate=r["gate"], load_start=r["load"], nice=r["nice"], commit=r["commit"], started=r["time"])
         elif r["event"] == "stratum":
             s["strata"].append({k: r[k] for k in ("stratum", "new", "wall_s")})
         elif r["event"] == "peak":
