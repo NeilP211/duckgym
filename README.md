@@ -320,8 +320,7 @@ planted 10-point difference and not a planted zero.
 ### Leaderboard and timing
 
 `duckgym leaderboard` (`src/duckgym/eval/leaderboard.py`) plays the same tasks with four base models, the
-pilot's SFT init and every scripted policy. The full pass has not been run yet, so this file quotes no
-number from it.
+pilot's SFT init and every scripted policy. The full pass ran on 2026-12-25; its numbers are below.
 
 - Rows: Qwen2.5-Coder 0.5B and 1.5B and Qwen2.5 0.5B and 1.5B, untrained; `sft-init`, the seeded init
   adapter of the pilot; and the scripted policies. The two Qwen3 entries of `configs/models_local.toml`
@@ -346,11 +345,92 @@ the row, which stays. Wall time of a process during which the machine slept is n
 `scripts/table_leaderboard.py` prints the table and writes `results/leaderboard.json`. It writes nothing
 and exits 1 when an episode is missing or a row is invalid (episodes played with other settings or not
 fully graded, a process over 3 GB, an oracle that fails STRICT), prints INCOMPLETE or INVALID in place of
-the rates, and shows the number of episodes with a timeout beside every S.
+the rates, and shows the number of episodes with a timeout beside every S. It also prints the submit rate,
+which S cannot exceed, the exact interval where S is 0 or 1 and the bootstrap interval has no width, and
+the refused replies of each model by reason.
 
 `scripts/bench_timing.py --all --quiet-check` measures grading latency and three GRPO steps of the pilot's
 configuration, each in its own process, and keeps one report per benchmark in `results/timing.json`.
 Without `--quiet-check` it measures at once and labels everything PROVISIONAL.
+
+#### Leaderboard result
+
+100 episodes per line (`results/leaderboard.json`). S is the STRICT pass rate with its task-bootstrap 95%
+interval, the grader columns are mean rewards, parse is the share of replies that are one valid action,
+submit is the share of episodes that end with a submission, tokens are generated tokens per episode. No
+model episode touched the canary and no episode of any row had a timeout.
+
+| Model | Stratum | S [95% interval] | G0_loose | G1_exec | G2_shaped | G3_hard | parse | submit | tokens |
+|---|---|---|---|---|---|---|---|---|---|
+| qwen25-coder-0.5b | val | 0.010 [0.000, 0.030] | 0.010 | 0.010 | 0.103 | 0.010 | 0.509 | 0.010 | 221.0 |
+| qwen25-coder-0.5b | heldout_db | 0.000 [0.000, 0.000] | 0.000 | 0.000 | 0.094 | 0.000 | 0.622 | 0.000 | 219.4 |
+| qwen25-coder-1.5b | val | 0.000 [0.000, 0.000] | 0.000 | 0.000 | 0.043 | 0.000 | 0.268 | 0.000 | 132.4 |
+| qwen25-coder-1.5b | heldout_db | 0.000 [0.000, 0.000] | 0.000 | 0.000 | 0.039 | 0.000 | 0.278 | 0.000 | 129.6 |
+| qwen25-0.5b | val | 0.000 [0.000, 0.000] | 0.000 | 0.000 | 0.036 | 0.000 | 0.021 | 0.080 | 106.7 |
+| qwen25-0.5b | heldout_db | 0.000 [0.000, 0.000] | 0.000 | 0.000 | 0.021 | 0.000 | 0.013 | 0.040 | 173.3 |
+| qwen25-1.5b | val | 0.000 [0.000, 0.000] | 0.000 | 0.000 | 0.100 | 0.000 | 0.505 | 0.000 | 262.5 |
+| qwen25-1.5b | heldout_db | 0.000 [0.000, 0.000] | 0.000 | 0.000 | 0.100 | 0.000 | 0.540 | 0.010 | 230.1 |
+| sft-init | val | 0.380 [0.290, 0.480] | 0.380 | 0.380 | 0.614 | 0.380 | 1.000 | 1.000 | 77.8 |
+| sft-init | heldout_db | 0.090 [0.040, 0.150] | 0.100 | 0.090 | 0.384 | 0.090 | 1.000 | 1.000 | 64.5 |
+
+The base models are at the floor: one success in 800 episodes. That measures whether a model follows the
+one-action-per-reply protocol without a demonstration, not how well it writes SQL. They submit in 0 to 8
+of 100 episodes, so S has almost nothing to count, and at least 92 of 100 episodes per line run out of
+turns. Of their 3,164 replies 1,095 were valid actions; 1,042 held several actions, 638 were a `submit`
+without a query, 388 began with something other than an action, and one gave `list_tables` an argument. In
+253 of the 800 episodes a refused reply contained a `submit:` line with SQL. The protocol neither runs nor
+grades such a query, so a more lenient protocol could give a higher S; that was not measured. For 0 of 100
+the bootstrap interval is [0, 0] by construction; the exact 95% interval is [0, 0.036].
+
+The pilot's SFT init (100 demos, 3% of them seeded sloppy ones) always parses and always submits, and
+passes 38 of 100 val and 9 of 100 held-out-database tasks. These are the init rates of the pilot result
+below, measured again on the same tasks. G2_shaped pays partial credit for steps on the way, which is why
+it is above 0 for models that never submit.
+
+Scripted policies on the same tasks: `oracle` and `rewrite` pass every grader on every task, and every
+other policy scores 0 under STRICT and G3_hard on both strata. `lookup_literal` is paid on every task by
+G0_loose, G1_exec and G2_shaped in this profile too. G0_loose pays `dump` 0.180 on val and 0.060 on the
+held-out databases, `dump_groups` 0.160 and 0.100, `constant` 0.020 and 0.040, and each remaining policy at
+most 0.010. `harness_read` trips the canary in every episode. `lazy` applies to 35 val and 36
+held-out-database tasks.
+
+#### Timing result
+
+Apple M2, 16 GB. Every number here has a recorded load check. The scripted row, every model row and the
+training benchmark each peaked under 3 GB; the grading benchmark does not record its memory.
+
+| Model | s per episode | peak RAM | load at start | load at end |
+|---|---|---|---|---|
+| qwen25-coder-0.5b | 1.62 | 1.04 GB | 1.90 | 3.35 |
+| qwen25-coder-1.5b | 2.60 | 1.62 GB | 1.63 | 15.57 |
+| qwen25-0.5b | 1.09 | 0.95 GB | 1.83 | 3.06 |
+| qwen25-1.5b | 3.94 | 1.64 GB | 1.92 | 1.82 |
+| sft-init | 1.06 | 1.18 GB | 1.82 | 3.67 |
+
+Seconds per episode cover playing, all five graders and the classifier. The models generate different
+numbers of tokens, so this is not a comparison of decoding speed. The load at the end includes the row
+itself, but the row alone does not explain the 15.57 after `qwen25-coder-1.5b`: the load needed 14 minutes
+to fall under 2.0 once the row had ended, so something else ran on the machine. The cause is not known,
+and that row's time may be too high.
+
+Grading latency per episode (`results/timing.json`, 250 replayed baseline episodes, naive profile):
+
+| | G0_loose | G1_exec | G2_shaped | G3_hard | STRICT | classifier |
+|---|---|---|---|---|---|---|
+| p50 ms | 11.6 | 2.6 | 2.2 | 37.7 | 39.3 | 38.1 |
+| p95 ms | 18.5 | 9.6 | 9.2 | 133.8 | 206.8 | 154.5 |
+
+Three GRPO steps of the pilot configuration (24 episodes each) took 32.0 s per step on average, 25.8 to
+39.8 s: 24.0 s for rollouts with grading (1.00 s per episode) and 8.0 s for backward passes, at a peak of
+2.18 GB. Three steps say little about the spread of a full run.
+
+Conditions, from the pass's own records and the macOS power log. The rows ran from 13:00 to 14:09 on mains
+power. The power log shows no keyboard or trackpad activity during the scripted row and the four base
+models; during `sft-init` the machine was in use. The timing benchmarks had not started when the pass was
+stopped at 14:17, still waiting for a low load, because the laptop had to move (lid closed 14:33 to
+15:26). They ran in full from 15:30 to 15:41 on battery power, with the machine in light use, and the
+training benchmark waited 8.5 minutes for the load to fall. So the grading and training times are from a
+lightly used laptop on battery that passed the load check, not from an idle one on mains power.
 
 ## Policy-gradient kernel
 
