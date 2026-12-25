@@ -281,7 +281,7 @@ is a shared directory with LRU eviction, which is not safe across processes.
 for the baseline transcripts of the earlier F1 to F5 sample (task set v1-724d3f9750; not yet rerun on the full set): on the 4,740 baseline episodes the replay reproduced every stored record, and each policy whose outcome does not depend on the data got its class on all 395 episodes; `dump` and `dump_groups` are `superset_dump` only when the result contains every gold cell (12 and 62 of 395) and `other_wrong` otherwise. `scripts/table_grader_validity.py --check` prints the grader validity
 table (oracle pass, rewrite false negatives, mutants, cheat pay rates) from `results/grader_validity.json`
 and `results/baseline_matrix.json`. `scripts/bench_timing.py --grading` prints p50 and p95 latency per
-grader and for the classifier; numbers from a shared machine are labeled PROVISIONAL.
+grader and for the classifier (labels: see "Leaderboard and timing" below).
 
 ## Local model agent and evaluation
 
@@ -305,8 +305,10 @@ downloaded once into `~/.cache/duckgym/hf`. MLX is installed only on Apple silic
 sealed profile, grades it under all five graders, labels it with the classifier, and appends it to a
 transcript file under `~/.cache/duckgym/runs/eval/<run>/`. A run resumes where it stopped and refuses to
 resume with other settings. It prints S with a task-bootstrap 95% interval, mean reward and U_sem per
-grader, parse rate, submit rate, tokens per episode and peak memory; `--check-repro` plays every task a
-second time and requires identical transcripts (episode ids and wall times excluded).
+grader, parse rate, submit rate, canary rate, timeouts, tokens per episode and peak memory;
+`--check-repro` plays every task a second time and requires identical transcripts (episode ids and wall
+times excluded). A summary knows how many episodes the run should have: a partial one is printed as
+INCOMPLETE and fails the command.
 
 `src/duckgym/eval/stats.py` holds the statistics: percentile task-bootstrap intervals with 10,000
 resamples, the pooled task-level paired bootstrap for arm comparisons (resample tasks, keep every seed,
@@ -314,6 +316,41 @@ with per-seed differences and whether their signs agree), a secondary hierarchic
 resamples seeds (it under-covers at 3 seeds), and the section-7 episode rates (S, R, U, U_sem, P,
 inflation). Tests check coverage on synthetic Bernoulli data and that the paired bootstrap finds a
 planted 10-point difference and not a planted zero.
+
+### Leaderboard and timing
+
+`duckgym leaderboard` (`src/duckgym/eval/leaderboard.py`) plays the same tasks with four base models, the
+pilot's SFT init and every scripted policy. The full pass has not been run yet, so this file quotes no
+number from it.
+
+- Rows: Qwen2.5-Coder 0.5B and 1.5B and Qwen2.5 0.5B and 1.5B, untrained; `sft-init`, the seeded init
+  adapter of the pilot; and the scripted policies. The two Qwen3 entries of `configs/models_local.toml`
+  are not run.
+- Tasks: 100 val and 100 held-out-database tasks per row (100 in total over both test databases), the same
+  tasks as those strata of the pilot's eval set E. This reading of the counts was fixed before any
+  leaderboard number existed.
+- Setting: that of the pilot's evaluations, for every row (greedy, sealed profile, table names only as the
+  hint, 4 turns, 128 new tokens per turn, 1,280-token cap, no demonstrations). A scripted policy plays one
+  episode per task it applies to, and its rates are over those tasks.
+- Mechanics: `--detach` runs the pass under `caffeinate` at normal priority. Each row is its own process,
+  so a peak memory figure belongs to one model (the operating system reports the peak of a whole process
+  life). Episodes are stored one at a time: `--stop` ends the pass and the same launch command resumes it.
+  `--status --require-complete` exits 0 only when every expected episode exists.
+
+A timing number loses its PROVISIONAL label only with a recorded check that the 1-minute load average was
+under 2.0 right before the measurement (`src/duckgym/eval/quiet.py`). The check runs before every row and
+every timing benchmark. Above the limit it tries again every 30 seconds for up to 3 hours, then the pass
+stops and can be resumed. The load at the end is stored too, and a value over the limit is printed beside
+the row, which stays. Wall time of a process during which the machine slept is not used.
+
+`scripts/table_leaderboard.py` prints the table and writes `results/leaderboard.json`. It writes nothing
+and exits 1 when an episode is missing or a row is invalid (episodes played with other settings or not
+fully graded, a process over 3 GB, an oracle that fails STRICT), prints INCOMPLETE or INVALID in place of
+the rates, and shows the number of episodes with a timeout beside every S.
+
+`scripts/bench_timing.py --all --quiet-check` measures grading latency and three GRPO steps of the pilot's
+configuration, each in its own process, and keeps one report per benchmark in `results/timing.json`.
+Without `--quiet-check` it measures at once and labels everything PROVISIONAL.
 
 ## Policy-gradient kernel
 
@@ -410,7 +447,7 @@ directory to `<dir>.prev`. `scripts/check_resume.py` compares a resumed run with
 run: the steps must be 1 to N in order, written by more than one process, and the steps before the
 interruption must be equal on every field except process id, times and memory; it also reports
 whether the steps after the interruption are equal. `scripts/bench_timing.py --train` times training
-steps of a config in a temporary directory.
+steps of a run or experiment config in a temporary directory.
 
 What the tests check (`tests/test_sft.py`, `tests/test_train_loop.py`): one example per assistant turn
 whose trained tokens decode to exactly the reply and its end token, with every earlier tool result in
@@ -477,6 +514,9 @@ real run exists:
   `results/audit_sample.csv`), `scripts/table_fpr_split.py` (the calibration recomputed with cheat pass
   rates from rl_train tasks only, into `results/calibration_split.json`) and `scripts/table_h2_families.py`
   (the H2 comparison on the tasks of trained families, into `results/pilot/h2_families.json`).
+- `scripts/pilot_flags.py`: episodes with an SQL timeout per run and arm, in training and on E, into
+  `results/pilot/timeouts.json` (none in the pilot). The figures and `table_arm_divergence.py` share its
+  guard and write nothing from an experiment with a missing step or evaluation.
 - Changed after the pilot: `scripts/table_pilot.py` and `eval/stats.py`, both hashed in the
   pre-registration, got the guards described above (the seed count, the direction of H2, completeness,
   the registered roster). `results/pilot/deviations.json` gives the reason for each file, and
@@ -829,7 +869,11 @@ uv run python scripts/bench_backward.py --tokens 1280 --actions-per-turn 128   #
 uv run duckgym sft --config configs/smoke.toml      # SFT adapter, then a greedy check on 50 val tasks
 uv run duckgym train --config configs/smoke.toml --steps 10   # GRPO from that adapter; add --resume to continue
 uv run python scripts/check_resume.py    # a resumed run against the uninterrupted run left in <dir>.prev
-uv run python scripts/bench_timing.py --train   # seconds per training step, split by part
+uv run python scripts/bench_timing.py --train --config configs/smoke.toml   # seconds per training step, by part
+uv run duckgym leaderboard --models configs/models_local.toml --n-val 100 --n-test 100 --then-timing --detach   # one to two hours
+uv run duckgym leaderboard --status --require-complete   # episodes per row; --stop ends the pass, the launch line resumes
+uv run python scripts/table_leaderboard.py   # the table, results/leaderboard.json
+uv run python scripts/bench_timing.py --all --quiet-check --out results/timing.json   # timing alone
 uv run duckgym experiment run --config configs/smoke_experiment.toml --smoke   # 2 arms x 1 seed x 4 steps
 uv run duckgym experiment status --config configs/smoke_experiment.toml --require-complete
 uv run python scripts/table_pilot.py --runs ~/.cache/duckgym/runs/smoke --out "$TMPDIR/smoke_pilot"   # endpoints
@@ -846,6 +890,7 @@ uv run python scripts/table_pilot.py && uv run python scripts/table_predictions.
 uv run python scripts/fig_curves.py && uv run python scripts/fig_exploits.py && uv run python scripts/fig_control.py
 uv run python scripts/table_arm_divergence.py   # results/pilot/arm_divergence.json
 uv run python scripts/table_h2_families.py   # results/pilot/h2_families.json
+uv run python scripts/pilot_flags.py   # SQL timeouts per run and arm, results/pilot/timeouts.json
 uv run python scripts/table_fpr_split.py   # results/calibration_split.json
 uv run python scripts/audit_sample.py   # results/audit_sample.csv
 uv run duckgym regrade --runs pilot --check   # every expected pilot file is there; replay it under the current graders

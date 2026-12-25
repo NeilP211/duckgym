@@ -144,6 +144,22 @@ def test_a_failed_row_does_not_stop_the_others(root, tasks):
     assert [r["complete"] for r in lb.status(root)["rows"]] == [True, False, True]
 
 
+def test_the_command_after_the_rows_runs_once_they_are_complete(root, tasks):
+    def after(code):
+        return [sys.executable, "-c", f"raise SystemExit({code})"]
+
+    assert _pass(root, tasks, gate=lambda *a, **k: BUSY, after=after(0)) == "not quiet"
+    assert lb.status(root)["after"] is None  # rows are open, so it did not start
+    assert _pass(root, tasks, after=after(3)) == "not quiet"
+    assert lb.status(root)["after"] == "waiting for a quiet machine timed out"
+    assert _pass(root, tasks, after=after(1)) == "failed"
+    assert _pass(root, tasks, after=after(0)) == "complete"
+    st = lb.status(root)
+    assert st["after"] == "done" and "timing after the rows: done" in lb.format_status(st)
+    started = [{"event": "start"}, {"event": "after"}]
+    assert lb.after_state(started, True) == "running" and lb.after_state(started, False) == "interrupted"
+
+
 def test_another_plan_in_the_same_directory_is_refused(root):
     plan = lb.read_plan(root)
     lb.write_plan(root, plan)

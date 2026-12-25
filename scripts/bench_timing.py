@@ -32,7 +32,7 @@ from pathlib import Path
 from duckgym import paths
 from duckgym.classify import classify
 from duckgym.env import read_transcripts
-from duckgym.eval.leaderboard import MAX_ASLEEP_S, RAM_LIMIT, run_child
+from duckgym.eval.leaderboard import MAX_ASLEEP_S, NOT_QUIET_EXIT, RAM_LIMIT, run_child
 from duckgym.eval.quiet import LOAD_LIMIT, MAX_WAIT_S, RETRY_S, SleepWatch, is_provisional, load_1min, wait_for_quiet
 from duckgym.eval.regrade import Replayer, policy_of, replay, taskset_version_of, transcript_files
 from duckgym.eval.run_eval import timed_out
@@ -40,7 +40,6 @@ from duckgym.tasks.report import load_taskset
 from duckgym.train.config import RunConfig, load_config
 
 ROOT = Path(__file__).resolve().parents[1]
-NOT_QUIET = 3
 
 
 def spread(items: list, n: int) -> list:
@@ -159,7 +158,7 @@ def measure(name: str, args: argparse.Namespace) -> int:
         if not gate["passed"]:
             print(f"{name}: the load stayed at {gate['load']:.2f} (limit {gate['limit']}) for {gate['waited_s']} s; "
                   f"not measured, run the same command again")
-            return NOT_QUIET
+            return NOT_QUIET_EXIT
     start, watch = load_1min(), SleepWatch()
     report = BLOCKS[name](args, "PROVISIONAL (shared machine) " if is_provisional(gate) else "")
     asleep, end = watch.asleep_s(), load_1min()

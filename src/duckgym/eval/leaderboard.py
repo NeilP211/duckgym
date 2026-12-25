@@ -57,6 +57,7 @@ SFT_ROW = "sft-init"
 SCRIPTED_ROW = "scripted"
 STRATA = ("val", "heldout_db")
 RAM_LIMIT = 3_000_000_000
+NOT_QUIET_EXIT = 3  # exit code of a command that stopped because the machine did not get quiet
 MAX_ASLEEP_S = 1.0  # a session that slept longer has no usable wall time
 PLAN_FILE = "plan.json"
 SESSIONS_FILE = "sessions.jsonl"
@@ -265,15 +266,32 @@ def runner_pid(root: Path) -> int | None:
     return pid if pid_alive(pid) else None
 
 
+def after_state(events: Sequence[dict], alive: bool) -> str | None:
+    """State of the command that follows the rows: None when the newest runner never started one."""
+    state = None
+    for e in events:
+        if e["event"] == "start":
+            state = None
+        elif e["event"] == "after":
+            state = "running" if alive else "interrupted"
+        elif e["event"] == "after_failed":
+            state = "waiting for a quiet machine timed out" if e["code"] == NOT_QUIET_EXIT else "failed"
+        elif e["event"] == "end" and state and e["outcome"] in ("complete", "stopped"):
+            state = "done" if e["outcome"] == "complete" else "interrupted"
+    return state
+
+
 def status(root: Path) -> dict:
     root = Path(root)
     plan = read_plan(root)
     if plan is None:
-        return {"root": str(root), "complete": False, "runner_pid": runner_pid(root), "rows": [], "last_event": None}
+        return {"root": str(root), "complete": False, "runner_pid": runner_pid(root), "rows": [], "last_event": None,
+                "after": None}
     rows = [row_progress(root, plan, r["name"]) for r in plan["rows"]]
     events = _records(root / EVENTS_FILE)
     return {"root": str(root), "complete": all(r["complete"] for r in rows), "runner_pid": runner_pid(root),
-            "rows": rows, "last_event": events[-1] if events else None}
+            "rows": rows, "last_event": events[-1] if events else None,
+            "after": after_state(events, runner_pid(root) is not None)}
 
 
 def format_status(st: dict) -> str:
@@ -286,6 +304,8 @@ def format_status(st: dict) -> str:
         cells = "  ".join(f"{s} {r['episodes'][s]}/{'?' if r['expected'][s] is None else r['expected'][s]}"
                           for s in STRATA)
         lines.append(f"  {r['name']:<18} {'done' if r['complete'] else 'open':<5} {cells}")
+    if st["after"]:
+        lines.append(f"timing after the rows: {st['after']}")
     done = sum(r["complete"] for r in st["rows"])
     lines.append("status: complete" if st["complete"] else
                  f"status: not finished ({done} of {len(st['rows'])} rows)" if st["rows"] else "status: not started")
@@ -324,7 +344,7 @@ def run_pass(root: Path, *, limit: float = LOAD_LIMIT, max_wait_s: float = MAX_W
              after: Sequence[str] | None = None) -> str:
     """Run every open row behind its own gate. Returns ``complete``, ``not quiet`` (stopped by a gate,
     resumable), or ``failed`` (a row's process failed; the others still ran). ``after`` is a command
-    started once every row is complete; its failure is also ``failed``."""
+    started once every row is complete; its exit code 3 means ``not quiet`` and any other ``failed``."""
     root = Path(root)
     plan = read_plan(root)
     if os.nice(0) > 0:
@@ -373,6 +393,9 @@ def run_pass(root: Path, *, limit: float = LOAD_LIMIT, max_wait_s: float = MAX_W
             code = run_child(after)
             if code != 0:
                 event(event="after_failed", code=code)
+                if code == NOT_QUIET_EXIT:
+                    outcome = "not quiet"
+                    return outcome
                 failed.append("after")
         outcome = "failed" if failed else "complete"
         return outcome

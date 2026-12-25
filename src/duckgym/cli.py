@@ -534,7 +534,7 @@ def cmd_leaderboard(args: argparse.Namespace) -> int:
                           after=timing if args.then_timing else None)
     print(lb.format_status(lb.status(root)))
     print(f"pass: {outcome}")
-    return {"complete": 0, "not quiet": 3}.get(outcome, 1)
+    return {"complete": 0, "not quiet": lb.NOT_QUIET_EXIT}.get(outcome, 1)
 
 
 def cmd_sft(args: argparse.Namespace) -> int:
