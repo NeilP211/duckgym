@@ -187,6 +187,8 @@ ALLOCATE = ("import sys; from duckgym.memory import max_rss_bytes, peak_footprin
             "print(max(peak_footprint_bytes() or 0, max_rss_bytes()))")
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="Linux keeps the parent's ru_maxrss across fork and exec; "
+                                                      "the models only run on macOS")
 def test_peak_memory_belongs_to_one_process(capfd):
     """The peak is a lifetime figure of the process, so a small model after a large one needs its own."""
     for size in (400_000_000, 1_000_000):

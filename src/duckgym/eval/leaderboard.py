@@ -409,10 +409,10 @@ def run_pass(root: Path, *, limit: float = LOAD_LIMIT, max_wait_s: float = MAX_W
 
 def detach(root: Path, args: Sequence[str]) -> int:
     """Start ``duckgym leaderboard <args>`` in its own session under caffeinate, at this process's nice."""
-    if shutil.which("caffeinate") is None:
-        raise SystemExit("--detach needs macOS caffeinate (keeps the machine awake while the pass runs)")
     if runner_pid(root):
         raise SystemExit(f"a pass is already running in {root} (pid {runner_pid(root)})")
+    if shutil.which("caffeinate") is None:
+        raise SystemExit("--detach needs macOS caffeinate (keeps the machine awake while the pass runs)")
     cmd = ["caffeinate", "-i", sys.executable, "-m", "duckgym.cli", "leaderboard", *args]
     with (Path(root) / LOG_FILE).open("a") as log:
         log.write(f"\n=== {_now()} detached: {' '.join(cmd)}\n")
