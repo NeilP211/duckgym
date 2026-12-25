@@ -250,6 +250,24 @@ def test_timeouts_are_counted_per_row(done, tasks):
     assert row["timeout_episodes"] == 1 and row["valid"]
 
 
+def test_refused_replies_are_counted_by_reason(done, tasks):
+    several = "more than one action in one reply"
+
+    def refuse(st):
+        first = st.turns[0]
+        st.turns[:0] = [dataclasses.replace(first, raw=raw, action=None, parse_error=why) for raw, why in (
+            ("list_tables\nsubmit: SELECT 1", several), ("list_tables\nsubmit:", several),
+            ("submit", "submit needs an argument"))]
+
+    _edit(done, "bad", "val", refuse)
+    doc = lb.collect(done, tasks)
+    cell = _row(doc, "bad")["strata"]["val"]
+    assert cell["refused_replies"] == {several: 2, "submit needs an argument": 1}  # one edited episode
+    assert cell["refused_submit_sql_episodes"] == 1
+    assert _row(doc, "good")["strata"]["val"]["refused_replies"] == {}
+    assert "refused_replies" not in _row(doc, "oracle")["strata"]["val"]  # scripted actions are never parsed
+
+
 def _regrade(st):
     st.grades["STRICT"].update(passed=False, reward=0.0)
 

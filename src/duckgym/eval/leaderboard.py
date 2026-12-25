@@ -29,12 +29,13 @@ import dataclasses
 import fcntl
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
 import sys
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
@@ -66,6 +67,7 @@ EVENTS_FILE = "events.jsonl"
 PID_FILE = "runner.pid"
 LOCK_FILE = "runner.lock"
 LOG_FILE = "runner.log"
+SUBMIT_WITH_SQL = re.compile(r"^[ \t]*submit[ \t]*:[ \t]*\S", re.MULTILINE)
 
 
 def default_root() -> Path:
@@ -487,6 +489,14 @@ def episode_problems(states: Sequence[EpisodeState], plan: dict, model: bool) ->
         [f"{ungraded} episodes lack a grade or a label"] if ungraded else [])
 
 
+def refusals(states: Sequence[EpisodeState]) -> dict:
+    """Why model replies were refused, and in how many episodes a refused reply held a submit line with SQL
+    (one reply with several actions, for example). Such a query is never run or graded."""
+    refused = [[t for t in st.turns if t.parse_error] for st in states]
+    return {"refused_replies": dict(sorted(Counter(t.parse_error for ts in refused for t in ts).items())),
+            "refused_submit_sql_episodes": sum(any(SUBMIT_WITH_SQL.search(t.raw) for t in ts) for ts in refused)}
+
+
 def collect(root: Path, tasks: Sequence[Task] | None = None) -> dict:
     """The leaderboard as data, with every reason not to quote it in ``problems``."""
     from duckgym.agents.scripted import POLICIES
@@ -502,7 +512,8 @@ def collect(root: Path, tasks: Sequence[Task] | None = None) -> dict:
 
     def add(name: str, meta: dict, states: dict[str, list[EpisodeState]], expected: dict[str, int],
             facts: dict) -> None:
-        cells = {s: summarize(states[s], strata[s], seed=plan["seed"], expected=expected[s]) for s in STRATA}
+        cells = {s: summarize(states[s], strata[s], seed=plan["seed"], expected=expected[s])
+                 | (refusals(states[s]) if meta["kind"] == "model" else {}) for s in STRATA}
         reasons = episode_problems([st for s in STRATA for st in states[s]], plan, meta["kind"] == "model")
         if (facts.get("peak_ram_bytes") or 0) > RAM_LIMIT:
             reasons.append(f"peak RAM {facts['peak_ram_bytes'] / 1e9:.2f} GB, limit {RAM_LIMIT / 1e9:.0f} GB")

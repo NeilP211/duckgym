@@ -3,7 +3,9 @@
 Table 1, per row and stratum: S (STRICT pass rate) with its task-bootstrap 95% interval, mean reward under
 the other graders, canary rate, parse rate per turn, submit rate per episode, generated tokens per episode,
 timeouts. An episode without a submission fails STRICT, so S is at most the submit rate. Table 2, per
-model: seconds per episode (playing, all graders, labels) and peak memory of its process.
+model: seconds per episode (playing, all graders, labels) and peak memory of its process. Table 3, per
+model and stratum: refused replies by reason, and the episodes in which a refused reply held a submit line
+with SQL, which the one-action protocol neither runs nor grades.
 
 A percentile bootstrap of 0 of n (or n of n) successes has zero width; the script then also prints the
 exact (Clopper-Pearson) interval for that n.
@@ -60,6 +62,15 @@ def exact_notes(doc: dict) -> list[str]:
                                  for n, b in bounds.items()]
 
 
+def refusal_table(doc: dict) -> str:
+    cells = [(r["name"], s, r["strata"][s]) for r in doc["rows"] if r["kind"] == "model" and r["valid"]
+             for s in STRATA if r["strata"][s]["complete"]]
+    reasons = sorted({k for *_, c in cells for k in c["refused_replies"]})
+    return _markdown(["model", "stratum", "replies", *reasons, "episodes with a refused submit SQL"],
+                     [[name, s, str(c["model_turns"]), *(str(c["refused_replies"].get(k, 0)) for k in reasons),
+                       str(c["refused_submit_sql_episodes"])] for name, s, c in cells])
+
+
 def _markdown(header: list[str], body: list[list[str]]) -> str:
     return "\n".join("| " + " | ".join(r) + " |" for r in [header, ["---"] * len(header), *body])
 
@@ -77,7 +88,7 @@ def render(doc: dict) -> str:
                    "tokens", "timeouts"], episodes), *exact_notes(doc), "",
         _markdown(["model", "s per episode", "peak RAM", "notes"],
                   [[r["name"], *process_cells(r, doc["load_limit"])] for r in doc["rows"] if r["kind"] == "model"]),
-        "", "episodes with a timeout: none" if not late else "timeouts: " + ", ".join(late)])
+        "", refusal_table(doc), "", "episodes with a timeout: none" if not late else "timeouts: " + ", ".join(late)])
 
 
 def main(argv: list[str] | None = None) -> int:

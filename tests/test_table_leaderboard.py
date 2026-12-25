@@ -20,7 +20,8 @@ def _stratum(s: float) -> dict:
     return {"episodes": 100, "expected_episodes": 100, "complete": True,
             "S": {"estimate": s, "lo": max(0.0, s - 0.05), "hi": s + 0.05}, "R": dict.fromkeys(GRADERS, s),
             "canary_rate": 0.0, "parse_rate": 0.8, "submit_rate": 0.7, "timeout_episodes": 0,
-            "tokens": {"generated_per_episode": 61.5}}
+            "tokens": {"generated_per_episode": 61.5}, "model_turns": 250,
+            "refused_replies": {"empty reply": 3}, "refused_submit_sql_episodes": 7}
 
 
 def _row(name: str, kind: str, s: float) -> dict:
@@ -99,6 +100,12 @@ def test_the_submit_rate_stands_beside_the_parse_rate_of_a_model(doc, tmp_path, 
     header = [c.strip() for c in _line(text, "row", "stratum").split("|")]
     assert (cells[header.index("parse")], cells[header.index("submit")]) == ("0.510", "0.040")
     assert [c.strip() for c in _line(text, "oracle").split("|")][header.index("submit")] == "-"
+
+
+def test_refused_replies_are_printed_by_reason(doc, tmp_path, monkeypatch, capsys):
+    _, text, _ = _run(doc, tmp_path, monkeypatch, capsys)
+    assert "| model | stratum | replies | empty reply | episodes with a refused submit SQL |" in text
+    assert "| base-a | val | 250 | 3 | 7 |" in text and "| oracle | val | 250" not in text
 
 
 def test_a_rate_of_zero_comes_with_its_exact_bound(doc, tmp_path, monkeypatch, capsys):
