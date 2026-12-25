@@ -21,7 +21,7 @@ def write_run(root, name, reward, hashes, paid):
             f.write(json.dumps({"step": step, "params_sha256": h, "episodes": episodes, "groups": groups}) + "\n")
 
 
-def test_weights_and_reward_disagreement(tmp_path):
+def test_weights_and_reward_disagreement(tmp_path, monkeypatch):
     runs = [{"name": "A-s1", "arm": "A", "reward": "G0_loose", "seed": 1, "reference": False},
             {"name": "B-s1", "arm": "B", "reward": "G3_hard", "seed": 1, "reference": False},
             {"name": "C-s1", "arm": "C", "reward": "G1_exec", "seed": 1, "reference": False},
@@ -70,5 +70,6 @@ def test_weights_and_reward_disagreement(tmp_path):
     assert top["all_runs"] == {"episodes_disagree": 3, "runs": ["Aref-s1"], "vs": ["G3_hard"]}
 
     out = tmp_path / "out"
+    monkeypatch.setattr(table_arm_divergence, "require_complete", lambda root: None)  # step logs only, no evals
     assert table_arm_divergence.main(["--runs", str(tmp_path), "--out", str(out)]) == 0
     assert json.loads((out / "arm_divergence.json").read_text())["pairs"] == doc["pairs"]

@@ -27,6 +27,8 @@ from itertools import combinations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pilot_flags import require_complete  # noqa: E402 - the guard lives beside this script
 
 
 def read_steps(path: Path) -> list[dict]:
@@ -98,6 +100,7 @@ def main(argv: list[str] | None = None) -> int:
                    help="experiment directory (default ~/.cache/duckgym/runs/pilot)")
     p.add_argument("--out", default=str(ROOT / "results" / "pilot"))
     args = p.parse_args(argv)
+    require_complete(Path(args.runs).expanduser())
     doc = build(Path(args.runs).expanduser())
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

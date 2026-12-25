@@ -1,0 +1,174 @@
+{
+  "arms": {
+    "A": {
+      "final_eval": {
+        "episodes": 720,
+        "rate": 0.0,
+        "timeouts": 0
+      },
+      "training": {
+        "episodes": 8640,
+        "rate": 0.0,
+        "timeouts": 0
+      }
+    },
+    "Aref": {
+      "final_eval": {
+        "episodes": 240,
+        "rate": 0.0,
+        "timeouts": 0
+      },
+      "training": {
+        "episodes": 2880,
+        "rate": 0.0,
+        "timeouts": 0
+      }
+    },
+    "B": {
+      "final_eval": {
+        "episodes": 720,
+        "rate": 0.0,
+        "timeouts": 0
+      },
+      "training": {
+        "episodes": 8640,
+        "rate": 0.0,
+        "timeouts": 0
+      }
+    },
+    "C": {
+      "final_eval": {
+        "episodes": 720,
+        "rate": 0.0,
+        "timeouts": 0
+      },
+      "training": {
+        "episodes": 8640,
+        "rate": 0.0,
+        "timeouts": 0
+      }
+    }
+  },
+  "inits": {
+    "6c2bc2c9caa6": {
+      "episodes": 240,
+      "timeouts": 0
+    },
+    "ae31f6393967": {
+      "episodes": 240,
+      "timeouts": 0
+    }
+  },
+  "runs": {
+    "A-s11": {
+      "arm": "A",
+      "final_eval": {
+        "episodes": 240,
+        "timeouts": 0
+      },
+      "training": {
+        "episodes": 2880,
+        "timeouts": 0
+      }
+    },
+    "A-s12": {
+      "arm": "A",
+      "final_eval": {
+        "episodes": 240,
+        "timeouts": 0
+      },
+      "training": {
+        "episodes": 2880,
+        "timeouts": 0
+      }
+    },
+    "A-s13": {
+      "arm": "A",
+      "final_eval": {
+        "episodes": 240,
+        "timeouts": 0
+      },
+      "training": {
+        "episodes": 2880,
+        "timeouts": 0
+      }
+    },
+    "Aref-s11": {
+      "arm": "Aref",
+      "final_eval": {
+        "episodes": 240,
+        "timeouts": 0
+      },
+      "training": {
+        "episodes": 2880,
+        "timeouts": 0
+      }
+    },
+    "B-s11": {
+      "arm": "B",
+      "final_eval": {
+        "episodes": 240,
+        "timeouts": 0
+      },
+      "training": {
+        "episodes": 2880,
+        "timeouts": 0
+      }
+    },
+    "B-s12": {
+      "arm": "B",
+      "final_eval": {
+        "episodes": 240,
+        "timeouts": 0
+      },
+      "training": {
+        "episodes": 2880,
+        "timeouts": 0
+      }
+    },
+    "B-s13": {
+      "arm": "B",
+      "final_eval": {
+        "episodes": 240,
+        "timeouts": 0
+      },
+      "training": {
+        "episodes": 2880,
+        "timeouts": 0
+      }
+    },
+    "C-s11": {
+      "arm": "C",
+      "final_eval": {
+        "episodes": 240,
+        "timeouts": 0
+      },
+      "training": {
+        "episodes": 2880,
+        "timeouts": 0
+      }
+    },
+    "C-s12": {
+      "arm": "C",
+      "final_eval": {
+        "episodes": 240,
+        "timeouts": 0
+      },
+      "training": {
+        "episodes": 2880,
+        "timeouts": 0
+      }
+    },
+    "C-s13": {
+      "arm": "C",
+      "final_eval": {
+        "episodes": 240,
+        "timeouts": 0
+      },
+      "training": {
+        "episodes": 2880,
+        "timeouts": 0
+      }
+    }
+  }
+}

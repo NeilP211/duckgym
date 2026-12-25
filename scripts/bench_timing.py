@@ -70,7 +70,7 @@ def grading_times(path: Path, per_policy: int) -> tuple[dict[str, list[float]], 
         for ep in sample:
             env = replayer.env_for(ep)
             new = replay(env, ep)
-            timeouts += timed_out(new)
+            timeouts += timed_out(new.flags, new.grades)
             for name, ms in env.grade_ms.items():
                 times[name].append(ms)
             t0 = time.perf_counter()
@@ -161,7 +161,7 @@ def measure(name: str, args: argparse.Namespace) -> int:
                   f"not measured, run the same command again")
             return NOT_QUIET
     start, watch = load_1min(), SleepWatch()
-    report = BLOCKS[name](args, "PROVISIONAL " if is_provisional(gate) else "")
+    report = BLOCKS[name](args, "PROVISIONAL (shared machine) " if is_provisional(gate) else "")
     asleep, end = watch.asleep_s(), load_1min()
     if not report.get("complete", True):
         print(f"{name}: INCOMPLETE, {report['steps_done']} of {report['steps']} steps; not reported")

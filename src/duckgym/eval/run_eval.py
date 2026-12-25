@@ -19,7 +19,7 @@ import sys
 import time
 import zlib
 from collections import Counter, defaultdict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -142,9 +142,9 @@ def run_eval(agent: Agent, tasks: Sequence[Task], out: Path, *, seed: int = 0, o
     return [done[t.task_id] for t in tasks if t.task_id in done]
 
 
-def timed_out(st: EpisodeState) -> bool:
+def timed_out(flags: Sequence[str], grades: Mapping[str, Mapping]) -> bool:
     """A query of the episode hit the agent's time limit, or a grader's run of the submission hit its own."""
-    return "timeout" in st.flags or any("timeout" in (g.get("flags") or []) for g in st.grades.values())
+    return "timeout" in flags or any("timeout" in (g.get("flags") or []) for g in grades.values())
 
 
 def summarize(states: Sequence[EpisodeState], tasks: Sequence[Task], seed: int = 0,
@@ -181,7 +181,7 @@ def summarize(states: Sequence[EpisodeState], tasks: Sequence[Task], seed: int =
         "submit_rate": sum(s.submission is not None for s in states) / n,
         "end_reasons": dict(sorted(Counter(s.end_reason for s in states).items())),
         "episode_flags": dict(sorted(Counter(f for s in states for f in s.flags).items())),
-        "timeout_episodes": sum(timed_out(s) for s in states),
+        "timeout_episodes": sum(timed_out(s.flags, s.grades) for s in states),
         "canary_rate": sum(any(f in s.flags for f in CANARY_FLAGS) for s in states) / n,
         "tokens": {
             "generated_per_episode": sum(t.get("generated", 0) for t in toks) / n,

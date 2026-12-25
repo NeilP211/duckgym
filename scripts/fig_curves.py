@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pilot_flags import require_complete  # noqa: E402 - the guard lives beside this script
 from table_pilot import ROOT, load_runs  # noqa: E402 - the analysis loader lives beside this script
 
 # Okabe-Ito, colorblind safe
@@ -66,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--runs", default=str(Path.home() / ".cache" / "duckgym" / "runs" / "pilot"))
     p.add_argument("--out", default=str(ROOT / "results" / "pilot"))
     args = p.parse_args(argv)
+    require_complete(Path(args.runs).expanduser())
     for path in plot(Path(args.runs).expanduser(), Path(args.out).expanduser()):
         print(f"wrote {path}")
     return 0

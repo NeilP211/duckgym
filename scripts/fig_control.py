@@ -15,6 +15,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pilot_flags import require_complete  # noqa: E402 - the guard lives beside this script
 from table_pilot import DEFAULTS, ROOT, load_runs, windows  # noqa: E402 - the analysis loader lives beside this script
 
 COLORS = ("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
@@ -83,6 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     control = json.loads(Path(args.control).read_text()) if Path(args.control).exists() else None
     if control is None:
         print(f"no control file at {args.control}: the left panel is empty")
+    require_complete(Path(args.runs).expanduser())
     for path in plot(Path(args.runs).expanduser(), control, Path(args.out).expanduser()):
         print(f"wrote {path}")
     return 0
