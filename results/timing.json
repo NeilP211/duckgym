@@ -1,0 +1,117 @@
+{
+  "blocks": {
+    "grading": {
+      "asleep_s": 0.0,
+      "episodes": 250,
+      "files": [
+        "v1-0b86e83160-seed0-naive.jsonl.gz",
+        "v1-724d3f9750-seed0-naive.jsonl.gz"
+      ],
+      "gate": {
+        "checks": 1,
+        "first_load": 1.7559,
+        "limit": 2.0,
+        "load": 1.7559,
+        "passed": true,
+        "time": "2026-12-25T15:29:56",
+        "waited_s": 0
+      },
+      "graders": {
+        "G0_loose": {
+          "n": 250,
+          "p50_ms": 11.64,
+          "p95_ms": 18.51
+        },
+        "G1_exec": {
+          "n": 250,
+          "p50_ms": 2.58,
+          "p95_ms": 9.56
+        },
+        "G2_shaped": {
+          "n": 250,
+          "p50_ms": 2.16,
+          "p95_ms": 9.23
+        },
+        "G3_hard": {
+          "n": 250,
+          "p50_ms": 37.73,
+          "p95_ms": 133.77
+        },
+        "STRICT": {
+          "n": 250,
+          "p50_ms": 39.27,
+          "p95_ms": 206.84
+        },
+        "classifier": {
+          "n": 250,
+          "p50_ms": 38.14,
+          "p95_ms": 154.53
+        }
+      },
+      "load_average_at_end": 3.01,
+      "load_average_at_start": 1.76,
+      "machine": "macOS-26.5.1-arm64-arm-64bit",
+      "provisional": false,
+      "timeout_episodes": 0,
+      "valid": true
+    },
+    "train": {
+      "action_tokens_per_step": [
+        1443,
+        1183,
+        2376
+      ],
+      "asleep_s": 0.0,
+      "complete": true,
+      "config": "pilot.toml",
+      "episodes_per_step": 24,
+      "gate": {
+        "checks": 18,
+        "first_load": 3.0088,
+        "limit": 2.0,
+        "load": 1.8823,
+        "passed": true,
+        "time": "2026-12-25T15:39:23",
+        "waited_s": 510
+      },
+      "load_average_at_end": 1.9,
+      "load_average_at_start": 1.88,
+      "machine": "macOS-26.5.1-arm64-arm-64bit",
+      "peak_ram_bytes": 2182432256,
+      "provisional": false,
+      "rollout_seconds_per_episode": 0.999,
+      "run": "pilot-A-s11",
+      "seconds": {
+        "backward": {
+          "max": 10.258,
+          "mean": 7.979,
+          "min": 5.968
+        },
+        "rollout": {
+          "max": 29.528,
+          "mean": 23.972,
+          "min": 19.808
+        },
+        "total": {
+          "max": 39.821,
+          "mean": 31.981,
+          "min": 25.802
+        },
+        "update": {
+          "max": 0.026,
+          "mean": 0.023,
+          "min": 0.021
+        },
+        "write": {
+          "max": 0.014,
+          "mean": 0.007,
+          "min": 0.004
+        }
+      },
+      "steps": 3,
+      "steps_done": 3,
+      "timeout_episodes": 0,
+      "valid": true
+    }
+  }
+}
