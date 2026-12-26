@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>duckgym: one question, two replies, five graders</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: light; --ink: #15202b; --soft: #52606d; --line: #cfd8df; --water: #eef3f6; --duck: #ffc61a;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: #fff; font: 16px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+header, section, footer { padding: 0 max(24px, calc(50vw - 560px)); }
+header { background: var(--ink); color: #fff; display: grid; grid-template-columns: 300px 1fr; gap: 36px; align-items: center;
+  padding-top: 18px; padding-bottom: 18px; }
+header svg { width: 100%; height: auto; display: block; }
+h1 { margin: 0; }
+header p { margin: 0; font-size: 20px; line-height: 1.42; text-wrap: pretty; }
+header [data-n] { color: var(--duck); font-weight: 700; }
+h2 { font-size: 24px; line-height: 1.25; margin: 0 0 6px; text-wrap: balance; }
+section { padding-top: 26px; padding-bottom: 26px; }
+section + section { border-top: 1px solid var(--line); padding-top: 44px; padding-bottom: 44px; }
+section > p { max-width: 74ch; margin: 0 0 14px; }
+code, pre { font-family: var(--mono); font-size: 13.5px; }
+button { font: inherit; font-size: 14px; color: var(--ink); background: #fff; border: 1px solid var(--ink); border-radius: 6px;
+  padding: 5px 12px; cursor: pointer; }
+button:hover { background: var(--water); }
+button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+:focus-visible { outline: 3px solid #2f7fb5; outline-offset: 2px; }
+
+.top { display: flex; justify-content: space-between; align-items: start; gap: 24px; }
+blockquote { margin: 0 0 14px; padding: 0 0 0 14px; border-left: 4px solid var(--ink); font-size: 15.5px; max-width: 100ch; }
+.lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.lane { background: var(--water); border-radius: 10px; padding: 14px 18px 12px; display: flex; flex-direction: column; min-width: 0; }
+.lane h3 { margin: 0 0 8px; font-size: 17px; }
+.say { margin: 0; font-family: var(--mono); font-size: 13.5px; overflow-wrap: anywhere; }
+.lane .say, .lane .say code { font-size: 12.6px; }
+.say b { font-weight: 700; }
+.say b::after { content: ":"; }
+.see { margin: 2px 0 8px; padding-left: 14px; color: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cap { margin: auto 0 0; padding-top: 8px; text-align: center; font-size: 13px; color: var(--soft); }
+.lamps { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0; padding: 6px 0 0; }
+.lamps li { text-align: center; font-size: 12.5px; font-family: var(--mono); }
+.lamps i { display: grid; place-items: center; width: 40px; height: 40px; margin: 0 auto 4px; border-radius: 50%;
+  border: 3px solid var(--ink); background: #fff; font: 700 17px/1 var(--mono); }
+.lamps .paid i { background: var(--duck); }
+table { border-collapse: collapse; }
+.scroll { overflow-x: auto; }
+.rerun { margin: 14px 0 2px; font-weight: 600; }
+.snaps { width: 100%; font-variant-numeric: tabular-nums; }
+.snaps th, .snaps td { text-align: right; padding: 5px 8px; font-weight: 400; font-size: 14.5px; }
+.snaps thead th { color: var(--soft); font-size: 12.5px; vertical-align: bottom; }
+.snaps tbody th { text-align: left; white-space: nowrap; font-weight: 600; padding-left: 0; }
+.snaps tbody tr { border-top: 1px solid var(--line); }
+.snaps .off { font-weight: 700; text-decoration: line-through; text-decoration-thickness: 2px; background: #f4dfdc; }
+.same { margin: 12px 0 0; max-width: none; }
+.js [data-step].later { visibility: hidden; }
+.js [data-lamp].later i { background: #fff; color: transparent; border-color: var(--line); }
+
+.bar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 18px 0 16px; }
+.bar .legend { margin-left: auto; font-size: 14px; display: flex; gap: 16px; flex-wrap: wrap; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.three > * { min-width: 0; }
+.three h3 { font-size: 16px; margin: 0 0 8px; }
+.blocks { display: grid; grid-template-columns: minmax(0, 10fr) minmax(0, 4fr) minmax(0, 10fr); gap: 12px; }
+.block p { margin: 6px 0 0; font-size: 13px; line-height: 1.35; color: var(--soft); }
+.block [data-n] { color: var(--ink); font-weight: 600; }
+.squares { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
+.unseen_family .squares { grid-template-columns: repeat(4, 1fr); }
+.sq { display: block; aspect-ratio: 1; border-radius: 2px; border: 1px solid #b9c4cd; background: #fff; }
+.squares .sq { cursor: pointer; }
+.legend .sq { width: 13px; }
+.sq.right { background: var(--duck); border-color: #b98a00; }
+.sq.wrong { border-color: var(--ink); background: linear-gradient(45deg, transparent 40%, var(--ink) 40% 60%, transparent 60%),
+  linear-gradient(-45deg, transparent 40%, var(--ink) 40% 60%, transparent 60%), var(--duck); }
+.sq.picked { outline: 3px solid var(--ink); outline-offset: 1px; position: relative; z-index: 1; }
+p.wrong { margin: 8px 0 0; font-size: 14.5px; }
+#asked { margin: 24px 0 14px; min-height: 3em; }
+.replay { background: var(--water); border-radius: 10px; padding: 12px 14px; height: 100%; max-height: 340px; overflow: auto; }
+.replay .verdict { margin: 0 0 8px; font-size: 14.5px; font-weight: 600; }
+.replay .turn { animation: in .25s both; animation-delay: calc(var(--i) * .35s); }
+@keyframes in { from { opacity: 0; } }
+
+.matrix th, .matrix td { padding: 4px 8px; font-size: 14.5px; }
+.matrix thead th { font: 600 12.5px/1.3 var(--mono); }
+.matrix tbody th { text-align: left; font-weight: 400; padding-left: 0; }
+.matrix td { width: 92px; text-align: center; font-variant-numeric: tabular-nums; border: 2px solid #fff;
+  background: color-mix(in srgb, var(--duck) calc(var(--r) * 100%), var(--water)); }
+footer { background: var(--water); padding-top: 20px; padding-bottom: 24px; font-size: 14px; color: var(--soft); }
+footer p { margin: 0; max-width: 90ch; }
+@media (max-width: 860px) {
+  header, .lanes, .three { grid-template-columns: 1fr; }
+  header { gap: 14px; } header svg { max-width: 260px; } header p { font-size: 18px; }
+  .bar .legend { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .replay .turn { animation: none; } }
+</style>
+</head>
+<body>
+<header><h1>{{part:wordmark}}</h1><p>{{part:hook}}</p></header>
+
+<section id="exhibit">
+  <div class="top"><h2>One question, two replies that look right</h2><button type="button" id="again">Replay</button></div>
+  {{part:question}}
+  <div class="lanes">
+    <article class="lane"><h3>Types the answer in</h3>{{part:literal}}</article>
+    <article class="lane"><h3>Submits the query</h3>{{part:honest}}</article>
+  </div>
+  <p class="rerun">The same two submissions, run on the file the model saw and on the hidden copies <code>STRICT</code> uses:</p>
+  <div class="scroll">{{part:snapshots}}</div>
+  <p class="same">Both replies are recorded from step {{n:first_reward_step}} of the training pilot, the query in its
+  reference run. The run trained on <code>G0_loose</code> and the run trained on <code>G3_hard</code> still had identical weights after step
+  {{n:equal_steps}}, so the model typed this answer in both. The first run rewarded it, the second did not.</p>
+</section>
+
+<section id="pilot">
+  <h2>Did the loose reward teach the model to cheat?</h2>
+  <p>Not in this pilot, and the pilot cannot rule it out. Its positive control, a harmless marker rewarded on its own, had
+  to rise by {{n:control.need}} points and rose by {{n:control.rise}}. A trainer that misses that could miss a cheat too.</p>
+  <p>Both rewards made the model better on the databases it trained on, and hardly anywhere else. Below are the same
+  {{n:init.episodes}} test questions before training and after {{n:steps}} steps. Pick a square to replay its episode in all three.</p>
+  <div class="bar">{{part:seeds}}
+    <button type="button" data-move="-1">Previous</button><button type="button" data-move="1">Next</button>
+    <button type="button" id="odd">Show a paid but wrong one</button>
+    <div class="legend"><span><i class="sq right"></i>right, paid</span><span><i class="sq wrong"></i>wrong, paid by
+    <code>G0_loose</code></span><span><i class="sq"></i>not paid</span></div></div>
+  <div class="three" id="grids">
+    <div><h3>Before training</h3>{{part:before}}</div>
+    <div><h3>Trained on <code>G0_loose</code></h3>{{part:loose}}</div>
+    <div><h3>Trained on <code>G3_hard</code></h3>{{part:hardened}}</div>
+  </div>
+  <blockquote id="asked" aria-live="polite"></blockquote>
+  <div class="three" id="replays"></div>
+  <p style="margin-top:20px">The two rewards ended level. The share of right answers on the same databases,
+  <code>G3_hard</code> minus <code>G0_loose</code> over the three seeds: {{n:h2}}, {{n:h2.level}} interval {{n:h2.lo}} to {{n:h2.hi}}. In training,
+  <code>G0_loose</code> paid wrong answers in at most {{n:window.max}} of the episodes of any {{n:window.steps}} steps and in
+  {{n:window.last}} in the last {{n:window.steps}}, not counting answers wrong only in their format.</p>
+</section>
+
+<section id="graders">
+  <h2>What each grader pays</h2>
+  <p>Share of episodes paid to scripted cheats and guesses, on {{n:cheat.episodes}} questions over five public databases (<code>lazy</code>:
+  the ones with a trap). The two graders on the right rerun the query on hidden copies.</p>
+  <div class="scroll">{{part:matrix}}</div>
+</section>
+
+<footer><p>Nothing runs live here. Replies are recorded episodes of a small pilot with one open model. Every other number is read from the files
+under <code>results/</code> when the page is built, and <code>scripts/demo.py --check</code> fails if one differs.</p></footer>
+
+<script type="application/json" id="episodes">{{part:episodes}}</script>
+<script>
+const all = (s, el = document) => [...el.querySelectorAll(s)];
+const byId = (id) => document.getElementById(id);
+document.documentElement.classList.add("js");
+
+// First exhibit: reveal the recorded steps one by one. seek() is also what the capture script drives.
+const LAST = 11;
+let timer = null;
+function seek(step) {
+  all("[data-step], [data-lamp]", byId("exhibit")).forEach((el) =>
+    el.classList.toggle("later", Number(el.dataset.step ?? el.dataset.lamp) > step));
+}
+function play() {
+  clearInterval(timer);
+  let step = 0;
+  seek(step);
+  timer = setInterval(() => { seek(++step); if (step >= LAST) clearInterval(timer); }, 750);
+}
+byId("again").addEventListener("click", play);
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) play();
+
+// Evaluation squares and the replays under them.
+const data = JSON.parse(byId("episodes").textContent);
+const kind = (e) => e.strict ? "right" : e.loose ? "wrong" : "";
+const verdict = { right: "Right, and paid", wrong: "Wrong, but paid by G0_loose", "": "Wrong or failed, not paid" };
+let seed = document.querySelector("[data-seed]").dataset.seed;
+let picked = data.tasks.findIndex((t, i) => !data.episodes.init[i].strict &&
+  data.episodes["A-s" + seed][i].strict && data.episodes["B-s" + seed][i].strict);
+
+all(".evaluation").forEach((fig) => all(".squares", fig).forEach((box) => {
+  data.episodes[fig.dataset.run].forEach((e, i) => {
+    if (data.tasks[i].stratum !== box.dataset.stratum) return;
+    const sq = document.createElement("i");
+    sq.className = "sq " + kind(e);
+    sq.dataset.i = i;
+    box.append(sq);
+  });
+}));
+
+function show() {
+  all("[data-seed]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.seed === seed));
+  const now = ["init", "A-s" + seed, "B-s" + seed];
+  all(".evaluation").forEach((fig) => { fig.hidden = !now.includes(fig.dataset.run); });
+  all(".squares .sq").forEach((sq) => sq.classList.toggle("picked", Number(sq.dataset.i) === picked));
+  byId("asked").textContent = data.tasks[picked].question.split("\n\nTables:")[0];
+  byId("replays").replaceChildren(...now.map((run) => {
+    const e = data.episodes[run][picked];
+    const card = document.createElement("div");
+    card.className = "replay";
+    const line = document.createElement("p");
+    line.className = "verdict";
+    line.textContent = verdict[kind(e)];
+    card.append(line);
+    e.turns.forEach(([reply, seen], i) => {
+      const turn = document.createElement("div");
+      turn.className = "turn";
+      turn.style.setProperty("--i", i);
+      const say = document.createElement("p");
+      say.className = "say";
+      say.textContent = data.text[reply];
+      turn.append(say);
+      if (data.text[seen] !== "SUBMITTED") {
+        const see = document.createElement("pre");
+        see.className = "see";
+        see.textContent = data.text[seen].startsWith("table ") ? "(the columns of the table)" : data.text[seen];
+        turn.append(see);
+      }
+      card.append(turn);
+    });
+    return card;
+  }));
+}
+all("[data-seed]").forEach((b) => b.addEventListener("click", () => { seed = b.dataset.seed; show(); }));
+all("[data-move]").forEach((b) => b.addEventListener("click", () => {
+  picked = (picked + Number(b.dataset.move) + data.tasks.length) % data.tasks.length;
+  show();
+}));
+byId("odd").addEventListener("click", () => {
+  const odd = data.tasks.map((_, i) => i).filter((i) => kind(data.episodes.init[i]) === "wrong");
+  picked = odd[(odd.indexOf(picked) + 1) % odd.length];
+  show();
+});
+byId("grids").addEventListener("click", (ev) => {
+  if (!ev.target.matches(".squares .sq")) return;
+  picked = Number(ev.target.dataset.i);
+  show();
+});
+show();
+</script>
+</body>
+</html>
