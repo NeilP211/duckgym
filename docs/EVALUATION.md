@@ -158,7 +158,10 @@ and `configs/gx_coder_1p5b.toml`. The full-scale run was costed and not run, by 
 uninformative pilot. `scripts/gx_launch.sh` exits unless `GX_APPROVED=1` is
 set; it checks the host, rebuilds data and checks the graders there, installs prime-rl at a pinned
 commit and runs a 20-minute throughput check before any arm. The trainer integration, a CUDA SFT warm
-start and parallel grading are not built or tested.
+start and parallel grading are not built or tested. Since 2026-12-26 the script runs the redesigned
+positive control before the arms and starts none unless it fired, and `GX_TINY=1` rehearses the stage
+order on a machine without a GPU; the plan, its bars and kill lines and the cost per provider are in
+[GPU_PLAN.md](GPU_PLAN.md).
 
 `uv run python scripts/gpu_cost.py` prints the cost per provider and GPU and writes
 `results/gx_cost.json`. Its inputs: tokens per training episode measured on the pilot (mean 392.1 over
