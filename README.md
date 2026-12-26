@@ -266,9 +266,10 @@ the pinned checksums, and `fetch` stops there instead of using other data. To re
 bash scripts/reproduce.sh --accept-new-version
 ```
 
-This makes a new task set, so the numbers differ from the ones above. The same checks run at the end: references and
-rewrites accepted, no cheat paid by a sealed grader, no family guessable.
-[docs/TASKS.md](docs/TASKS.md) lists what changed in each file.
+This pins the new files and makes a new version of the task set, so the results files change. The same checks run at
+the end: references and rewrites accepted, no cheat paid by a sealed grader, no family guessable. A run on the files
+of 2026-12-25 with a quarter of the sampled tasks passed all of them. [docs/TASKS.md](docs/TASKS.md) lists what
+changed in each file.
 
 The other results, each from a committed script:
 

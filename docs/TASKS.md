@@ -61,7 +61,7 @@ were made:
 - The WDI zip holds other values (its files are dated 2026-12-18, the pinned ones 2026-11-16).
 
 So the exact numbers of this repository can be rebuilt only from the pinned files, which are not
-redistributed here. On today's files the task set gets another version and the numbers move:
+redistributed here. On the current files the task set gets another version and the results can differ:
 `bash scripts/reproduce.sh --accept-new-version` rebuilds everything on them and checks the same bars.
 
 ## Hidden snapshots
