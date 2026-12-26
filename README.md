@@ -256,7 +256,8 @@ git diff --exit-code results/
 ```
 
 This rebuilds the databases, the snapshots, the task set, the grader checks and the baseline matrix from the
-source files, without a model, and takes hours. With the pinned files the results come out byte for byte the same.
+source files, without a model. After the download it took under an hour on an Apple M2 laptop. With the pinned
+files the results come out byte for byte the same, checked in a fresh clone with an empty build cache.
 
 A first-time user will not get those files any more. On 2026-12-25 the FEC and World Bank downloads no longer had
 the pinned checksums, and `fetch` stops there instead of using other data. To rebuild on the current files:

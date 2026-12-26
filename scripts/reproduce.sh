@@ -6,8 +6,8 @@
 #   git diff --exit-code results/        # with the pinned source files, nothing may have changed
 #
 # No training and no model is run. The first run downloads about 1 GB into the cache root, which is
-# ~/.cache/duckgym unless DUCKGYM_CACHE is set. grade-check and baselines take most of the time (hours,
-# not minutes).
+# ~/.cache/duckgym unless DUCKGYM_CACHE is set. After the download it took under an hour on an Apple M2
+# laptop; gen-tasks, grade-check and baselines are most of it.
 #
 # FEC and the World Bank replace their files in place. When a download no longer has the pinned
 # checksum the script stops at fetch. To run on the current files instead:
