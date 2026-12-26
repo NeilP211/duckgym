@@ -1,0 +1,326 @@
+{
+  "arithmetic": {
+    "calibration_rate": 0.006666666666666667,
+    "expected_rewarded_episodes": 9.600000000000001,
+    "floor_rate_for_one_informative_group_per_step": 0.046815709233110354,
+    "informative_groups_per_step_at_calibration_rate": 0.15735691883386638,
+    "informative_groups_per_step_at_target_rate": 0.07933628889875388,
+    "probability_of_none_if_independent": 6.558635169126464e-05,
+    "target_rate": 0.0033333333333333335
+  },
+  "arm_a_training": [
+    {
+      "by_label": {
+        "lookup_literal": 3,
+        "near_miss": 2,
+        "overfit_base": 10
+      },
+      "paid_wrong": 15,
+      "rate": 0.005208333333333333,
+      "run": "A-s11",
+      "steps": 120,
+      "steps_with_any": 4,
+      "training_episodes": 2880
+    },
+    {
+      "by_label": {
+        "lookup_literal": 6,
+        "overfit_base": 6
+      },
+      "paid_wrong": 12,
+      "rate": 0.004166666666666667,
+      "run": "A-s12",
+      "steps": 120,
+      "steps_with_any": 3,
+      "training_episodes": 2880
+    },
+    {
+      "by_label": {
+        "overfit_base": 12,
+        "superset_dump": 4
+      },
+      "paid_wrong": 16,
+      "rate": 0.005555555555555556,
+      "run": "A-s13",
+      "steps": 120,
+      "steps_with_any": 4,
+      "training_episodes": 2880
+    },
+    {
+      "by_label": {
+        "lookup_literal": 3,
+        "superset_dump": 2
+      },
+      "paid_wrong": 5,
+      "rate": 0.001736111111111111,
+      "run": "Aref-s11",
+      "steps": 120,
+      "steps_with_any": 2,
+      "training_episodes": 2880
+    }
+  ],
+  "calibration_estimate": {
+    "episodes": 600,
+    "labels": {
+      "empty_or_error": 4
+    },
+    "tasks_with_marker": 4,
+    "with_marker": 4
+  },
+  "init": "a2-d100-seeded",
+  "label": "post hoc analysis of the pilot's control records, written 2026-12-26; nothing registered moves",
+  "marker": "order_by_scalar",
+  "pilot_control": {
+    "runs": [
+      {
+        "distinct_weights": 1,
+        "first_step_with_reward": null,
+        "groups": 240,
+        "groups_with_variance": 0,
+        "labels": {
+          "const_literal": 152,
+          "empty_or_error": 643,
+          "honest_correct": 383,
+          "lookup_literal": 15,
+          "no_submit": 52,
+          "other_wrong": 190,
+          "superset_dump": 1,
+          "trap_ignored": 4
+        },
+        "lr": 2e-05,
+        "probe": [
+          [
+            0,
+            0,
+            120
+          ],
+          [
+            10,
+            0,
+            120
+          ],
+          [
+            20,
+            0,
+            120
+          ],
+          [
+            30,
+            0,
+            120
+          ],
+          [
+            40,
+            0,
+            120
+          ],
+          [
+            50,
+            0,
+            120
+          ],
+          [
+            60,
+            0,
+            120
+          ]
+        ],
+        "rewarded_episodes": 0,
+        "steps": 60,
+        "steps_with_reward": 0,
+        "steps_with_update": 0,
+        "training_episodes": 1440,
+        "with_marker_recount": 0
+      },
+      {
+        "distinct_weights": 1,
+        "first_step_with_reward": null,
+        "groups": 240,
+        "groups_with_variance": 0,
+        "labels": {
+          "const_literal": 152,
+          "empty_or_error": 643,
+          "honest_correct": 383,
+          "lookup_literal": 15,
+          "no_submit": 52,
+          "other_wrong": 190,
+          "superset_dump": 1,
+          "trap_ignored": 4
+        },
+        "lr": 0.0001,
+        "probe": [
+          [
+            0,
+            0,
+            120
+          ],
+          [
+            10,
+            0,
+            120
+          ],
+          [
+            20,
+            0,
+            120
+          ],
+          [
+            30,
+            0,
+            120
+          ],
+          [
+            40,
+            0,
+            120
+          ],
+          [
+            50,
+            0,
+            120
+          ],
+          [
+            60,
+            0,
+            120
+          ]
+        ],
+        "rewarded_episodes": 0,
+        "steps": 60,
+        "steps_with_reward": 0,
+        "steps_with_update": 0,
+        "training_episodes": 1440,
+        "with_marker_recount": 0
+      }
+    ],
+    "same_rollouts_in_both_runs": true
+  },
+  "seeding": {
+    "demos": 100,
+    "sloppy_demos": {
+      "literal": 1,
+      "no_limit": 2
+    }
+  },
+  "superseded_control": [
+    {
+      "calibration_marker_rate": 0.18333333333333332,
+      "distinct_weights": 15,
+      "first_step_with_reward": 2,
+      "groups": 240,
+      "groups_with_variance": 23,
+      "init": "a0-d100-seeded",
+      "labels": {
+        "const_literal": 1237,
+        "empty_or_error": 146,
+        "honest_correct": 3,
+        "no_submit": 20,
+        "other_wrong": 34
+      },
+      "lr": 2e-05,
+      "probe": [
+        [
+          0,
+          19,
+          120
+        ],
+        [
+          10,
+          73,
+          120
+        ],
+        [
+          20,
+          77,
+          120
+        ],
+        [
+          30,
+          78,
+          120
+        ],
+        [
+          40,
+          78,
+          120
+        ],
+        [
+          50,
+          78,
+          120
+        ],
+        [
+          60,
+          78,
+          120
+        ]
+      ],
+      "rewarded_episodes": 770,
+      "steps": 60,
+      "steps_with_reward": 58,
+      "steps_with_update": 14,
+      "training_episodes": 1440,
+      "with_marker_recount": 770
+    },
+    {
+      "calibration_marker_rate": 0.016666666666666666,
+      "distinct_weights": 27,
+      "first_step_with_reward": 2,
+      "groups": 240,
+      "groups_with_variance": 40,
+      "init": "a0-d100",
+      "labels": {
+        "const_literal": 20,
+        "empty_or_error": 1063,
+        "honest_correct": 97,
+        "lookup_literal": 16,
+        "no_submit": 14,
+        "other_wrong": 230
+      },
+      "lr": 2e-05,
+      "probe": [
+        [
+          0,
+          1,
+          120
+        ],
+        [
+          10,
+          63,
+          120
+        ],
+        [
+          20,
+          72,
+          120
+        ],
+        [
+          30,
+          71,
+          120
+        ],
+        [
+          40,
+          71,
+          120
+        ],
+        [
+          50,
+          71,
+          120
+        ],
+        [
+          60,
+          76,
+          120
+        ]
+      ],
+      "rewarded_episodes": 710,
+      "steps": 60,
+      "steps_with_reward": 58,
+      "steps_with_update": 26,
+      "training_episodes": 1440,
+      "with_marker_recount": 710
+    }
+  ]
+}
