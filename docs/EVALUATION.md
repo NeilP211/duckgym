@@ -1,4 +1,4 @@
-# Evaluation: local models, leaderboard, timing, adapters
+# Evaluation: local models, leaderboard, timing, GPU package
 
 ## Local model agent and evaluation
 
@@ -149,31 +149,6 @@ stopped at 14:17, still waiting for a low load, because the laptop had to move (
 15:26). They ran in full from 15:30 to 15:41 on battery power, with the machine in light use, and the
 training benchmark waited 8.5 minutes for the load to fall. So the grading and training times are from a
 lightly used laptop on battery that passed the load check, not from an idle one on mains power.
-
-## Adapters: verifiers and OpenEnv
-
-Both adapters are optional extras and wrap `DuckEnv`; the core package does not import either library.
-
-verifiers (`uv sync --extra verifiers`, pinned `verifiers==0.5.1`, which ships only the `verifiers.v1`
-API). `duckgym.adapters.verifiers_env.load_environment(split="val", grader="G3_hard", profile=None,
-obs_level="tables", max_turns=8, n=None, seed=0)` returns `DuckGymEnv`, a `vf.Env` with the taskset
-`duckgym_verifiers` (one `vf.Task` per admissible task of the split, seeded order, first `n`). The env
-plays the user side of each rollout, the same pattern verifiers uses for its own OpenEnv taskset: it
-sends the question as the first user turn, parses each assistant reply as one action (compact protocol
-or a JSON tool call in the `json_tools` shape), steps the episode and returns the observation as a
-`RESULT:` message, until the episode ends. The DuckDB connection lives inside the rollout, so no tool
-server process holds episode state. The trace gets the training grader's reward, one metric per grader
-and the full episode record in `info["duckgym"]`. The profile defaults to the training grader's own
-(naive for G0 to G2, sealed for G3_hard and STRICT). The tools are not exposed as a `vf.Toolset`:
-toolsets in 0.5.1 are MCP servers launched per rollout, so the DuckDB state and the grades would have to
-cross a process boundary, and the legacy `StatefulToolEnv` is not in this release. The default seat uses
-the `null` harness (a plain chat loop). The adapter is tested with a scripted client in place of the
-model; no rollout against a served model has been run.
-
-OpenEnv (`uv sync --extra openenv`, pinned `openenv-core==0.3.0`). `duckgym.adapters.openenv_env.DuckOpenEnv`
-is an `openenv.core.Environment` with `reset(task_id=...)`, `step(DuckAction(tool, arg))` and `state`, on
-OpenEnv's pydantic action, observation and state types. Rewards are 0.0 until the end; the final
-observation carries every grade in `metadata`. No server is started.
 
 ## A rented-GPU run: prepared, not run
 
