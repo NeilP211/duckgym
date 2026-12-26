@@ -64,8 +64,10 @@ name = "D"
 reward = "G2_shaped"
 
 [budget]
-# Before any arm: the lr stability probe (3 rates x 2 graders x 12 steps) and the positive control
-# (2 rates x 60 steps), both at 64 episodes per step, and one calibration measure of the SFT init.
+# Before any arm: the lr stability probe (3 rates x 2 graders x 12 steps) and the positive control, both at
+# 64 episodes per step, and one calibration measure of the SFT init. The control was budgeted as 2 rates x 60
+# steps (120 steps); the redesigned control of [control] needs less (tests/test_gpu_cost.py checks that it
+# fits), so the budget and every cost computed from it are unchanged.
 pre_training_steps = 192
 pre_training_episodes = 600
 
@@ -83,6 +85,18 @@ gpus_per_run = 2
 name = "trl"
 repo = "https://github.com/huggingface/trl"
 gpus_per_run = 1
+
+# The positive control, redesigned on 2026-12-26 after the pilot's control never saw its reward
+# (docs/FOLLOWUP_CONTROL.md, docs/GPU_PLAN.md). It runs before any arm and must end as "fired". The reward,
+# the gate, the bars and the outcomes are those of experiments/followup_control.json; only the sizes below
+# differ, for this step shape. The init is the GX SFT recipe with `dose` of its demos sloppy.
+[control]
+steps = 60
+kill_steps = 10
+probe_every = 20
+probe_tasks = 20
+seed = 11
+dose_ladder = { first = 0.3, up = 0.5, down = 0.1 }
 
 [check]
 # The first paid minutes: one arm-B run, seed 97 (not a run seed). It must finish
