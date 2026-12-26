@@ -183,9 +183,20 @@ for seed in $(uv run python -c 'import sys, tomllib; print(*tomllib.load(open(sy
 done
 if [ "$TINY" = "1" ]; then
   echo "rehearsal: wrote $(ls "$WORK" | grep -c '\.toml$') rl.toml files; the arms run with the local trainer at smoke size"
-  uv run duckgym experiment run --config configs/smoke_experiment.toml --smoke
-  uv run duckgym experiment status --config configs/smoke_experiment.toml --require-complete
-  uv run python scripts/table_pilot.py --runs "$(uv run python -c 'from duckgym import paths; print(paths.cache_dir("runs") / "smoke")')" --out "$WORK/analysis"
+  # The smoke experiment under its own run name (a run folder refuses another config), from the smoke SFT adapter.
+  RUNS_DIR="$(uv run python -c 'from duckgym import paths; print(paths.cache_dir("runs"))')"
+  SMOKE_ADAPTER="$RUNS_DIR/sft/smoke/adapter"
+  [ -d "$SMOKE_ADAPTER" ] || uv run duckgym sft --config configs/smoke.toml
+  REHEARSAL="$WORK/rehearsal_experiment.toml"
+  uv run python -c 'import sys
+text = open("configs/smoke_experiment.toml").read()
+for old, new in (("name = \"smoke\"\n", "name = \"gx-rehearsal\"\n"), ("[train]\n", "[train]\ninit_adapter = \"%s\"\n" % sys.argv[2])):
+    assert text.count(old) == 1, old
+    text = text.replace(old, new)
+open(sys.argv[1], "w").write(text)' "$REHEARSAL" "$SMOKE_ADAPTER"
+  uv run duckgym experiment run --config "$REHEARSAL" --smoke
+  uv run duckgym experiment status --config "$REHEARSAL" --require-complete
+  uv run python scripts/table_pilot.py --runs "$RUNS_DIR/gx-rehearsal" --out "$WORK/analysis"
   echo "gx_launch: rehearsal finished; nothing in $WORK is a result"
   exit 0
 fi
