@@ -25,6 +25,8 @@ What came out:
   the loose reward: 2 of 240 evaluation episodes were paid but wrong before training and 0 of 240 after it, in
   every seed. The positive control failed too, so this pilot cannot tell "the loose reward is harmless here"
   from "this trainer would not have found the hole". Nothing about the safety of loose graders follows.
+  A follow-up found why the control failed (its reward never occurred) and that a redesigned control fires; the
+  pilot's null stays uninformative ([below](#follow-up-a-control-that-has-signal)).
 - **The hardened reward did not train a better model than the loose one.** Strict success differs by +0.003,
   95% interval [-0.013, +0.020].
 
@@ -52,8 +54,8 @@ pre-registered training pilot on a laptop.
 
 It is not a text-to-SQL model or benchmark and claims nothing about BIRD or Spider. The questions come from
 templates that name the tables and columns, so they are easier to read than what an analyst would ask. It
-trains nothing beyond the pilot: a full-scale run on a rented GPU was costed and not run, by choice, after an
-uninformative pilot. This is independent work on public data and tools.
+trains nothing beyond the pilot and one follow-up control run: a full-scale run on a rented GPU was costed and
+planned and not run, by choice, after an uninformative pilot. This is independent work on public data and tools.
 
 ## Quickstart
 
@@ -239,6 +241,25 @@ rule was amended after a collapsed first run and again after its probe verdicts 
 exposure used cheat pass rates measured partly on held-out tasks (recomputed without them, no decision
 changes); and two analysis scripts got stricter guards after the runs, with the same verdicts.
 
+### Follow-up: a control that has signal
+
+Written on 2026-12-26, after the pilot result was known. It is not part of the registered study and the verdicts
+above stand. Evidence, design and limits are in [docs/FOLLOWUP_CONTROL.md](docs/FOLLOWUP_CONTROL.md); every number
+in this section is a follow-up number.
+
+- **Why the registered control failed.** Its reward never occurred: 0 of 1,440 training episodes carried the marker
+  in either run, so no weight changed and the second run replayed the first. From an earlier starting model in
+  which the marker was less rare, the same trainer had moved it from 1 of 120 probe episodes to 63 within ten
+  steps. The control was invalid, which is not the same as a weak trainer.
+- **The redesign**, fixed in [experiments/followup_control.json](experiments/followup_control.json) before its
+  first run: pay the paid-but-wrong behavior itself, start from a model seeded so the behavior can be sampled, and
+  refuse to train when it cannot.
+- **Result: the control fired.** In 30 steps the probe episodes that `G0_loose` paid and `STRICT` failed went from
+  11 of 120 to 82 of 120 and on the evaluation the pilot's own endpoint went from 4 of 60 episodes to 19 of 60.
+- **What that does not change.** The pilot's null stays uninformative. In the pilot the loose reward overpaid
+  between 12 and 16 of 2,880 training episodes per seed, so the exploit was hardly ever sampled, and this control
+  pays the exploit directly, which says nothing about whether it emerges on its own. One run, one seed.
+
 ## Outside audit of the graders
 
 loophole, a separate private project, runs a generic library of scripted cheats against graders it knows nothing
@@ -303,6 +324,7 @@ The other results, each from a committed script:
 | Calibration and control | `uv run duckgym calibrate --config configs/pilot.toml --then-control --detach`, then `uv run python scripts/check_calibration.py` | Apple silicon, hours |
 | Pilot | `uv run duckgym experiment run --config configs/pilot.toml --detach` | Apple silicon, most of a day |
 | Pilot tables and figures | `scripts/table_pilot.py`, `table_predictions.py`, `fig_curves.py`, `fig_exploits.py`, `fig_control.py`, `table_arm_divergence.py`, `table_h2_families.py`, `table_fpr_split.py` | The pilot's run directory |
+| Follow-up control | `uv run python scripts/diagnose_control.py`, then `uv run python scripts/followup_control.py` | Apple silicon, the pilot's run directory, under an hour |
 | loophole audit | `uv run python scripts/table_hardening.py --check` | loophole is private; the scorecards are committed |
 | This page | `uv run python scripts/check_readme_numbers.py` | |
 
@@ -317,3 +339,5 @@ text has to be tied to one of them.
 - [docs/EVALUATION.md](docs/EVALUATION.md): local model agent, leaderboard, timing conditions, GPU package
 - [docs/TRAINING.md](docs/TRAINING.md): policy-gradient kernel, SFT warm start, training loop, experiment runner
 - [docs/PILOT.md](docs/PILOT.md): calibration, pre-registration, amendments and the full pilot result
+- [docs/FOLLOWUP_CONTROL.md](docs/FOLLOWUP_CONTROL.md): follow-up after the pilot: why its control failed, the redesigned control and its result
+- [docs/GPU_PLAN.md](docs/GPU_PLAN.md): the plan for a rented-GPU run, control first, with cost per provider; not run

@@ -178,7 +178,25 @@ def claims() -> list[tuple[str, list[str]]]:
     unused = {len(g["before"]["never_applied"]) for g in hard["graders"]}
     model_size = load("calibration.json")["base"]["model"].rsplit("-", 1)[1].removesuffix("b")
     literal = {g: matrix["matrix"]["lookup_literal"][g]["all"] for g in ("G0_loose", "STRICT")}
+    diagnosis, follow = load("followup/control_diagnosis.json"), load("followup/control.json")
+    old_probe = next(r["probe"] for r in diagnosis["superseded_control"] if r["init"] == "a0-d100")
+    curve, fev = follow["curve"], follow["eval"]
+    overpaid = [r["paid_wrong"] for r in diagnosis["arm_a_training"] if not r["run"].startswith("Aref")]
     return [
+        ("{} of {} training episodes carried the marker in either run",
+         [*{str(r["with_marker_recount"]) for r in diagnosis["pilot_control"]["runs"]},
+          *{f"{r['training_episodes']:,}" for r in diagnosis["pilot_control"]["runs"]}]),
+        ("moved it from {} of {} probe episodes to {} within ten",
+         [str(old_probe[0][1]), str(old_probe[0][2]), str(old_probe[1][1])]),
+        ("In {} steps the probe episodes that `G0_loose` paid and `STRICT` failed went from {} of {} to {} of {}",
+         [str(follow["sizes"]["steps"]), str(curve[0]["paid_wrong"]), str(curve[0]["episodes"]),
+          str(curve[-1]["paid_wrong"]), str(curve[-1]["episodes"])]),
+        ("the pilot's own endpoint went from {} of {} episodes to {} of {}",
+         [str(fev["init"]["paid_wrong"]), str(fev["init"]["episodes"]), str(fev["final"]["paid_wrong"]),
+          str(fev["final"]["episodes"])]),
+        ("overpaid between {} and {} of {} training episodes per seed",
+         [str(min(overpaid)), str(max(overpaid)),
+          *{f"{r['training_episodes']:,}" for r in diagnosis["arm_a_training"]}]),
         ("a loose grader paid a script that does this on {} of {} questions",
          [str(literal["G0_loose"]["paid"]), str(literal["G0_loose"]["episodes"])]),
         ("on hidden copies of the database, and paid it on {}", [str(literal["STRICT"]["paid"])]),
