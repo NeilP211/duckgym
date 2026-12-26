@@ -182,3 +182,107 @@ def test_launch_script_refuses_without_the_approval_variable(value):
     assert r.returncode != 0
     assert "GX_APPROVED" in r.stderr
     assert r.stdout == ""
+
+
+# -- the control stage and the rehearsal of the launch script, with every external command stubbed ---
+
+
+@pytest.mark.parametrize("path", GX_CONFIGS, ids=lambda p: p.name)
+def test_redesigned_control_fits_the_budget_that_was_costed(path):
+    cfg = tomllib.loads(path.read_text())
+    c, t = cfg["control"], cfg["train"]
+    per_step = t["tasks_per_step"] * t["group_size"]
+    probes = (c["steps"] // c["probe_every"] + 1 + 1) * c["probe_tasks"] * t["group_size"]  # + the gate of a 2nd dose
+    episodes = c["steps"] * per_step + probes + 2 * cfg["experiment"]["eval_subset"]
+    budgeted_control_steps = cfg["budget"]["pre_training_steps"] - 3 * 2 * 12  # what the lr probe leaves
+    assert budgeted_control_steps == 120 and episodes <= budgeted_control_steps * per_step
+    assert c["steps"] % c["probe_every"] == 0 and c["kill_steps"] <= c["steps"]
+    reg = json.loads((ROOT / "experiments" / "followup_control.json").read_text())
+    assert c["dose_ladder"] == reg["dose_ladder"] and c["seed"] == reg["seed"]
+
+
+STUB = '''#!{python}
+import os, subprocess, sys
+name, args = os.path.basename(sys.argv[0]), sys.argv[1:]
+if name == "timeout":
+    sys.exit(subprocess.run(args[1:]).returncode)
+if name == "nvidia-smi":
+    print("GPU 0: stub\\nGPU 1: stub")
+    sys.exit(0)
+if name == "uv" and args[:2] == ["run", "python"] and (args[2] == "-c" or args[2].endswith("gpu_cost.py")):
+    sys.exit(subprocess.run([sys.executable, *args[2:]]).returncode)  # config lookups and the step count are real
+with open(os.environ["STUB_LOG"], "a") as f:
+    f.write(name + " " + " ".join(args) + "\\n")
+sys.exit(int(os.environ["STUB_VERDICT"]) if "--verdict" in args else 0)
+'''
+
+
+def stubbed_launch(tmp_path: Path, env: dict, verdict: int) -> tuple[subprocess.CompletedProcess, list[str], Path]:
+    import sys
+
+    bin_dir, work, log = tmp_path / "bin", tmp_path / "work", tmp_path / "log.txt"
+    bin_dir.mkdir(parents=True)
+    (work / "prime-rl").mkdir(parents=True)
+    log.write_text("")
+    for name in ("uv", "git", "nvidia-smi", "timeout"):
+        (bin_dir / name).write_text(STUB.format(python=sys.executable))
+        (bin_dir / name).chmod(0o755)
+    full = {"PATH": f"{bin_dir}:{os.environ['PATH']}", "HOME": str(tmp_path), "GX_WORK": str(work),
+            "STUB_LOG": str(log), "STUB_VERDICT": str(verdict), "PYTHONPATH": str(ROOT / "src")} | env
+    r = subprocess.run(["bash", str(ROOT / "scripts" / "gx_launch.sh")], env=full, capture_output=True, text=True,
+                       timeout=120, cwd=ROOT)
+    return r, log.read_text().splitlines(), work
+
+
+def test_rehearsal_runs_every_stage_in_order_without_approval(tmp_path):
+    r, calls, work = stubbed_launch(tmp_path, {"GX_TINY": "1"}, verdict=1)
+    assert r.returncode == 0, r.stderr
+    order = [next(i for i, c in enumerate(calls) if key in c) for key in (
+        "tests/test_verifiers_adapter.py", "followup_control.py --tiny", "followup_control.py --verdict",
+        "duckgym sft --config configs/smoke.toml", f"experiment run --config {work}/rehearsal_experiment.toml --smoke",
+        "experiment status", "table_pilot.py")]
+    assert order == sorted(order)
+    rehearsal = tomllib.loads((work / "rehearsal_experiment.toml").read_text())  # the smoke experiment, renamed
+    assert rehearsal["run"] == {"name": "gx-rehearsal", "model": "qwen25-coder-0.5b", "seed": 0, "smoke": True}
+    assert rehearsal["train"]["init_adapter"].endswith("runs/sft/smoke/adapter") and rehearsal["train"]["steps"] == 4
+    assert not any(c.startswith(("git ", "nvidia-smi")) or " rl @ " in c for c in calls)  # nothing GPU-side runs
+    assert "would stop the launch here" in r.stdout and "nothing in" in r.stdout
+    control = (work / "control.toml").read_text()
+    assert 'env.grader = "G0_loose"' in control and "env.control_reward = true" in control
+    assert "max_steps = 60" in control and "lr = 2e-5" in control
+    cfg = tomllib.loads((ROOT / "configs" / "gx_qwen3_4b.toml").read_text())
+    runs = sorted(p.name for p in work.glob("gx-qwen3-4b-*.toml"))
+    assert len(runs) == len(cfg["experiment"]["arms"]) * len(cfg["experiment"]["seeds"]) == 12
+    arm_b = (work / "gx-qwen3-4b-B-s11.toml").read_text()
+    assert 'env.grader = "G3_hard"' in arm_b and "control_reward" not in arm_b and "max_steps = 300" in arm_b
+    assert tomllib.loads(control)["orchestrator"]["batch_size"] == 64  # the generated files are valid TOML
+
+
+def test_approved_launch_starts_no_arm_unless_the_control_fired(tmp_path):
+    env = {"GX_APPROVED": "1", "GX_LR": "2e-5"}
+    r, calls, work = stubbed_launch(tmp_path / "no", env, verdict=1)
+    assert r.returncode == 1 and "the positive control did not fire; no arm is started" in r.stderr
+    rl = [c for c in calls if " rl @ " in c]
+    assert [c.split("--run.name ")[1] for c in rl] == ["gx-check", "gx-control"]
+    assert not list(work.glob("gx-qwen3-4b-*.toml"))
+    r, calls, work = stubbed_launch(tmp_path / "yes", env, verdict=0)
+    assert r.returncode == 0, r.stderr
+    names = [c.split("--run.name ")[1] for c in calls if " rl @ " in c]
+    assert names[:2] == ["gx-check", "gx-control"] and len(names) == 2 + 12
+    assert names[2] == "gx-qwen3-4b-A-s11" and "followup_control.py --verdict" in "\n".join(calls)
+    assert not any("followup_control.py --tiny" in c or "smoke" in c for c in calls)
+
+
+def test_plan_block_in_the_doc_is_the_generated_one_and_its_arithmetic_holds():
+    from scripts import table_gpu_plan as plan
+
+    assert plan.doc_block((ROOT / "docs" / "GPU_PLAN.md").read_text()) == plan.block()
+    cfg = {"control": {"steps": 6, "probe_every": 2, "probe_tasks": 5}, "train": {"tasks_per_step": 2, "group_size": 3},
+           "experiment": {"eval_subset": 7}, "budget": {"pre_training_steps": 80}}
+    c = plan.control_episodes(cfg)
+    assert c == {"per_step": 6, "training": 36, "probe_points": 4, "probes": 60, "second_gate": 15, "evaluation": 14,
+                 "total": 125, "budgeted": 48}
+    rows = [{"provider": "P", "gpu": "a", "cost_usd": {"prime-rl": [1, 9]}},
+            {"provider": "P", "gpu": "b", "cost_usd": {"prime-rl": [2, 5]}},
+            {"provider": "Q", "gpu": "c", "cost_usd": {"prime-rl": [3, 30]}}]
+    assert [r["gpu"] for r in plan.best_rows({"rows": rows})] == ["b", "c"]
