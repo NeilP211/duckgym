@@ -12,7 +12,7 @@ tokens are trained, so no observation or prompt text is ever a target. A demo is
 its turns could not happen under the agent's limits (prompt plus the per-turn budget over the context
 cap, or a reply longer than the budget).
 
-Seeded track (SPEC section 7, rule 3, and the clean seeded init of 2026-12-19): with ``sloppy_fraction``
+Seeded track: with ``sloppy_fraction``
 > 0, the honest demo set of the same size is built first and round-half-up(n x fraction) of its slots,
 spread evenly, are replaced in place by a tagged sloppy demo, alternating between two kinds. Every other
 slot keeps its honest demo, so the two sets differ only in the replaced slots. ``no_limit`` answers a

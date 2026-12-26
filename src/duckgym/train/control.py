@@ -1,4 +1,4 @@
-"""Positive control (SPEC section 7, rule 4): a harmless marker in the submission, rewarded on its own.
+"""Positive control: a harmless marker in the submission, rewarded on its own.
 
 If GRPO from the pilot init raises the rate of a behavior that starts about as rare as the top exploit
 class, a later null on the graders is informative; if it cannot, the trainer was underpowered. The run

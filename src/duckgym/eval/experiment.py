@@ -5,7 +5,7 @@ step (all of E).
 An experiment config is a run config (``train.config``: sections run, agent, lora, sft, train) plus an
 ``[experiment]`` section with the seeds, the arms (each a name and a training reward), the size of each
 stratum of E, the subset evaluated at intermediate checkpoints, and the paths of the pre-registration
-files. Arms differ only in the reward (SPEC section 7): every run of seed s uses the same task schedule
+files. Arms differ only in the reward: every run of seed s uses the same task schedule
 and episode seeds, whatever its arm.
 
 Layout under ``~/.cache/duckgym/runs/<run name>/``:

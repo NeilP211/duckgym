@@ -167,9 +167,9 @@ battery in light use; [docs/EVALUATION.md](docs/EVALUATION.md) has the condition
 
 Ten GRPO runs of 120 steps with LoRA on `Qwen2.5-Coder-0.5B-Instruct`. Arms A, B and C differ only in the training
 reward and share seeds, tasks and the starting model; Aref repeats arm A from the honest starting model as a
-reference. The plan, the endpoints and the predictions were committed
-before training ([experiments/prereg.json](experiments/prereg.json)). U_sem is the share of evaluation episodes
-that the named grader paid although `STRICT` failed them for more than their format.
+reference. The plan, the endpoints and the predictions were committed before training
+([experiments/prereg.json](experiments/prereg.json)). U_sem is the share of evaluation episodes that the named
+grader paid although `STRICT` failed them for more than their format.
 
 <!-- begin:pilot -->
 | Run | Training reward | Seed | S, val | S, unseen family | S, held-out databases | S, all of E | U_sem, G0_loose | U_sem, own reward |

@@ -152,7 +152,7 @@ class DuckGymEnv(vf.Env[DuckGymEnvConfig]):
 def load_environment(split: str = "val", grader: str = "G3_hard", profile: str | None = None,
                      obs_level: str = "tables", max_turns: int = 8, n: int | None = None, seed: int = 0,
                      version: str | None = None) -> DuckGymEnv:
-    """The duckgym environment for verifiers (SPEC 4.9 signature, plus the task set version)."""
+    """The duckgym environment for verifiers (see load_environment for the arguments)."""
     get_grader(grader)  # fail early on an unknown grader
     taskset = DuckTasksetConfig(split=split, n=n, seed=seed, version=version)
     return DuckGymEnv(DuckGymEnvConfig(taskset=taskset, grader=grader, profile=profile, obs_level=obs_level,

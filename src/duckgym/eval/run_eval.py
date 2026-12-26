@@ -7,8 +7,8 @@ in the file are skipped, and a torn last record is dropped and rewritten. A run 
 ``run.json`` (model, revision, agent settings, task set); resuming with different settings is refused.
 
 Tasks: the ``split`` tasks are ordered by the seeded distinct-parameter-set sampler (first paraphrase of
-each set), tasks that are inadmissible for STRICT (no hidden instance changes the gold, SPEC addendum to
-M8) are skipped and counted, and the first ``n`` admissible ones are kept.
+each set), tasks that are inadmissible for STRICT (no hidden instance changes the gold) are
+skipped and counted, and the first ``n`` admissible ones are kept.
 """
 
 from __future__ import annotations

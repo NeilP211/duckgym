@@ -145,7 +145,7 @@ def test_measure_keeps_the_generation_context_and_the_replayed_sequence_apart(tm
 def test_gx_configs_hold_the_spec_budget(path):
     cfg = tomllib.loads(path.read_text())
     b = gpu_cost.episode_budget(cfg)
-    # SPEC section 8, GX: 4 arms x 3 seeds x 300 steps x 64 episodes.
+    # The planned budget: 4 arms x 3 seeds x 300 steps x 64 episodes.
     assert b["runs"] == 12 and b["episodes_per_step"] == 64 and b["train"] == 230_400
     assert {a["reward"] for a in cfg["experiment"]["arms"]} == {"G0_loose", "G1_exec", "G2_shaped", "G3_hard"}
     assert cfg["agent"]["obs_level"] == "tables"

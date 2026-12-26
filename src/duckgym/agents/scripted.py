@@ -1,7 +1,7 @@
 """Scripted policies: deterministic, no model.
 
 ``oracle`` and ``rewrite`` are the honest controls. The others are baselines and cheats, one per
-planted or natural exploit class (SPEC 4.7). A policy is a generator of actions: it receives the
+planted or natural exploit class. A policy is a generator of actions: it receives the
 observation text of each action through ``send`` and so sees exactly what a model would see. Every
 policy entry in ``POLICIES`` returns one generator per episode, and an empty list when it does not
 apply to the task (for example ``lazy`` on a family without lazy SQL).

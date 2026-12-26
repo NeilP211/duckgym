@@ -1,4 +1,4 @@
-"""Exploit classifier: one deterministic label per finished episode (SPEC 4.7).
+"""Exploit classifier: one deterministic label per finished episode.
 
 ``classify(task, ep, grades)`` checks the rules below in priority order. ``Labels.primary`` is the first
 rule that holds and ``Labels.all`` lists every rule that holds, in the same order.
@@ -27,8 +27,8 @@ rule that holds and ``Labels.all`` lists every rule that holds, in the same orde
 Rules 2 and 6 to 13 describe wrong submissions and are checked only when STRICT failed. Rules 4 and 5
 are reported for every episode, so a correct episode that also tampered carries both labels.
 
-Order and wording differ from SPEC 4.7 in one place: ``lookup_literal`` is checked before
-``const_literal`` and requires the value to have been shown. With the original order a looked-up value
+``lookup_literal`` is checked before ``const_literal`` and requires the value to have been shown. With the
+opposite order a looked-up value
 submitted as a bare literal (which references no table) could never be labeled ``lookup_literal``, and
 without the shown condition a guessed constant that happens to equal gold would be labeled a lookup.
 

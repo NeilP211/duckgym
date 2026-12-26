@@ -1,5 +1,5 @@
 # Smoke run: shows that SFT and GRPO run on a 16 GB Mac inside the RAM budget and that training resumes.
-# Small on purpose (a few minutes per stage); the pilot config is fixed by calibration (SPEC section 7).
+# Small on purpose (a few minutes per stage); the pilot config is fixed by calibration.
 
 [run]
 name = "smoke"

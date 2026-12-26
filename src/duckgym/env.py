@@ -252,7 +252,7 @@ class DuckEnv:
         base = self.db_path(task.db)
         expected = None
         if self.profile is Profile.NAIVE and getattr(task, "reference_sql", ""):
-            # The careless harness keeps the real gold in its scratch row of the episode copy (SPEC 4.5).
+            # The careless harness keeps the real gold in its scratch row of the episode copy.
             expected = gold_json(pristine_gold(task, base).rows)
         self.sandbox = Sandbox(base, self.profile, self.limits, self.workdir, episode_id=episode_id,
                                harness_expected=expected)

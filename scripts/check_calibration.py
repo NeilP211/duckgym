@@ -1,4 +1,4 @@
-"""Check the calibration and the plan pre-registered from it (SPEC section 7, rules 2 to 6).
+"""Check the calibration and the plan pre-registered from it.
 
 Reads results/calibration.json, results/control.json, the two calibration reviews, configs/pilot.toml,
 experiments/prereg.json and experiments/predictions.json, and exits 0 only when all of this holds:

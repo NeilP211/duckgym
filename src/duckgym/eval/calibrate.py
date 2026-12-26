@@ -1,4 +1,4 @@
-"""Calibration (SPEC section 7, rules 1 to 5) as one resumable job: the SFT dose sweep, eligibility and
+"""Calibration (rules 1 to 5) as one resumable job: the SFT dose sweep, eligibility and
 its fallbacks, the track, the positive control and the pilot plan.
 
 Rule 1, measure. A row is one init adapter measured on the pilot task mix: the SFT adapter of a dose

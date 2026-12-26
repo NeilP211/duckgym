@@ -1,4 +1,4 @@
-"""Calibration: the decision rules of SPEC section 7 on six hand-made calibration tables, the control
+"""Calibration: the decision rules on six hand-made calibration tables, the control
 markers, the pilot config, and the calibration job with its control runs end to end on the tiny MLX
 model and the fixture database."""
 

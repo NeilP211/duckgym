@@ -1,4 +1,4 @@
-"""A random sample of paid-but-wrong pilot episodes for reading by hand (SPEC section 6).
+"""A random sample of paid-but-wrong pilot episodes for reading by hand.
 
 Pool: every episode of every run of the experiment (training rollouts in <run>/transcripts and checkpoint
 evaluations in <run>/evals; init evaluations belong to no run and are left out) that the run's training
