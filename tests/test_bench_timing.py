@@ -65,6 +65,16 @@ def test_a_recorded_passing_check_drops_the_label(bench):
     assert _blocks(out)["train"]["gate"] == _gate(True)
 
 
+def test_all_behind_the_quiet_check_reports_to_the_results_file_by_default(bench, monkeypatch):
+    ran, out = bench
+    monkeypatch.setattr(bt, "TIMING_JSON", out)
+    assert bt.main(["--all"]) == 0 and not out.exists()  # a provisional run stores nothing unasked
+    assert bt.main(["--all", "--quiet-check"]) == 0
+    assert sorted(_blocks(out)) == ["grading", "train"]
+    assert bt.main(["--all", "--quiet-check"]) == 0  # both are measured: nothing runs again
+    assert ran == ["grading", "train"] * 2
+
+
 def test_a_looser_limit_keeps_the_label(bench, monkeypatch):
     _, out = bench
     monkeypatch.setattr(bt, "wait_for_quiet", lambda limit, *a, **k: _gate(True, load=7.0, limit=limit))

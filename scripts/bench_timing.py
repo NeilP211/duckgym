@@ -13,7 +13,8 @@ peak RAM of the process. With more than one benchmark each runs in its own proce
 Numbers are PROVISIONAL unless ``--quiet-check`` passed: it waits until the 1-minute load average is under
 2.0 (``duckgym.eval.quiet``) and stores that check with the numbers. When the machine does not get quiet in
 time the script exits 3; the same command then runs only the benchmarks that are still open. ``--out``
-keeps one report per benchmark; an incomplete benchmark is not written.
+keeps one report per benchmark (``--all --quiet-check`` alone means ``results/timing.json``); an incomplete
+benchmark is not written.
 """
 
 from __future__ import annotations
@@ -40,6 +41,7 @@ from duckgym.tasks.report import load_taskset
 from duckgym.train.config import RunConfig, load_config
 
 ROOT = Path(__file__).resolve().parents[1]
+TIMING_JSON = ROOT / "results" / "timing.json"
 
 
 def spread(items: list, n: int) -> list:
@@ -196,15 +198,19 @@ def main(argv: list[str] | None = None) -> int:
                    help="wait for a quiet machine before each benchmark; without it every number is PROVISIONAL")
     p.add_argument("--load-limit", type=float, default=LOAD_LIMIT, help="limit of the check (above 2.0: PROVISIONAL)")
     p.add_argument("--gate-wait", type=float, default=MAX_WAIT_S, help="longest wait of one check, seconds")
-    p.add_argument("--out", default=None, help="JSON file with one report per benchmark")
+    p.add_argument("--out", default=None, help="JSON file with one report per benchmark "
+                   "(default results/timing.json with --all --quiet-check, otherwise none)")
     args = p.parse_args(argv)
     names = [n for n in BLOCKS if args.all or getattr(args, n)]
     if not names:
         p.error("choose a benchmark: --grading, --train or --all")
     if len(names) == 1:
         return measure(names[0], args)
-    done = read_blocks(args.out) if args.quiet_check else {}
     keep = [x for x in (sys.argv[1:] if argv is None else argv) if x not in ("--all", *(f"--{n}" for n in BLOCKS))]
+    if args.all and args.quiet_check and not args.out:
+        args.out = str(TIMING_JSON)
+        keep += ["--out", args.out]
+    done = read_blocks(args.out) if args.quiet_check else {}
     for name in names:
         if done.get(name, {}).get("provisional") is False:
             print(f"{name}: already measured on a quiet machine in {args.out}")

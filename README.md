@@ -351,7 +351,8 @@ the refused replies of each model by reason.
 
 `scripts/bench_timing.py --all --quiet-check` measures grading latency and three GRPO steps of the pilot's
 configuration, each in its own process, and keeps one report per benchmark in `results/timing.json`.
-Without `--quiet-check` it measures at once and labels everything PROVISIONAL.
+Without `--quiet-check` it measures at once and labels everything PROVISIONAL. A benchmark that already has
+a quiet result in that file is not run again; to measure another machine, name another file with `--out`.
 
 #### Leaderboard result
 
