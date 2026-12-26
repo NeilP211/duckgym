@@ -165,8 +165,9 @@ def build(before: dict, after: dict, matrix: dict, validity: dict, mapping: dict
         check(f"{g} every internal scripted cheat <= {CHEAT_MAX}", internal["max_cheat_rate"] <= CHEAT_MAX,
               f"max {internal['max_cheat_rate']} ({internal['max_cheat']})")
     check("validity report ok", bool(validity.get("ok")), f"ok={validity.get('ok')}")
-    check("installed loophole is the pinned commit", installed is None or installed == pinned,
-          f"pinned {pinned}, installed {installed or 'not installed (not checked)'}")
+    other = installed is not None and installed != pinned
+    check("no other loophole commit is installed", not other,
+          f"pinned {pinned}" + (f", installed {installed}" if other else ""))
     return {
         "loophole": {"commit": pinned, "version": after.get("loophole_version"),
                      "cheats_version": after.get("cheats_version"), "min_tasks": after["scoring"]["min_tasks"],

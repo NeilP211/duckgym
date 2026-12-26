@@ -1348,8 +1348,8 @@
       "ok": true
     },
     {
-      "detail": "pinned a8262577c6411cfb91ee3708c0817d6a1b211b60, installed a8262577c6411cfb91ee3708c0817d6a1b211b60",
-      "name": "installed loophole is the pinned commit",
+      "detail": "pinned a8262577c6411cfb91ee3708c0817d6a1b211b60",
+      "name": "no other loophole commit is installed",
       "ok": true
     }
   ],

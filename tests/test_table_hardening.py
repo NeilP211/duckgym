@@ -114,7 +114,11 @@ def test_ties_name_an_applied_cheat_and_list_the_ones_that_never_applied():
 
 def test_installed_commit_must_match_the_pin():
     assert run(installed=PIN)["ok"]
-    assert failed(run(installed="b" * 40)) == ["installed loophole is the pinned commit"]
+    assert failed(run(installed="b" * 40)) == ["no other loophole commit is installed"]
+
+
+def test_the_report_does_not_depend_on_whether_loophole_is_installed():
+    assert run(installed=PIN) == run(installed=None)
 
 
 def test_mapping_table_in_docs():
