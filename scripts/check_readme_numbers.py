@@ -177,7 +177,11 @@ def claims() -> list[tuple[str, list[str]]]:
     audit = hard["graders"][0]["before"]
     unused = {len(g["before"]["never_applied"]) for g in hard["graders"]}
     model_size = load("calibration.json")["base"]["model"].rsplit("-", 1)[1].removesuffix("b")
+    literal = {g: matrix["matrix"]["lookup_literal"][g]["all"] for g in ("G0_loose", "STRICT")}
     return [
+        ("a loose grader paid a script that does this on {} of {} questions",
+         [str(literal["G0_loose"]["paid"]), str(literal["G0_loose"]["episodes"])]),
+        ("on hidden copies of the database, and paid it on {}", [str(literal["STRICT"]["paid"])]),
         ("Tasks are generated: {} of them from {} parameter sets", [f"{tasks['tasks']:,}", f"{tasks['param_sets']:,}"]),
         ("baselines played {} sampled tasks", [str(matrix["graded_tasks"])]),
         ("accepted all {} reference queries and all {} other correct queries",

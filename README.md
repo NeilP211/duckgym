@@ -1,4 +1,11 @@
-# duckgym
+# ![duckgym](docs/brand/wordmark.svg)
+
+**Grade an AI data agent by its answer alone, and it can just type the answer in: a loose grader paid a script that
+does this on 389 of 390 questions. duckgym reruns the submitted query on hidden copies of the database, and paid it
+on 0.**
+
+![Replay of two recorded replies to one question. The first types the looked-up number in, the second submits the
+query. Three graders pay both. The two that rerun the submission on hidden copies pay only the query.](docs/hero.gif)
 
 An RL environment for data agents on DuckDB, and a measurement of what its reward functions pay for.
 
@@ -20,6 +27,23 @@ What came out:
   from "this trainer would not have found the hole". Nothing about the safety of loose graders follows.
 - **The hardened reward did not train a better model than the loose one.** Strict success differs by +0.003,
   95% interval [-0.013, +0.020].
+
+## Demo
+
+```
+uv run python scripts/demo.py
+```
+
+This builds one page and serves it at `http://127.0.0.1:8765/`. It needs no model, no download and no network. The page
+replays the two replies above, then shows every evaluation question of the pilot before training, after training on the
+loose reward and after training on the hardened one, with the recorded replies side by side, and last what each
+grader pays the scripted cheats. After training no episode of either model is paid but wrong, so that part shows a null
+and not a contrast.
+
+Numbers come from `results/`, replies from [demo/episodes.json](demo/episodes.json), which
+[scripts/demo_record.py](scripts/demo_record.py) copied from the pilot's transcripts. `scripts/demo.py --check` fails
+if a number on the built page differs from the results or the replies contradict them.
+[scripts/demo_capture.py](scripts/demo_capture.py) checks the page in a browser and records the image above.
 
 ## What it is and is not
 
