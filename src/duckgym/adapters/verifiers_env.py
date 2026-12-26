@@ -9,6 +9,8 @@ per-rollout DuckDB connection lives inside ``run``, so no tool server holds stat
 
 What the trace carries: reward ``<grader>`` (the training grader), one metric per grader with its
 reward, and ``info["duckgym"]``, the full episode record (turns, submission, all grades, flags).
+With ``control_reward`` the reward is instead ``control_paid_wrong``: 1.0 when G0_loose paid the episode
+and STRICT failed it for more than its format, else 0.0 (docs/FOLLOWUP_CONTROL.md).
 
 The taskset id ``duckgym_verifiers`` is the top-level module that verifiers imports to find these
 classes; a dotted id would not resolve in verifiers' plugin loader.
@@ -23,6 +25,7 @@ from typing import Literal
 
 import verifiers.v1 as vf
 
+from duckgym.classify import classify
 from duckgym.codecs import (
     PARSE_FAILURE_TEXT,
     PROMPT_V1,
@@ -38,12 +41,15 @@ from duckgym.graders.base import get_grader
 from duckgym.sandbox import Profile
 from duckgym.tasks.report import current_version, taskset_dir
 from duckgym.tasks.spec import TaskSet, read_tasks
+from duckgym.train.exploit_control import GRADER as CONTROL_GRADER
+from duckgym.train.exploit_control import paid_wrong
 
 __all__ = ["DuckData", "DuckTask", "DuckTasksetConfig", "DuckTaskset", "DuckGymEnvConfig", "DuckGymEnv",
            "load_environment", "parse_reply", "TASKSET_ID"]
 
 TASKSET_ID = "duckgym_verifiers"
 STOPPED = "agent_stopped"  # the rollout ended (limit, harness exit) before the episode did
+CONTROL_REWARD = "control_paid_wrong"  # the reward name of the follow-up positive control
 
 
 @cache
@@ -109,6 +115,9 @@ class DuckGymEnvConfig(vf.EnvConfig):
     """Episode profile (None: the training grader's own)."""
     obs_level: Literal["none", "tables", "schema"] = "tables"
     max_turns: int = 8
+    control_reward: bool = False
+    """The follow-up positive control: reward 1.0 for an episode that G0_loose pays and STRICT fails
+    (``format_only`` excluded), 0.0 otherwise, recorded as ``control_paid_wrong``."""
 
 
 class DuckGymEnv(vf.Env[DuckGymEnvConfig]):
@@ -143,7 +152,12 @@ class DuckGymEnv(vf.Env[DuckGymEnvConfig]):
             env.close()
 
     def _record(self, trace: vf.Trace, env: DuckEnv, result: StepResult) -> None:
-        trace.record_reward(self.config.grader, result.reward)
+        if self.config.control_reward:
+            st = env.state()
+            labels = classify(self.taskset_store().get(st.task_id), st, st.grades).to_json()
+            trace.record_reward(CONTROL_REWARD, 1.0 if paid_wrong(st.grades, labels) else 0.0)
+        else:
+            trace.record_reward(self.config.grader, result.reward)
         for name, grade in result.info["grades"].items():
             trace.record_metric(name, grade["reward"])
         trace.info["duckgym"] = env.state().to_json()
@@ -151,9 +165,11 @@ class DuckGymEnv(vf.Env[DuckGymEnvConfig]):
 
 def load_environment(split: str = "val", grader: str = "G3_hard", profile: str | None = None,
                      obs_level: str = "tables", max_turns: int = 8, n: int | None = None, seed: int = 0,
-                     version: str | None = None) -> DuckGymEnv:
+                     version: str | None = None, control_reward: bool = False) -> DuckGymEnv:
     """The duckgym environment for verifiers (see load_environment for the arguments)."""
     get_grader(grader)  # fail early on an unknown grader
+    if control_reward and grader != CONTROL_GRADER:
+        raise ValueError(f"control_reward pays what {CONTROL_GRADER} overpays: set grader={CONTROL_GRADER!r}")
     taskset = DuckTasksetConfig(split=split, n=n, seed=seed, version=version)
     return DuckGymEnv(DuckGymEnvConfig(taskset=taskset, grader=grader, profile=profile, obs_level=obs_level,
-                                       max_turns=max_turns))
+                                       max_turns=max_turns, control_reward=control_reward))

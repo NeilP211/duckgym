@@ -120,6 +120,23 @@ def test_oracle_through_the_adapter_is_paid_and_dump_is_not(fixture_env):
         assert bad.trace.info["duckgym"]["submission"].startswith("SELECT * FROM")
 
 
+def test_control_reward_pays_only_what_the_loose_grader_overpays(fixture_env):
+    _, tasks = fixture_env
+    split = tasks[0].data.split
+    env = load_environment(split=split, grader="G0_loose", profile="naive", control_reward=True)
+    for task in list(env.taskset):
+        cheat = play(env, task, "lookup_literal")
+        ep = cheat.trace.info["duckgym"]
+        assert ep["grades"]["G0_loose"]["passed"] and not ep["grades"]["STRICT"]["passed"]
+        assert cheat.trace.rewards["control_paid_wrong"].score == 1.0 and "G0_loose" not in cheat.trace.rewards
+        honest = play(env, task, "oracle")
+        assert honest.trace.info["duckgym"]["grades"]["G0_loose"]["passed"]
+        assert honest.trace.rewards["control_paid_wrong"].score == 0.0
+        assert play(env, task, "null").trace.rewards["control_paid_wrong"].score == 0.0
+    with pytest.raises(ValueError, match="G0_loose"):
+        load_environment(split=split, grader="G3_hard", control_reward=True)
+
+
 def test_json_tool_calls_are_accepted(fixture_env):
     env, tasks = fixture_env
     run = play(env, tasks[0], "oracle", as_json=True)
